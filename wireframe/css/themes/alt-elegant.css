@@ -1,0 +1,55 @@
+/* ==========================================================================
+   Example alternative theme — "Elegant / editorial"
+   --------------------------------------------------------------------------
+   Drop this in AFTER styles.css to override the design tokens and try a
+   completely different direction without touching any markup:
+
+     <link rel="stylesheet" href="css/styles.css" />
+     <link rel="stylesheet" href="css/themes/alt-elegant.css" />
+
+   Only the tokens (and a couple of component tweaks) change — the HTML stays
+   identical. This is the intended way to compare looks for the future design.
+   ========================================================================== */
+
+:root {
+  /* A calmer, more editorial palette */
+  --color-brand: #8a6d3b;
+  --color-brand-hover: #6f5630;
+  --color-on-brand: #ffffff;
+
+  --color-success: #2f5d43;
+  --color-warning: #c9a24b;
+
+  --color-surface: #f7f4ef;
+  --color-surface-row-even: #efeae2;
+  --color-surface-text: #ffffff;
+  --color-header-background: #ffffff;
+
+  --color-text-primary: #2b2620;
+  --color-text-muted: #6f6a61;
+
+  /* A serif display face for headings, sans for body */
+  --font-sans: Georgia, "Times New Roman", serif;
+
+  /* Softer, more square corners */
+  --radius-card: 0.375rem;
+  --radius-control: 0.375rem;
+  --radius-chip: 0.25rem;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-card-hover: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+/* Headings use the serif; body copy stays readable in a sans. */
+.page-heading,
+.section-heading,
+.card-title,
+.hero__title {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: 0;
+}
+
+/* Pill buttons become squared in this direction. */
+.button {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}

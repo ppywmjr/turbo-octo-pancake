@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign up — Catherine Idalia Dance</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Hidden checkbox drives the activation modal (pure CSS, no JS). -->
+  <input type="checkbox" id="modal-toggle" class="modal-toggle" />
+
+  <header class="site-header">
+    <h1 class="page-heading">Catherine Idalia</h1>
+    <div class="site-header__user">
+      <span class="user-avatar" title="Signed in as demo user">CI</span>
+    </div>
+  </header>
+
+  <main class="center-layout">
+    <div class="center-layout__inner">
+      <h2 class="section-heading">Sign up</h2>
+
+      <div class="cards-grid">
+        <!-- Plan 1 -->
+        <article class="card media-card">
+          <div class="media-card__image">
+            <div class="poster poster--1">
+              <span class="poster__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+              </span>
+            </div>
+            <div class="media-card__overlay">
+              <label class="button button--primary" for="modal-toggle">Activate code</label>
+            </div>
+          </div>
+          <div class="media-card__body">
+            <h3 class="card-title">Ballet Foundations</h3>
+            <p class="body-text body-text--muted body-text--clamp-3">Build your classical technique from the ground up with structured weekly lessons.</p>
+          </div>
+        </article>
+
+        <!-- Plan 2 -->
+        <article class="card media-card">
+          <div class="media-card__image">
+            <div class="poster poster--2">
+              <span class="poster__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+              </span>
+            </div>
+            <div class="media-card__overlay">
+              <label class="button button--primary" for="modal-toggle">Activate code</label>
+            </div>
+          </div>
+          <div class="media-card__body">
+            <h3 class="card-title">Contemporary Movement</h3>
+            <p class="body-text body-text--muted body-text--clamp-3">Explore expressive, modern dance with floorwork, release and improvisation.</p>
+          </div>
+        </article>
+
+        <!-- Plan 3 (free) -->
+        <article class="card media-card">
+          <div class="media-card__image">
+            <div class="poster poster--3">
+              <span class="poster__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+              </span>
+            </div>
+            <div class="media-card__overlay">
+              <label class="button button--primary" for="modal-toggle">Activate code</label>
+            </div>
+          </div>
+          <div class="media-card__body">
+            <h3 class="card-title">Free Starter Plan</h3>
+            <p class="body-text body-text--muted body-text--clamp-3">A free plan to explore the platform.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <nav class="footer__links">
+      <a class="link-text" href="cookie-policy.html">Cookie policy</a>
+      <a class="link-text" href="terms-of-use.html">Terms of use</a>
+    </nav>
+  </footer>
+
+  <!-- Activation code modal -->
+  <div class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="activation-title">
+      <h2 class="modal__title" id="activation-title">Activate Code</h2>
+      <form class="modal__form" onsubmit="return false">
+        <input class="modal__input" type="text" placeholder="Enter your activation code" aria-labelledby="activation-title" />
+        <div class="modal__actions">
+          <label class="button button--secondary" for="modal-toggle">Cancel</label>
+          <button class="button button--primary" type="submit">Activate</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
