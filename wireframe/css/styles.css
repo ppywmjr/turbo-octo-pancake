@@ -599,7 +599,7 @@ a.card:hover .play-overlay__btn {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 200;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -716,6 +716,42 @@ a.card:hover .play-overlay__btn {
 
 .data-table tbody tr:nth-child(even) {
   background: var(--color-surface-row-even);
+}
+
+/* --- Floating home-page switcher ----------------------------------------- */
+.home-switch {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.375rem;
+  background: var(--color-white);
+  border: 1px solid var(--color-surface);
+  border-radius: 9999px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.home-switch__link {
+  padding: 0.5rem 1rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.home-switch__link:hover {
+  color: var(--color-text-primary);
+}
+
+.home-switch__link.is-active {
+  background: var(--color-brand);
+  color: var(--color-on-brand);
 }
 
 /* --- Responsive ---------------------------------------------------------- */
