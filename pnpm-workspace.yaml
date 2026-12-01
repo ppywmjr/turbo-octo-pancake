@@ -9,4 +9,6 @@ allowBuilds:
 minimumReleaseAge: 2880
 
 overrides:
-  postcss: "8.5.10"
+  postcss: ">=8.5.23"
+  qs: ">=6.16.1"
+  "@stryker-mutator/core>minimatch": ">=11.0.1"
