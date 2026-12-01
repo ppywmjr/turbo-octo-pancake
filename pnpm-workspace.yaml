@@ -12,3 +12,4 @@ overrides:
   postcss: ">=8.5.23"
   qs: ">=6.16.1"
   "@stryker-mutator/core>minimatch": ">=11.0.1"
+  cross-spawn: "^7.1.0"
