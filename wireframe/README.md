@@ -36,6 +36,15 @@ python3 -m http.server 8080
 The pages are cross-linked (hero → signed-in home, course card → videos →
 player, footer → policies) so you can click through the main flow.
 
+## Home page switcher
+
+The three home pages (signed out, signed in, with courses) are linked together
+by a **floating switch** at the bottom of the screen — a pill-shaped nav with
+three links ("Signed out" / "Signed in" / "With courses"). The active version
+is highlighted in the brand color. It's a pure anchor-link nav with no
+JavaScript, so each page just points at its own three targets and marks the
+current one as `.is-active`.
+
 ## Files
 
 ```
