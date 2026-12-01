@@ -55,11 +55,11 @@ Prefer the `ai:*` scripts when running from an agent: they truncate output to ke
 <!-- AUTO:APP:BEGIN -->
 - `app/api/` — auth/, courses/, me/, plans/
 - `app/components/` — atoms/, molecules/, organisms/, templates/, utilities/
-- `app/courses/` — [id]/, page.test.tsx, page.tsx
+- `app/courses/` — [id]/
 - `app/home/` — HomeSignedIn.test.tsx, HomeSignedIn.tsx, HomeSignedOut.tsx, HomeSignedOutLayout.tsx, HomeSkeleton.test.tsx, HomeSkeleton.tsx
 - `app/lib/` — cookies/, courseVideos.test.ts, courseVideos.ts, courses.test.ts, courses.ts, mocks/, plans.test.ts, plans.ts, schemas.ts, serverFetch.mock.ts, serverFetch.test.ts, serverFetch.ts
 - `app/policies/` — cookie-policy/, terms-of-use/
-- `app/subscribe/` — [planId]/, page.test.tsx, page.tsx
+- `app/subscribe/` — [planId]/
 - `app/types/` — course.ts, plan.ts, video.ts
 - `app/globals.css`
 - `app/HomeContent.tsx`
@@ -77,7 +77,6 @@ This block is generated verbatim from the repo's `.clinerules` file — edit tha
 - When implementing React components use components from app/components
 - Always use components from app/components/atoms/text for text
 - Colors should always come from app/globals.css
-- If required values don't exist there, then add new ones
 <!-- AUTO:CLINERULES:END -->
 
 ## Documentation
