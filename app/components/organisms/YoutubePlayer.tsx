@@ -89,23 +89,6 @@ export default function YoutubePlayer({
   // Check synchronously on mount — only show player if user has explicitly consented to cookies
   const showPlayer = hasCookieConsentGiven()
 
-  if (!showPlayer) {
-    return (
-      <div className="w-full aspect-video rounded-2xl bg-[var(--color-surface)] flex items-center justify-center">
-        <div className="text-center px-4">
-          <BodyText muted className="mb-2">Cookie consent was rejected</BodyText>
-          <BodyText muted>This video requires YouTube cookies which you have declined. </BodyText>
-          <BodyText muted>
-            You can change your preference in our{' '}
-            <a href="/policies/cookie-policy" className="text-[var(--color-text-primary)] underline hover:text-[var(--color-text-muted)]">
-              Cookie Policy
-            </a>.
-          </BodyText>
-        </div>
-      </div>
-    )
-  }
-
   const wrapperRef = useRef<HTMLDivElement>(null)
   const playerContainerRef = useRef<HTMLDivElement>(null)
   const playerRef = useRef<YTPlayerInstance | null>(null)
@@ -193,6 +176,7 @@ export default function YoutubePlayer({
   }, [playbackRate])
 
   useEffect(() => {
+    if (!showPlayer) return
     let destroyed = false
 
     loadYouTubeApi().then(() => {
@@ -246,7 +230,7 @@ export default function YoutubePlayer({
       playerRef.current?.destroy()
       playerRef.current = null
     }
-  }, [ytVideoId, initialProgressSecs])
+  }, [ytVideoId, initialProgressSecs, showPlayer])
 
   const togglePlay = () => {
     if (!playerRef.current) return
@@ -283,6 +267,23 @@ export default function YoutubePlayer({
     setCurrentTime(value)
     // Save progress when user manually seeks to a new position - pass the seek target directly
     saveProgress(value)
+  }
+
+  if (!showPlayer) {
+    return (
+      <div className="w-full aspect-video rounded-2xl bg-[var(--color-surface)] flex items-center justify-center">
+        <div className="text-center px-4">
+          <BodyText muted className="mb-2">Cookie consent was rejected</BodyText>
+          <BodyText muted>This video requires YouTube cookies which you have declined. </BodyText>
+          <BodyText muted>
+            You can change your preference in our{' '}
+            <a href="/policies/cookie-policy" className="text-[var(--color-text-primary)] underline hover:text-[var(--color-text-muted)]">
+              Cookie Policy
+            </a>.
+          </BodyText>
+        </div>
+      </div>
+    )
   }
 
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0

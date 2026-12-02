@@ -385,7 +385,7 @@ describe('serverFetch', () => {
 
       process.env.INTERNAL_API_SECRET = 'test-secret'
 
-      const response = await serverFetchModule.serverFetch('https://api.example.com/data')
+      await serverFetchModule.serverFetch('https://api.example.com/data')
 
       expect(mockFetch).toHaveBeenCalled()
       // Verify fs.readFile was NOT called (mock branch is skipped)

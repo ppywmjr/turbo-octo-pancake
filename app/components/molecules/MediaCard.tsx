@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import type { ReactNode } from 'react'
 import Card from '@/app/components/atoms/Card'
 import { CardTitle, BodyText } from '@/app/components/atoms/text'

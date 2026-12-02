@@ -16,13 +16,13 @@ export default function TermsOfUse() {
 
                 <SectionHeading>1. Who we are</SectionHeading>
                 <BodyText>
-                    Catherine Idalia ("we," "us," "our") operates courses.catherineidalia.co.uk (the "Site") to provide video content.
+                    Catherine Idalia (“we,” “us,” “our”) operates courses.catherineidalia.co.uk (the “Site”) to provide video content.
                 </BodyText>
 
                 <SectionHeading>2. Acceptance of these terms</SectionHeading>
                 <BodyText>
                     By creating an account, or otherwise using the Site, you agree to these Terms of Use and our{' '}
-                    <LinkText href="/policies/cookie-policy">Cookie Policy</LinkText>. If you don't agree, please don't use the Site.
+                    <LinkText href="/policies/cookie-policy">Cookie Policy</LinkText>. If you don’t agree, please don’t use the Site.
                 </BodyText>
 
                 <SectionHeading>3. Cookies and tracking</SectionHeading>
@@ -35,15 +35,15 @@ export default function TermsOfUse() {
                     You must provide accurate information when signing up and keep your login details/activation code confidential.
                 </BodyText>
                 <BodyText>
-                    You're responsible for all activity under your account. Tell us immediately at [email] if you suspect unauthorised access.
+                    You’re responsible for all activity under your account. Tell us immediately at [email] if you suspect unauthorised access.
                 </BodyText>
                 <BodyText>
-                    We may suspend or terminate accounts that breach these Terms, including sharing access with people who haven't paid for it.
+                    We may suspend or terminate accounts that breach these Terms, including sharing access with people who haven’t paid for it.
                 </BodyText>
 
                 <SectionHeading>5. Content, intellectual property, and copying</SectionHeading>
                 <BodyText>
-                    All videos, course materials, and other content on the Site ("Content") are owned by us or licensed to us, and are protected by copyright and other intellectual property laws.
+                    All videos, course materials, and other content on the Site (“Content”) are owned by us or licensed to us, and are protected by copyright and other intellectual property laws.
                 </BodyText>
                 <BodyText>
                     Your account gives you a personal, non-transferable, non-exclusive licence to stream Content for your own private viewing. It does not give you any ownership rights.
@@ -76,7 +76,7 @@ export default function TermsOfUse() {
                     - Harass, threaten, defame, or abuse other users, instructors, or us;
                 </BodyText>
                 <BodyText>
-                    - Upload or transmit malicious code, or attempt to gain unauthorised access to our systems or other users' accounts;
+                    - Upload or transmit malicious code, or attempt to gain unauthorised access to our systems or other users’ accounts;
                 </BodyText>
                 <BodyText>
                     - Scrape, mine, or systematically extract data from the Site;
@@ -93,10 +93,10 @@ export default function TermsOfUse() {
 
                 <SectionHeading>7. Availability and changes to the Site</SectionHeading>
                 <BodyText>
-                    We aim to keep the Site available but don't guarantee uninterrupted access — content may be added, removed, or updated, and we may carry out maintenance without notice.
+                    We aim to keep the Site available but don’t guarantee uninterrupted access — content may be added, removed, or updated, and we may carry out maintenance without notice.
                 </BodyText>
                 <BodyText>
-                    We may update these Terms from time to time; continued use after changes take effect means you accept the updated Terms. We'll flag material changes where reasonably possible (e.g. by email or a Site notice).
+                    We may update these Terms from time to time; continued use after changes take effect means you accept the updated Terms. We’ll flag material changes where reasonably possible (e.g. by email or a Site notice).
                 </BodyText>
 
                 <SectionHeading>8. Liability</SectionHeading>
@@ -104,10 +104,10 @@ export default function TermsOfUse() {
                     Nothing in these Terms limits liability where it would be unlawful to do so (e.g. for death or personal injury caused by negligence, or fraud).
                 </BodyText>
                 <BodyText>
-                    Subject to that, we provide the Site "as is" and aren't liable for indirect or consequential losses, or for issues arising from third-party services we rely on (e.g. payment processing, video hosting, or embedded content).
+                    Subject to that, we provide the Site “as is” and aren’t liable for indirect or consequential losses, or for issues arising from third-party services we rely on (e.g. payment processing, video hosting, or embedded content).
                 </BodyText>
                 <BodyText>
-                    Our total liability to you for any claim is limited to the amount you've paid us in the 12 months before the claim arose.
+                    Our total liability to you for any claim is limited to the amount you’ve paid us in the 12 months before the claim arose.
                 </BodyText>
 
                 <SectionHeading>9. Termination</SectionHeading>
@@ -126,7 +126,7 @@ export default function TermsOfUse() {
                 </BodyText>
 
                 <BodyText muted>
-                    This draft doesn't cover trader-information disclosures (business name/address must also appear elsewhere on the Site per the Ecommerce Regulations), or a full Privacy/Cookie Policy — those should sit alongside this as separate linked pages.
+                    This draft doesn’t cover trader-information disclosures (business name/address must also appear elsewhere on the Site per the Ecommerce Regulations), or a full Privacy/Cookie Policy — those should sit alongside this as separate linked pages.
                 </BodyText>
             </div>
         </main>

@@ -9,7 +9,8 @@ import type { Plan } from '@/app/types/plan'
 // Mock next/image
 vi.mock('next/image', () => ({
   default: (props: { src: string; alt: string; className?: string; onError?: () => void }) => {
-    return <img {...props} />
+    // eslint-disable-next-line @next/next/no-img-element -- mock of next/image for tests
+    return <img {...props} alt={props.alt} />
   },
 }))
 
