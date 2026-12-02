@@ -29,7 +29,7 @@ export default function CookiePolicyPage() {
                     This site stores some data on your device inside your web browser, eg. Chrome, in the form of cookies, session storage, local storage, and indexeddb. These are all different methods of preserving information to help the website function, eg. keep you logged in so the server can show you pages that you have access to. Some are necessary for the website to work, some are function, eg saving preferences, some are for analytics, eg. tracking how many people are watching a particular video, and tracking/marketing cookies that are used by Google in their advertising business. All but the necessary cookies require your permission.
                 </BodyText>
                 <BodyText>
-                    This site uses a service called Clerk to manage logged in state. As such all of those cookies and other storage are strictly necessary. It also uses Youtube's services to host the videos. As part of hosting the videos Youtube uses necessary, functional, analytics, and tracking/marketing cookies and other storage. These are required to access this site as per the Terms of Use, because otherwise Youtube will not display the video, but not strictly necessary, because Youtube do not need to require us to add them.
+                    This site uses a service called Clerk to manage logged in state. As such all of those cookies and other storage are strictly necessary. It also uses Youtube’s services to host the videos. As part of hosting the videos Youtube uses necessary, functional, analytics, and tracking/marketing cookies and other storage. These are required to access this site as per the Terms of Use, because otherwise Youtube will not display the video, but not strictly necessary, because Youtube do not need to require us to add them.
                 </BodyText>
 
                 <SectionHeading>What are cookies, session storage, local storage, and indexeddb</SectionHeading>
@@ -64,7 +64,7 @@ export default function CookiePolicyPage() {
 
                 <SectionHeading as='h3' >Site Local Storage</SectionHeading>
 
-<BodyText>The following local storage items are necessary for the site's cookie consent functionality</BodyText>
+<BodyText>The following local storage items are necessary for the site’s cookie consent functionality</BodyText>
 
                 <Table columns={['Origin', 'Key', 'Purpose', 'Category']} data={siteLocalStorageNecessaryItems} />
 

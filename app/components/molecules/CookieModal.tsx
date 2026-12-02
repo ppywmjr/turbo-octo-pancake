@@ -1,15 +1,24 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Button from '@/app/components/atoms/Button'
 import BodyText from '@/app/components/atoms/text/BodyText'
 
 const COOKIE_CONSENT_KEY = 'cookie_consent_given'
 
-function getCookieConsentGiven(): boolean {
-  if (typeof window === 'undefined') return false
+function subscribeToConsentChanges(callback: () => void): () => void {
+  window.addEventListener('storage', callback)
+  return () => window.removeEventListener('storage', callback)
+}
+
+function getCookieConsentGivenSnapshot(): boolean {
   return localStorage.getItem(COOKIE_CONSENT_KEY) === 'true'
+}
+
+// Assume consent on the server/during hydration so the modal does not flash
+function getCookieConsentGivenServerSnapshot(): boolean {
+  return true
 }
 
 function setCookieConsentGiven(value: boolean): void {
@@ -20,35 +29,33 @@ function setCookieConsentGiven(value: boolean): void {
 export default function CookieModal() {
   const pathname = usePathname()
   const router = useRouter()
-  const [isVisible, setIsVisible] = useState(false)
-
-  useEffect(() => {
-    // Never show the modal on any policies page
-    if (pathname.startsWith('/policies/')) {
-      return
-    }
-
-    // The site requires all cookies to function, so the modal is shown until consent is given
-    if (!getCookieConsentGiven()) {
-      setIsVisible(true)
-    }
-  }, [pathname])
+  const consentGiven = useSyncExternalStore(
+    subscribeToConsentChanges,
+    getCookieConsentGivenSnapshot,
+    getCookieConsentGivenServerSnapshot,
+  )
+  const [dismissed, setDismissed] = useState(false)
 
   const handleContinue = () => {
     setCookieConsentGiven(true)
-    setIsVisible(false)
+    setDismissed(true)
   }
 
-  if (!isVisible) return null
+  const dismissAndNavigate = (href: string) => {
+    setDismissed(true)
+    router.push(href)
+  }
+
+  // Never show the modal on any policies page
+  if (pathname.startsWith('/policies/') || consentGiven || dismissed) return null
 
   const bodyText = (
     <>
-      This website uses cookies, including third-party YouTube cookies, which are required for the site to function. By clicking "Continue" you accept all cookies as per our{' '}
+      This website uses cookies, including third-party YouTube cookies, which are required for the site to function. By clicking “Continue” you accept all cookies as per our{' '}
       <span
         onClick={(e) => {
           e.preventDefault()
-          setIsVisible(false)
-          router.push('/policies/terms-of-use')
+          dismissAndNavigate('/policies/terms-of-use')
         }}
         className="text-sm font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
       >
@@ -58,8 +65,7 @@ export default function CookieModal() {
       <span
         onClick={(e) => {
           e.preventDefault()
-          setIsVisible(false)
-          router.push('/policies/cookie-policy')
+          dismissAndNavigate('/policies/cookie-policy')
         }}
         className="text-sm font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
       >
