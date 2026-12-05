@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Journey — Subscribe via Payment</title>
+  <link rel="stylesheet" href="../css/styles.css" />
+  <style>
+    /* ==========================================================================
+       User Journey — Subscribe via Payment (with API calls)
+       --------------------------------------------------------------------------
+       A visual diagram showing the screens, API calls to the subscription-
+       management backend, and example responses for each stage.
+       ========================================================================== */
+
+    .journey-page {
+      padding: var(--space-page-y) var(--space-page-x);
+      max-width: 90rem;
+      margin: 0 auto;
+    }
+
+    .journey-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      margin-bottom: 0.25rem;
+    }
+
+    .journey-subtitle {
+      font-size: 0.875rem;
+      color: var(--color-text-muted);
+      margin-bottom: 3rem;
+    }
+
+    /* Journey stages */
+    .journey-stages {
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+    }
+
+    .journey-stage {
+      display: flex;
+      align-items: flex-start;
+      gap: 2rem;
+    }
+
+    .stage-number {
+      flex-shrink: 0;
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 9999px;
+      background: var(--color-brand);
+      color: var(--color-on-brand);
+      font-weight: 700;
+      font-size: 1.125rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1rem;
+    }
+
+    .stage-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .stage-label {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      margin: 0 0 0.5rem 0;
+    }
+
+    .stage-description {
+      font-size: 0.875rem;
+      color: var(--color-text-muted);
+      margin: 0 0 1rem 0;
+      line-height: 1.6;
+    }
+
+    /* Screen mockup */
+    .stage-screen {
+      background: var(--color-surface);
+      border: 1px solid #e4e4e7;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+
+    .screen-header {
+      background: var(--color-header-background);
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #e4e4e7;
+    }
+
+    .screen-header__title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      margin: 0;
+    }
+
+    .screen-header__badge {
+      font-size: 0.625rem;
+      font-weight: 600;
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      background: var(--color-brand);
+      color: var(--color-on-brand);
+    }
+
+    .screen-body {
+      padding: 1rem;
+    }
+
+    /* Mini wireframe elements */
+    .mini-hero {
+      text-align: center;
+      padding: 1.5rem 1rem;
+    }
+
+    .mini-hero__title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      margin: 0 0 0.25rem 0;
+    }
+
+    .mini-hero__subtitle {
+      font-size: 0.75rem;
+      color: var(--color-text-muted);
+      margin: 0 0 1rem 0;
+    }
+
+    .mini-buttons {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+
+    .mini-btn {
+      display: inline-block;
+      padding: 0.5rem 1.25rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: default;
+    }
+
+    .mini-btn--primary {
+      background: var(--color-brand);
+      color: var(--color-on-brand);
+    }
+
+    .mini-btn--secondary {
+      background: transparent;
+      color: var(--color-text-primary);
+      border: 1px solid #d4d4d8;
+    }
+
+    .mini-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 48rem) {
+      .mini-cards {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mini-card {
+      background: var(--color-surface-text);
+      border: 1px solid #e4e4e7;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+    }
+
+    .mini-card__poster {
+      height: 3rem;
+      background: linear-gradient(135deg, var(--color-brand), var(--color-brand-hover));
+    }
+
+    .mini-card__poster--alt {
+      background: linear-gradient(135deg, #a78bfa, #7c3aed);
+    }
+
+    .mini-card__poster--free {
+      background: linear-gradient(135deg, #34d399, #059669);
+    }
+
+    .mini-card__body {
+      padding: 0.5rem 0.625rem;
+    }
+
+    .mini-card__title {
+      font-size: 0.625rem;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      margin: 0 0 0.125rem 0;
+    }
+
+    .mini-card__desc {
+      font-size: 0.5rem;
+      color: var(--color-text-muted);
+      margin: 0 0 0.375rem 0;
+    }
+
+    .mini-card__action {
+      display: block;
+      text-align: center;
+      padding: 0.375rem 0.5rem;
+      background: var(--color-brand);
+      color: var(--color-on-brand);
+      font-size: 0.625rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    /* Subscribe page card */
+    .mini-subscribe-card {
+      background: var(--color-surface-text);
+      border: 1px solid #e4e4e7;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      max-width: 26rem;
+      margin: 0 auto;
+    }
+
+    .mini-subscribe-card__head {
+      padding: 1rem;
+      border-bottom: 1px solid #f4f4f5;
+    }
+
+    .mini-subscribe-card__label {
+      font-size: 0.5rem;
+      font-weight: 600;
+      color: var(--color-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 0 0 0.25rem 0;
+    }
+
+    .mini-subscribe-card__title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      margin: 0 0 0.25rem 0;
+    }
+
+    .mini-subscribe-card__desc {
+      font-size: 0.625rem;
+      color: var(--color-text-muted);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .mini-subscribe-card__price {
+      padding: 1rem;
+      text-align: center;
+      border-bottom: 1px solid #f4f4f5;
+    }
+
+    .mini-subscribe-card__price .price {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      margin: 0;
+    }
+
+    .mini-subscribe-card__price .billing {
+      font-size: 0.625rem;
+      color: var(--color-text-muted);
+      margin: 0.25rem 0 0 0;
+    }
+
+    .mini-subscribe-card__action {
+      display: block;
+      text-align: center;
+      padding: 0.75rem;
+      background: var(--color-brand);
+      color: var(--color-on-brand);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    /* Stripe checkout mockup */
+    .mini-stripe {
+      background: #f6f9fc;
+      border: 1px solid #e4e4e7;
+      border-radius: var(--radius-card);
+      padding: 1rem;
+      max-width: 26rem;
+      margin: 0 auto;
+    }
+
+    .mini-stripe__badge {
+      display: inline-block;
+      font-size: 0.5rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #635bff;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
+    .mini-stripe__amount {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0 0 0.75rem 0;
+    }
+
+    .mini-stripe__field {
+      background: #fff;
+      border: 1px solid #e4e4e7;
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.75rem;
+      color: #0f172a;
+      margin-bottom: 0.5rem;
+    }
+
+    .mini-stripe__btn {
+      display: block;
+      text-align: center;
+      padding: 0.625rem;
+      background: #635bff;
+      color: #fff;
+      border-radius: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    /* Success state */
+    .mini-success {
+      text-align: center;
+      padding: 1.5rem 1rem;
+    }
+
+    .mini-success__icon {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 9999px;
+      background: var(--color-success);
+      margin: 0 auto 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mini-success__icon svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      fill: var(--color-surface-text);
+    }
+
+    .mini-success__title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      margin: 0 0 0.25rem 0;
+    }
+
+    .mini-success__message {
+      font-size: 0.625rem;
+      color: var(--color-text-muted);
+      margin: 0 0 0.75rem 0;
+    }
+
+    .mini-success__courses {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .mini-success__course {
+      flex: 1;
+      background: var(--color-surface);
+      border: 1px solid var(--color-success);
+      border-radius: var(--radius-card);
+      padding: 0.5rem;
+      text-align: center;
+    }
+
+    .mini-success__course-title {
+      font-size: 0.625rem;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      margin: 0 0 0.125rem 0;
+    }
+
+    .mini-success__course-badge {
+      display: inline-block;
+      font-size: 0.5rem;
+      font-weight: 600;
+      padding: 0.125rem 0.375rem;
+      border-radius: 9999px;
+      background: var(--color-success);
+      color: var(--color-surface-text);
+    }
+
+    /* Transition arrows */
+    .journey-connector {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.5rem 0;
+    }
+
+    .journey-connector svg {
+      width: 1.5rem;
+      height: 2rem;
+      fill: none;
+      stroke: var(--color-brand);
+      stroke-width: 2;
+    }
+
+    /* Annotations */
+    .annotation {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+      padding: 0.5rem 0.75rem;
+      background: #fef9c3;
+      border-left: 3px solid var(--color-warning);
+      border-radius: 0 var(--radius-control) var(--radius-control) 0;
+    }
+
+    .annotation__icon {
+      flex-shrink: 0;
+      font-size: 0.75rem;
+    }
+
+    .annotation__text {
+      font-size: 0.625rem;
+      color: #71717a;
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    /* API call blocks */
+    .api-block {
+      margin-top: 0.75rem;
+      border: 1px solid #d4d4d8;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      background: #18181b;
+    }
+
+    .api-block__header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      background: #27272a;
+      border-bottom: 1px solid #3f3f46;
+    }
+
+    .api-method {
+      font-size: 0.625rem;
+      font-weight: 700;
+      font-family: monospace;
+      padding: 0.125rem 0.375rem;
+      border-radius: 0.25rem;
+      text-transform: uppercase;
+    }
+
+    .api-method--get {
+      background: #166534;
+      color: #bbf7d0;
+    }
+
+    .api-method--post {
+      background: #7c3aed;
+      color: #e9d5ff;
+    }
+
+    .api-path {
+      font-size: 0.625rem;
+      font-family: monospace;
+      color: #d4d4d8;
+    }
+
+    .api-arrow {
+      color: var(--color-brand);
+      font-size: 0.75rem;
+      margin: 0 0.25rem;
+    }
+
+    .api-label {
+      font-size: 0.625rem;
+      color: #71717a;
+    }
+
+    .api-block__body {
+      padding: 0.75rem;
+    }
+
+    .api-request-label,
+    .api-response-label {
+      font-size: 0.625rem;
+      font-weight: 600;
+      color: #a1a1aa;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 0 0 0.375rem 0;
+    }
+
+    .api-request-code,
+    .api-response-code {
+      font-size: 0.6rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      line-height: 1.6;
+      color: #e4e4e7;
+      margin: 0 0 0.75rem 0;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .api-response-code {
+      color: #bbf7d0;
+    }
+
+    .api-response-code .key {
+      color: #7dd3fc;
+    }
+
+    .api-response-code .string {
+      color: #86efac;
+    }
+
+    .api-response-code .number {
+      color: #fbbf24;
+    }
+
+    .api-response-code .bool {
+      color: #c084fc;
+    }
+
+    .api-response-code .null {
+      color: #71717a;
+    }
+
+    .api-divider {
+      border: none;
+      border-top: 1px solid #3f3f46;
+      margin: 0.5rem 0;
+    }
+
+    /* Footer */
+    .journey-footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid #e4e4e7;
+    }
+
+    .journey-footer h3 {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      margin: 0 0 0.5rem 0;
+    }
+
+    .journey-footer p {
+      font-size: 0.75rem;
+      color: var(--color-text-muted);
+      margin: 0 0 1rem 0;
+      line-height: 1.6;
+    }
+
+    .journey-state-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+    }
+
+    .journey-state-table th,
+    .journey-state-table td {
+      text-align: left;
+      padding: 0.375rem 0.625rem;
+      border-bottom: 1px solid #e4e4e7;
+    }
+
+    .journey-state-table th {
+      font-weight: 600;
+      color: var(--color-text-primary);
+      background: var(--color-surface);
+    }
+
+    .journey-state-table td {
+      color: var(--color-text-muted);
+    }
+
+    .state-badge {
+      display: inline-block;
+      font-size: 0.625rem;
+      font-weight: 600;
+      padding: 0.125rem 0.375rem;
+      border-radius: 9999px;
+    }
+
+    .state-badge--signed-out {
+      background: #e4e4e7;
+      color: #52525b;
+    }
+
+    .state-badge--signed-in {
+      background: var(--color-brand);
+      color: var(--color-on-brand);
+    }
+
+    .state-badge--has-course {
+      background: var(--color-success);
+      color: var(--color-surface-text);
+    }
+
+    /* API summary table */
+    .api-summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+    }
+
+    .api-summary-table th,
+    .api-summary-table td {
+      text-align: left;
+      padding: 0.375rem 0.625rem;
+      border-bottom: 1px solid #e4e4e7;
+    }
+
+    .api-summary-table th {
+      font-weight: 600;
+      color: var(--color-text-primary);
+      background: var(--color-surface);
+    }
+
+    .api-summary-table td {
+      color: var(--color-text-muted);
+    }
+
+    .api-summary-table code {
+      font-size: 0.625rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      background: #f4f4f5;
+      padding: 0.125rem 0.375rem;
+      border-radius: 0.25rem;
+      color: var(--color-text-primary);
+    }
+
+    /* Not-implemented banner */
+    .not-implemented-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      margin-bottom: 2.5rem;
+      padding: 1rem 1.25rem;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-left: 4px solid #dc2626;
+      border-radius: var(--radius-card);
+    }
+
+    .not-implemented-banner__icon {
+      flex-shrink: 0;
+      font-size: 1.25rem;
+      line-height: 1.25rem;
+    }
+
+    .not-implemented-banner__content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .not-implemented-banner__title {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: #991b1b;
+      margin: 0 0 0.5rem 0;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .not-implemented-banner__text {
+      font-size: 0.75rem;
+      color: #7f1d1d;
+      line-height: 1.6;
+      margin: 0 0 0.5rem 0;
+    }
+
+    .not-implemented-banner__text:last-child {
+      margin-bottom: 0;
+    }
+
+    .not-implemented-banner__text strong {
+      color: #991b1b;
+    }
+
+    .not-implemented-banner__list {
+      margin: 0.25rem 0 0 0;
+      padding-left: 1.25rem;
+      font-size: 0.75rem;
+      color: #7f1d1d;
+      line-height: 1.6;
+    }
+
+    .not-implemented-banner__list li {
+      margin-bottom: 0.375rem;
+    }
+
+    .not-implemented-banner__list strong {
+      color: #991b1b;
+    }
+  </style>
+</head>
+<body>
+  <div class="journey-page">
+
+    <h1 class="journey-title">Subscribe via Payment</h1>
+    <p class="journey-subtitle">
+      Journey: User signs in, selects a plan, pays via Stripe checkout, and is
+      redirected back to an active course — including all API calls to the
+      subscription-management backend.
+    </p>
+
+    <div class="not-implemented-banner">
+      <span class="not-implemented-banner__icon">🚧</span>
+      <div class="not-implemented-banner__content">
+        <h2 class="not-implemented-banner__title">Not implemented</h2>
+        <p class="not-implemented-banner__text">
+          This flow is <strong>not implemented</strong> and has never been
+          tested end-to-end. There is no Stripe account registered, so no
+          checkout session can ever be created and no payment can ever complete.
+          The stages below describe the <em>intended</em> design, not working
+          behaviour.
+        </p>
+        <p class="not-implemented-banner__text"><strong>What's missing:</strong></p>
+        <ul class="not-implemented-banner__list">
+          <li><strong>No UI entry point.</strong> Nothing in the app links to <code>/subscribe/[planId]</code>. The signed-in home page shows only "Activate code" buttons; the <code>PlanCard</code> component (the one with the "Subscribe" link) is defined but never rendered. The subscribe page is reachable only by typing the URL directly.</li>
+          <li><strong>No real Stripe integration.</strong> The mock backend returns a fake <code>checkoutUrl</code> (e.g. <code>https://checkout.example.com/...</code>); no Stripe account exists and no checkout session is created.</li>
+          <li><strong>No return-URL handling.</strong> The <code>?payment=success</code> query parameter is never read anywhere in the app.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="journey-stages">
+
+      <!-- ====== STAGE 1: Home — Signed In, No Courses ====== -->
+      <div class="journey-stage">
+        <div class="stage-number">1</div>
+        <div class="stage-content">
+          <h2 class="stage-label">Home — Signed In, No Courses</h2>
+          <p class="stage-description">
+            The user is signed in and has no courses. The home page shows the
+            "Sign up" plan grid. <strong>There is no "Subscribe" button and no
+            link to a subscribe page</strong> — each card only has an "Activate
+            code" button. To reach the subscribe page, the user would have to
+            type <code>/subscribe/[planId]</code> directly.
+          </p>
+
+          <div class="stage-screen">
+            <div class="screen-header">
+              <h3 class="screen-header__title">Home — Signed In (No Courses)</h3>
+              <span class="screen-header__badge">Step 1</span>
+            </div>
+            <div class="screen-body">
+              <p style="font-size:0.75rem;font-weight:600;color:var(--color-text-primary);margin:0 0 0.75rem 0;">Sign up</p>
+              <div class="mini-cards">
+                <div class="mini-card">
+                  <div class="mini-card__poster"></div>
+                  <div class="mini-card__body">
+                    <p class="mini-card__title">Ballet Foundations</p>
+                    <p class="mini-card__desc">Build classical technique from the ground up.</p>
+                    <span class="mini-card__action">Activate code</span>
+                  </div>
+                </div>
+                <div class="mini-card">
+                  <div class="mini-card__poster mini-card__poster--alt"></div>
+                  <div class="mini-card__body">
+                    <p class="mini-card__title">Contemporary Movement</p>
+                    <p class="mini-card__desc">Expressive modern dance with floorwork.</p>
+                    <span class="mini-card__action">Activate code</span>
+                  </div>
+                </div>
+                <div class="mini-card">
+                  <div class="mini-card__poster mini-card__poster--free"></div>
+                  <div class="mini-card__body">
+                    <p class="mini-card__title">Free Starter Plan</p>
+                    <p class="mini-card__desc">A free plan to explore the platform.</p>
+                    <span class="mini-card__action">Activate code</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="annotation">
+            <span class="annotation__icon">⚡</span>
+            <p class="annotation__text">
+              Same page load as the activate journey: the server makes
+              <code>GET /plans</code> and <code>GET /me/courses</code> calls in
+              parallel. Since <code>courses.length === 0</code>, the app shows the
+              "Sign up" grid. <strong>There is no UI path to
+              <code>/subscribe/[planId]</code></strong> — the subscribe page is
+              reachable only by typing the URL directly.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connector -->
+      <div class="journey-connector">
+        <svg viewBox="0 0 24 32" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 0 L12 24 M6 18 L12 26 L18 18" />
+        </svg>
+      </div>
+
+      <!-- ====== STAGE 2: Subscribe Page ====== -->
+      <div class="journey-stage">
+        <div class="stage-number">2</div>
+        <div class="stage-content">
+          <h2 class="stage-label">Subscribe Page</h2>
+          <p class="stage-description">
+            The user lands on the subscribe page for the chosen plan (by typing
+            <code>/subscribe/[planId]</code> directly — there is no link to this
+            page in the UI). They click "Proceed to payment". The browser calls
+            the BFF route <code>POST /api/plans/[planId]/checkout</code> with an
+            empty request body. The BFF forwards this to the subscription-management
+            backend as <code>POST /plans/{planId}/subscribe</code>, which returns
+            the checkout URL. The browser then redirects there.
+          </p>
+
+          <div class="stage-screen">
+            <div class="screen-header">
+              <h3 class="screen-header__title">Subscribe — Ballet Foundations</h3>
+              <span class="screen-header__badge">Step 2</span>
+            </div>
+            <div class="screen-body">
+              <div class="mini-subscribe-card">
+                <div class="mini-subscribe-card__head">
+                  <p class="mini-subscribe-card__label">Subscribe</p>
+                  <p class="mini-subscribe-card__title">Ballet Foundations</p>
+                  <p class="mini-subscribe-card__desc">Build your classical technique from the ground up with structured weekly lessons.</p>
+                </div>
+                <div class="mini-subscribe-card__price">
+                  <p class="price">£19.99 / month</p>
+                  <p class="billing">Billed per month</p>
+                </div>
+                <a class="mini-subscribe-card__action" href="#">Proceed to payment</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- API call for Stage 2 -->
+          <div class="api-block">
+            <div class="api-block__header">
+              <span class="api-method api-method--post">POST</span>
+              <span class="api-path">/api/plans/[planId]/checkout</span>
+              <span class="api-arrow">→</span>
+              <span class="api-label">subscription-management (with user JWT)</span>
+            </div>
+            <div class="api-block__body">
+              <p class="api-request-label">Browser → BFF</p>
+              <p class="api-request-code">POST /api/plans/plan-ballet/checkout
+<span style="color:#71717a;">(empty request body — the planId is in the URL)</span></p>
+
+              <hr class="api-divider" />
+
+              <p class="api-request-label">BFF → subscription-management</p>
+              <p class="api-request-code">POST /plans/plan-ballet/subscribe
+Host: subscription-management.example.com
+Authorization: Bearer eyJhbGciOiJSUzI1NiIs...
+x-internal-api-key: <span style="color:#71717a;">[redacted]</span>
+<span style="color:#71717a;">(empty request body — the planId is in the URL)</span></p>
+
+              <hr class="api-divider" />
+
+              <p class="api-response-label">Backend response (200 OK) → BFF passes it through</p>
+              <p class="api-response-code">{
+  <span class="key">"checkoutUrl"</span>: <span class="string">"https://checkout.example.com/mock/plan-ballet"</span>
+}</p>
+            </div>
+          </div>
+
+          <div class="annotation">
+            <span class="annotation__icon">🔗</span>
+            <p class="annotation__text">
+              The BFF takes the <code>planId</code> from the URL, attaches the
+              user's Clerk JWT and the internal API key, then calls
+              <code>POST /plans/{planId}/subscribe</code> on the
+              subscription-management backend. The backend returns the checkout
+              URL (200), the BFF passes it through verbatim, and the browser
+              redirects to it. <strong>Note:</strong> with the mock backend this
+              URL is a placeholder — no real Stripe session is created.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connector -->
+      <div class="journey-connector">
+        <svg viewBox="0 0 24 32" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 0 L12 24 M6 18 L12 26 L18 18" />
+        </svg>
+      </div>
+
+      <!-- ====== STAGE 3: Stripe Checkout ====== -->
+      <div class="journey-stage">
+        <div class="stage-number">3</div>
+        <div class="stage-content">
+          <h2 class="stage-label">Stripe Checkout (External)</h2>
+          <p class="stage-description">
+            The browser redirects to Stripe's hosted checkout page. The user
+            enters their payment details and pays. Stripe handles all card
+            data — no BFF or app API calls happen on this page.
+          </p>
+
+          <div class="stage-screen">
+            <div class="screen-header">
+              <h3 class="screen-header__title">Stripe Checkout — External</h3>
+              <span class="screen-header__badge">Step 3</span>
+            </div>
+            <div class="screen-body">
+              <div class="mini-stripe">
+                <span class="mini-stripe__badge">Stripe</span>
+                <p class="mini-stripe__amount">£19.99</p>
+                <div class="mini-stripe__field">Card number •••• 4242</div>
+                <div class="mini-stripe__field">Expiry 12 / 2027</div>
+                <div class="mini-stripe__btn">Pay £19.99</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="annotation">
+            <span class="annotation__icon">🔐</span>
+            <p class="annotation__text">
+              Stripe is a third-party hosted page — the app never sees card
+              data. In a real integration, Stripe would redirect back to the
+              app's return URL after payment. <strong>Note:</strong> the app
+              does not read any query parameters (e.g. <code>?payment=success</code>)
+              after the redirect, and no real Stripe account is configured —
+              this flow cannot actually complete.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connector -->
+      <div class="journey-connector">
+        <svg viewBox="0 0 24 32" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 0 L12 24 M6 18 L12 26 L18 18" />
+        </svg>
+      </div>
+
+      <!-- ====== STAGE 4: Redirected Back — Course Active ====== -->
+      <div class="journey-stage">
+        <div class="stage-number">4</div>
+        <div class="stage-content">
+          <h2 class="stage-label">Redirected Back — Course Now Active</h2>
+          <p class="stage-description">
+            The user is redirected back to the home page. The server re-fetches
+            the user's courses, which now include the paid-for plan. The page
+            switches from the "Sign up" grid to the "My Courses" grid.
+          </p>
+
+          <div class="stage-screen">
+            <div class="screen-header">
+              <h3 class="screen-header__title">Home — Signed In (With Courses)</h3>
+              <span class="screen-header__badge">Step 4 ✓</span>
+            </div>
+            <div class="screen-body">
+              <p style="font-size:0.75rem;font-weight:600;color:var(--color-text-primary);margin:0 0 0.75rem 0;">My Courses</p>
+              <div class="mini-cards">
+                <div class="mini-card">
+                  <div class="mini-card__poster"></div>
+                  <div class="mini-card__body">
+                    <p class="mini-card__title">Ballet Foundations</p>
+                    <p class="mini-card__desc">Build classical technique from the ground up.</p>
+                    <span class="mini-card__action">View videos</span>
+                  </div>
+                </div>
+              </div>
+              <p style="font-size:0.75rem;font-weight:600;color:var(--color-text-primary);margin:0.75rem 0 0.5rem 0;">More Courses</p>
+              <p style="font-size:0.75rem;color:var(--color-text-muted);margin:0;">Coming soon...</p>
+            </div>
+          </div>
+
+          <!-- API calls for Stage 4 (server-side, page refresh) -->
+          <div class="api-block">
+            <div class="api-block__header">
+              <span class="api-method api-method--get">GET</span>
+              <span class="api-path">/me/courses?limit=20&offset=0</span>
+              <span class="api-arrow">→</span>
+              <span class="api-label">subscription-management (server-side, with user JWT)</span>
+            </div>
+            <div class="api-block__body">
+              <p class="api-request-label">Request (server-side, re-fetch after redirect)</p>
+              <p class="api-request-code">GET /me/courses?limit=20&offset=0
+Host: subscription-management.example.com
+Authorization: Bearer eyJhbGciOiJSUzI1NiIs...
+Accept: application/json</p>
+
+              <hr class="api-divider" />
+
+              <p class="api-response-label">Response (200 OK) — course now included</p>
+              <p class="api-response-code">{
+  <span class="key">"success"</span>: <span class="bool">true</span>,
+  <span class="key">"data"</span>: [
+    {
+      <span class="key">"id"</span>:          <span class="string">"plan-ballet"</span>,
+      <span class="key">"title"</span>:       <span class="string">"Ballet Foundations"</span>,
+      <span class="key">"description"</span>: <span class="string">"Build your classical technique..."</span>,
+      <span class="key">"thumbnail"</span>:   <span class="null">null</span>,
+      <span class="key">"sortOrder"</span>:    <span class="number">0</span>
+    }
+  ],
+  <span class="key">"pagination"</span>: {
+    <span class="key">"total"</span>:     <span class="number">1</span>,
+    <span class="key">"limit"</span>:     <span class="number">20</span>,
+    <span class="key">"offset"</span>:    <span class="number">0</span>,
+    <span class="key">"hasMore"</span>:   <span class="bool">false</span>
+  }
+}</p>
+            </div>
+          </div>
+
+          <div class="annotation">
+            <span class="annotation__icon">✅</span>
+            <p class="annotation__text">
+              The re-fetch returns the newly activated course, so the UI switches
+              from the "Sign up" grid to the "My Courses" grid. The server
+              filters out the subscribed plan from the plans grid.
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /journey-stages -->
+
+    <!-- Summary: User State Transitions -->
+    <div class="journey-footer">
+      <h3>User State Transitions</h3>
+      <p>
+        Key state changes throughout this journey:
+      </p>
+
+      <table class="journey-state-table">
+        <thead>
+          <tr>
+            <th>Stage</th>
+            <th>Auth State</th>
+            <th>Course State</th>
+            <th>Page</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Before</td>
+            <td><span class="state-badge state-badge--signed-out">Signed out</span></td>
+            <td>—</td>
+            <td>Home (public)</td>
+          </tr>
+          <tr>
+            <td>After sign-in</td>
+            <td><span class="state-badge state-badge--signed-in">Signed in</span></td>
+            <td>No courses</td>
+            <td>Home (signed in)</td>
+          </tr>
+          <tr>
+            <td>After checkout created</td>
+            <td><span class="state-badge state-badge--signed-in">Signed in</span></td>
+            <td>No courses</td>
+            <td>Stripe checkout</td>
+          </tr>
+          <tr>
+            <td>After payment</td>
+            <td><span class="state-badge state-badge--signed-in">Signed in</span></td>
+            <td><span class="state-badge state-badge--has-course">1 course</span></td>
+            <td>Home (with courses)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- API Call Summary -->
+    <div class="journey-footer">
+      <h3>API Call Summary</h3>
+      <p>
+        All API calls in this journey, from client to backend:
+      </p>
+
+      <table class="api-summary-table">
+        <thead>
+          <tr>
+            <th>Stage</th>
+            <th>Caller</th>
+            <th>Request</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1. Home</td>
+            <td>Server (RSC) + Browser</td>
+            <td><code>GET /plans</code><br/><code>GET /me/courses?limit=20&offset=0</code> <span style="color:#71717a;">(with JWT)</span><br/><code>POST /api/auth/sync</code> <span style="color:#71717a;">(once per session)</span></td>
+            <td>Plans returned; courses = <code>[]</code></td>
+          </tr>
+          <tr>
+            <td>2. Checkout</td>
+            <td>Browser → BFF</td>
+            <td><code>POST /api/plans/plan-ballet/checkout</code> <span style="color:#71717a;">(empty body)</span><br/>→ <code>POST /plans/plan-ballet/subscribe</code> <span style="color:#71717a;">(with JWT + internal key)</span></td>
+            <td>200 OK → BFF passes through <code>checkoutUrl</code></td>
+          </tr>
+          <tr>
+            <td>3. Payment</td>
+            <td><em>— (Stripe hosted page)</em></td>
+            <td><em>None</em></td>
+            <td>Redirect back <span style="color:#71717a;">(app does not read the return URL)</span></td>
+          </tr>
+          <tr>
+            <td>4. Refresh</td>
+            <td>Server (RSC)</td>
+            <td><code>GET /me/courses?limit=20&offset=0</code> <span style="color:#71717a;">(with JWT)</span></td>
+            <td>Courses now include paid-for plan</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div><!-- /journey-page -->
+</body>
+</html>
