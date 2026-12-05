@@ -8,6 +8,11 @@ Each file represents a complete flow — from first interaction through to the d
 
 Open `index.html` in a browser to see the journey index. Or open any journey file directly.
 
+## Structure
+
+- `journeys.css` — styles shared by every journey page (page chrome, stages, screen mockups, API call blocks, mini UI components). Design tokens live in `../css/styles.css`.
+- Each journey HTML file keeps only its page-specific styles in a small inline `<style>` block (e.g. the exact progress-bar width for that screen).
+
 ```bash
 # Optional: serve from a local server
 cd wireframe/user-journeys
