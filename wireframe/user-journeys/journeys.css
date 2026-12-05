@@ -1,0 +1,767 @@
+/* ==========================================================================
+   User Journeys — shared journey styles
+   --------------------------------------------------------------------------
+   Styles common to every page in this folder. Page-specific styles stay in
+   each HTML file's <style> block. Design tokens live in ../css/styles.css.
+   ========================================================================== */
+
+/* --- Page --- */
+
+.journey-page {
+  padding: var(--space-page-y) var(--space-page-x);
+  max-width: 90rem;
+  margin: 0 auto;
+}
+
+.journey-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.journey-subtitle {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  margin-bottom: 3rem;
+}
+
+/* --- Stages --- */
+
+.journey-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+.journey-stage {
+  display: flex;
+  align-items: flex-start;
+  gap: 2rem;
+}
+
+.stage-number {
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  font-weight: 700;
+  font-size: 1.125rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.stage-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.stage-label {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0 0 0.5rem 0;
+}
+
+.stage-description {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  margin: 0 0 1rem 0;
+  line-height: 1.6;
+}
+
+.stage-screen {
+  background: var(--color-surface);
+  border: 1px solid #e4e4e7;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+/* --- Screen mockups --- */
+
+.screen-header {
+  background: var(--color-header-background);
+  padding: 0.75rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e4e4e7;
+}
+
+.screen-header__title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.screen-header__badge {
+  font-size: 0.625rem;
+  font-weight: 600;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+}
+
+.screen-body {
+  padding: 1rem;
+}
+
+/* --- Connectors & annotations --- */
+
+.journey-connector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0;
+}
+
+.journey-connector svg {
+  width: 1.5rem;
+  height: 2rem;
+  fill: none;
+  stroke: var(--color-brand);
+  stroke-width: 2;
+}
+
+.annotation {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: #fef9c3;
+  border-left: 3px solid var(--color-warning);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+}
+
+.annotation__icon {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+}
+
+.annotation__text {
+  font-size: 0.625rem;
+  color: #71717a;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* --- Mini UI mockups --- */
+
+.mini-hero {
+  text-align: center;
+  padding: 1.5rem 1rem;
+}
+
+.mini-hero__title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0 0 0.25rem 0;
+}
+
+.mini-hero__subtitle {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  margin: 0 0 1rem 0;
+}
+
+.mini-buttons {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.mini-btn {
+  display: inline-block;
+  padding: 0.5rem 1.25rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: default;
+}
+
+.mini-btn--primary {
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+}
+
+.mini-btn--secondary {
+  background: transparent;
+  color: var(--color-text-primary);
+  border: 1px solid #d4d4d8;
+}
+
+.mini-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+.mini-card {
+  background: var(--color-surface-text);
+  border: 1px solid #e4e4e7;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.mini-card__poster {
+  height: 3rem;
+  background: linear-gradient(135deg, var(--color-brand), var(--color-brand-hover));
+}
+
+.mini-card__poster--alt {
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+}
+
+.mini-card__poster--free {
+  background: linear-gradient(135deg, #34d399, #059669);
+}
+
+.mini-card__body {
+  padding: 0.5rem 0.625rem;
+}
+
+.mini-card__title {
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0 0 0.125rem 0;
+}
+
+.mini-card__desc {
+  font-size: 0.5rem;
+  color: var(--color-text-muted);
+  margin: 0 0 0.375rem 0;
+}
+
+.mini-card__action {
+  display: block;
+  text-align: center;
+  padding: 0.375rem 0.5rem;
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.mini-success {
+  text-align: center;
+  padding: 1.5rem 1rem;
+}
+
+.mini-success__icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  background: var(--color-success);
+  margin: 0 auto 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-success__icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: var(--color-surface-text);
+}
+
+.mini-success__title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0 0 0.25rem 0;
+}
+
+.mini-success__message {
+  font-size: 0.625rem;
+  color: var(--color-text-muted);
+  margin: 0 0 0.75rem 0;
+}
+
+.mini-success__courses {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.mini-success__course {
+  flex: 1;
+  background: var(--color-surface);
+  border: 1px solid var(--color-success);
+  border-radius: var(--radius-card);
+  padding: 0.5rem;
+  text-align: center;
+}
+
+.mini-success__course-title {
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0 0 0.125rem 0;
+}
+
+.mini-success__course-badge {
+  display: inline-block;
+  font-size: 0.5rem;
+  font-weight: 600;
+  padding: 0.125rem 0.375rem;
+  border-radius: 9999px;
+  background: var(--color-success);
+  color: var(--color-surface-text);
+}
+
+.mini-modal-overlay {
+  background: var(--color-overlay-surface);
+  padding: 1.5rem 1rem;
+  display: flex;
+  justify-content: center;
+}
+
+.mini-modal {
+  background: var(--color-surface-text);
+  border-radius: var(--radius-card);
+  padding: 1rem;
+  width: 100%;
+  max-width: 20rem;
+}
+
+.mini-modal__title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0 0 0.75rem 0;
+}
+
+.mini-input-group {
+  margin-bottom: 0.75rem;
+}
+
+.mini-input-group label {
+  display: block;
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.mini-input {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d4d4d8;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+}
+
+.mini-modal__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.mini-modal__actions .mini-btn {
+  flex: 1;
+  text-align: center;
+}
+
+.mini-error-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  background: var(--color-error-bg-light);
+  border: 1px solid var(--color-error-border-light);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  margin: 0 0 0.75rem 0;
+}
+
+.mini-error-text svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex-shrink: 0;
+  fill: var(--color-error-text-light);
+  margin-top: 0.125rem;
+}
+
+.mini-error-text p {
+  font-size: 0.625rem;
+  color: var(--color-error-text-light);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.mini-player {
+  background: #000;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  position: relative;
+}
+
+.mini-player__video {
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #18181b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-player__play {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 9999px;
+  background: var(--color-brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-player__play svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: var(--color-on-brand);
+}
+
+.mini-player__controls {
+  padding: 0.5rem 0.75rem;
+  background: #27272a;
+}
+
+.mini-player__title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-surface-text);
+  margin: 0 0 0.5rem 0;
+}
+
+.mini-video-badge {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+  font-size: 0.5rem;
+  font-weight: 600;
+  padding: 0.125rem 0.375rem;
+  border-radius: 9999px;
+  text-align: center;
+  width: 60px;
+}
+
+.mini-video-badge--watched {
+  background: var(--color-success);
+  color: var(--color-surface-text);
+}
+
+.mini-video-badge--in-progress {
+  background: var(--color-warning);
+  color: var(--color-on-brand);
+}
+
+.mini-play-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-play-btn {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  background: var(--color-overlay-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-play-btn svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: var(--color-surface-text);
+}
+
+.mini-progress-bar {
+  width: 100%;
+  height: 4px;
+  background: #52525b;
+  border-radius: 9999px;
+  margin-bottom: 0.375rem;
+  position: relative;
+}
+
+.mini-progress-bar__fill {
+  height: 100%;
+  background: var(--color-brand);
+  border-radius: 9999px;
+}
+
+.mini-player__time {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.5rem;
+  color: #a1a1aa;
+}
+
+.mini-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.625rem;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  margin-bottom: 0.75rem;
+}
+
+.mini-back-link svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  fill: currentColor;
+}
+
+.mini-progress-saved {
+  display: inline-block;
+  font-size: 0.5rem;
+  color: var(--color-success);
+  background: #f0fdf4;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  margin-top: 0.375rem;
+}
+
+/* --- API call annotations --- */
+
+.api-block {
+  margin-top: 0.75rem;
+  border: 1px solid #d4d4d8;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: #18181b;
+}
+
+.api-block__header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: #27272a;
+  border-bottom: 1px solid #3f3f46;
+}
+
+.api-method {
+  font-size: 0.625rem;
+  font-weight: 700;
+  font-family: monospace;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  text-transform: uppercase;
+}
+
+.api-method--get {
+  background: #166534;
+  color: #bbf7d0;
+}
+
+.api-method--post {
+  background: #7c3aed;
+  color: #e9d5ff;
+}
+
+.api-path {
+  font-size: 0.625rem;
+  font-family: monospace;
+  color: #d4d4d8;
+}
+
+.api-arrow {
+  color: var(--color-brand);
+  font-size: 0.75rem;
+  margin: 0 0.25rem;
+}
+
+.api-label {
+  font-size: 0.625rem;
+  color: #71717a;
+}
+
+.api-block__body {
+  padding: 0.75rem;
+}
+
+.api-request-label, .api-response-label {
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: #a1a1aa;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 0.375rem 0;
+}
+
+.api-request-code, .api-response-code {
+  font-size: 0.6rem;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  line-height: 1.6;
+  color: #e4e4e7;
+  margin: 0 0 0.75rem 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.api-response-code {
+  color: #bbf7d0;
+}
+
+.api-response-code .key {
+  color: #7dd3fc;
+}
+
+.api-response-code .string {
+  color: #86efac;
+}
+
+.api-response-code .number {
+  color: #fbbf24;
+}
+
+.api-response-code .bool {
+  color: #c084fc;
+}
+
+.api-response-code .null {
+  color: #71717a;
+}
+
+.api-divider {
+  border: none;
+  border-top: 1px solid #3f3f46;
+  margin: 0.5rem 0;
+}
+
+.api-summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+
+.api-summary-table th, .api-summary-table td {
+  text-align: left;
+  padding: 0.375rem 0.625rem;
+  border-bottom: 1px solid #e4e4e7;
+}
+
+.api-summary-table th {
+  font-weight: 600;
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+}
+
+.api-summary-table td {
+  color: var(--color-text-muted);
+}
+
+.api-summary-table code {
+  font-size: 0.625rem;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  background: #f4f4f5;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  color: var(--color-text-primary);
+}
+
+.api-response-code--error {
+  color: #fecaca;
+}
+
+/* --- State tables --- */
+
+.journey-state-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+
+.journey-state-table th, .journey-state-table td {
+  text-align: left;
+  padding: 0.375rem 0.625rem;
+  border-bottom: 1px solid #e4e4e7;
+}
+
+.journey-state-table th {
+  font-weight: 600;
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+}
+
+.journey-state-table td {
+  color: var(--color-text-muted);
+}
+
+/* --- State badges --- */
+
+.state-badge {
+  display: inline-block;
+  font-size: 0.625rem;
+  font-weight: 600;
+  padding: 0.125rem 0.375rem;
+  border-radius: 9999px;
+}
+
+.state-badge--signed-out {
+  background: #e4e4e7;
+  color: #52525b;
+}
+
+.state-badge--signed-in {
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+}
+
+.state-badge--has-course {
+  background: var(--color-success);
+  color: var(--color-surface-text);
+}
+
+.state-badge--error {
+  background: var(--color-error-bg-light);
+  color: var(--color-error-text-light);
+}
+
+/* --- Footer & notes --- */
+
+.journey-footer {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e4e4e7;
+}
+
+.journey-footer h3 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0 0 0.5rem 0;
+}
+
+.journey-footer p {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  margin: 0 0 1rem 0;
+  line-height: 1.6;
+}
+
+/* --- Responsive --- */
+
+@media (max-width: 48rem) {
+  .mini-cards {
+    grid-template-columns: 1fr;
+  }
+}
