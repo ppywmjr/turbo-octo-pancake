@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Journeys — Catherine Idalia Dance</title>
+  <link rel="stylesheet" href="../css/styles.css" />
+  <style>
+    .journey-page {
+      padding: var(--space-page-y) var(--space-page-x);
+      max-width: 90rem;
+      margin: 0 auto;
+    }
+    .journey-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      font-family: var(--font-sans);
+      margin-bottom: 0.25rem;
+    }
+    .journey-subtitle {
+      font-size: 0.875rem;
+      color: var(--color-text-muted);
+      font-family: var(--font-sans);
+      margin-bottom: 3rem;
+    }
+
+    /* Hide checkboxes that drive the accordion */
+    .journey-toggle {
+      display: none;
+    }
+
+    /* Accordion list */
+    .journey-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    /* Individual accordion item */
+    .journey-item {
+      background: var(--color-surface-text);
+      border: 1px solid #e4e4e7;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Label acts as the clickable header */
+    .journey-item__label {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s;
+    }
+    .journey-item__label:hover {
+      background: var(--color-surface);
+    }
+
+    .journey-item__badge {
+      font-size: 0.625rem;
+      font-weight: 600;
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      background: var(--color-brand);
+      color: var(--color-on-brand);
+      font-family: var(--font-sans);
+      flex-shrink: 0;
+    }
+
+    .journey-item__title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      font-family: var(--font-sans);
+      margin: 0;
+      flex: 1;
+    }
+
+    /* Chevron indicator */
+    .journey-item__chevron {
+      width: 1rem;
+      height: 1rem;
+      fill: none;
+      stroke: var(--color-text-muted);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: transform 0.2s;
+      flex-shrink: 0;
+    }
+
+    /* Expanded state — rotate chevron */
+    .journey-toggle:checked ~ .journey-item__label .journey-item__chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Expanded state — highlight header */
+    .journey-toggle:checked ~ .journey-item__label {
+      background: var(--color-surface);
+      border-bottom: 1px solid #e4e4e7;
+    }
+
+    /* Collapsible body */
+    .journey-item__body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease-out;
+    }
+
+    /* Expanded state — show body */
+    .journey-toggle:checked ~ .journey-item__body {
+      max-height: 60rem;
+    }
+
+    .journey-item__inner {
+      padding: 1rem;
+      font-family: var(--font-sans);
+    }
+
+    .journey-item__description {
+      font-size: 0.875rem;
+      color: var(--color-text-muted);
+      line-height: 1.6;
+      margin: 0 0 1rem 0;
+      font-family: var(--font-sans);
+    }
+
+    .journey-item__steps {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 1rem 0;
+      font-family: var(--font-sans);
+    }
+
+    .journey-item__steps li {
+      font-size: 0.75rem;
+      color: var(--color-text-primary);
+      padding: 0.25rem 0;
+      border-bottom: 1px solid #f4f4f5;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.375rem;
+      font-family: var(--font-sans);
+    }
+
+    .journey-item__steps li:last-child {
+      border-bottom: none;
+    }
+
+    .journey-item__steps li::before {
+      content: '→';
+      color: var(--color-brand);
+      flex-shrink: 0;
+      font-weight: 700;
+      font-family: var(--font-sans);
+    }
+
+    .journey-item__steps li:first-child::before {
+      content: '';
+    }
+
+    .journey-item__link {
+      display: inline-block;
+      padding: 0.5rem 1.25rem;
+      border-radius: 9999px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-decoration: none;
+      background: var(--color-brand);
+      color: var(--color-on-brand);
+      text-align: center;
+      width: 100%;
+      font-family: var(--font-sans);
+    }
+
+    .journey-item__link:hover {
+      background: var(--color-brand-hover);
+    }
+
+    .journey-footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid #e4e4e7;
+    }
+    .journey-footer h3 {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      font-family: var(--font-sans);
+      margin: 0 0 0.5rem 0;
+    }
+    .journey-footer p {
+      font-size: 0.875rem;
+      color: var(--color-text-muted);
+      margin: 0 0 1rem 0;
+      line-height: 1.6;
+      font-family: var(--font-sans);
+    }
+    .journey-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      background: #fef9c3;
+      border-left: 3px solid var(--color-warning);
+      border-radius: 0 var(--radius-control) var(--radius-control) 0;
+    }
+    .journey-note__icon {
+      flex-shrink: 0;
+      font-size: 0.75rem;
+    }
+    .journey-note__text {
+      font-size: 0.75rem;
+      color: #71717a;
+      line-height: 1.5;
+      margin: 0;
+      font-family: var(--font-sans);
+    }
+  </style>
+</head>
+<body>
+  <div class="journey-page">
+
+    <h1 class="journey-title">User Journeys</h1>
+    <p class="journey-subtitle">
+      End-to-end flows through the Catherine Idalia Dance app — with screens,
+      API calls to the subscription-management backend, and example responses.
+    </p>
+
+    <div class="journey-list">
+
+      <!-- Journey 1: Activate a Course -->
+      <article class="journey-item">
+        <input type="checkbox" id="toggle-1" class="journey-toggle" />
+        <label class="journey-item__label" for="toggle-1">
+          <span class="journey-item__badge">1</span>
+          <h2 class="journey-item__title">Activate a Course</h2>
+          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </label>
+        <div class="journey-item__body">
+          <div class="journey-item__inner">
+            <p class="journey-item__description">
+              A signed-in user with no courses activates their first course using
+              an activation code, then sees it in "My Courses".
+            </p>
+            <ul class="journey-item__steps">
+              <li>Land on home (signed out)</li>
+              <li>Sign in via Clerk</li>
+              <li>See plan grid with "Activate code" buttons</li>
+              <li>Enter activation code in modal</li>
+              <li>Course activated — page refreshes, "My Courses" appears</li>
+            </ul>
+            <a class="journey-item__link" href="activate-a-course.html">View journey</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Journey 2: Subscribe via Payment -->
+      <article class="journey-item">
+        <input type="checkbox" id="toggle-2" class="journey-toggle" />
+        <label class="journey-item__label" for="toggle-2">
+          <span class="journey-item__badge">2</span>
+          <h2 class="journey-item__title">Subscribe via Payment</h2>
+          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </label>
+        <div class="journey-item__body">
+          <div class="journey-item__inner">
+            <p class="journey-item__description">
+              A signed-in user selects a plan, pays via Stripe checkout, and is
+              redirected back to an active course.
+            </p>
+            <ul class="journey-item__steps">
+              <li>Sign in → home with plan grid</li>
+              <li>Select plan → subscribe page</li>
+              <li>Proceed to payment → checkout session created</li>
+              <li>Stripe checkout (external) — user pays</li>
+              <li>Redirected back → course active</li>
+            </ul>
+            <a class="journey-item__link" href="subscribe-via-payment.html">View journey</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Journey 3: First-Time Visitor (Signed Out) -->
+      <article class="journey-item">
+        <input type="checkbox" id="toggle-3" class="journey-toggle" />
+        <label class="journey-item__label" for="toggle-3">
+          <span class="journey-item__badge">3</span>
+          <h2 class="journey-item__title">First-Time Visitor (Signed Out)</h2>
+          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </label>
+        <div class="journey-item__body">
+          <div class="journey-item__inner">
+            <p class="journey-item__description">
+              A new visitor lands on the site, sees the hero, clicks "Sign up now"
+              or "Sign in", completes authentication via Clerk, and is redirected
+              to the signed-in home page.
+            </p>
+            <ul class="journey-item__steps">
+              <li>Land on home (signed out) — hero + CTA</li>
+              <li>Click "Sign up now" or "Sign in"</li>
+              <li>Clerk handles authentication (no app API calls)</li>
+              <li>Redirected to signed-in home</li>
+              <li>See plan grid with "Activate code" buttons</li>
+            </ul>
+            <a class="journey-item__link" href="first-time-visitor.html">View journey</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Journey 4: Browse Courses &amp; Watch Videos -->
+      <article class="journey-item">
+        <input type="checkbox" id="toggle-4" class="journey-toggle" />
+        <label class="journey-item__label" for="toggle-4">
+          <span class="journey-item__badge">4</span>
+          <h2 class="journey-item__title">Browse Courses &amp; Watch Videos</h2>
+          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </label>
+        <div class="journey-item__body">
+          <div class="journey-item__inner">
+            <p class="journey-item__description">
+              A signed-in user with existing courses browses the course grid,
+              opens a course, views its videos, and watches one on YouTube —
+              with progress tracking.
+            </p>
+            <ul class="journey-item__steps">
+              <li>See "My Courses" grid on home page</li>
+              <li>Click a course card → videos page</li>
+              <li>See video cards with Watched / In Progress badges</li>
+              <li>Click a video → YouTube player loads</li>
+              <li>Progress tracked every 5 seconds while playing</li>
+            </ul>
+            <a class="journey-item__link" href="browse-courses-and-watch-videos.html">View journey</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Journey 5: Cookie Consent Flow -->
+      <article class="journey-item">
+        <input type="checkbox" id="toggle-5" class="journey-toggle" />
+        <label class="journey-item__label" for="toggle-5">
+          <span class="journey-item__badge">5</span>
+          <h2 class="journey-item__title">Cookie Consent Flow</h2>
+          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </label>
+        <div class="journey-item__body">
+          <div class="journey-item__inner">
+            <p class="journey-item__description">
+              First visit — cookie modal appears, user accepts or declines, and
+              the site functions accordingly (YouTube embedded only if consented).
+            </p>
+            <ul class="journey-item__steps">
+              <li>First visit — cookie modal blocks all content</li>
+              <li>Click "Continue" (accept) or navigate away (decline)</li>
+              <li>If accepted: YouTube players enabled, no modal on future visits</li>
+              <li>If declined: YouTube players blocked, placeholder shown</li>
+            </ul>
+            <a class="journey-item__link" href="cookie-consent-flow.html">View journey</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Journey 6: Error: Unauthorized Access -->
+      <article class="journey-item">
+        <input type="checkbox" id="toggle-6" class="journey-toggle" />
+        <label class="journey-item__label" for="toggle-6">
+          <span class="journey-item__badge">6</span>
+          <h2 class="journey-item__title">Error: Unauthorized Access</h2>
+          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </label>
+        <div class="journey-item__body">
+          <div class="journey-item__inner">
+            <p class="journey-item__description">
+              User tries to navigate directly to a course or video page without
+              being signed in, or while signed in but without an active
+              subscription to the correct plan.
+            </p>
+            <ul class="journey-item__steps">
+              <li>Try to access /courses/[id]/videos/[videoId]</li>
+              <li>Not signed in OR signed in but not subscribed</li>
+              <li>Redirected to home with ?error=unauthorized</li>
+              <li>Error banner shown explaining the issue</li>
+              <li>Fix: activate course or subscribe, then retry URL</li>
+            </ul>
+            <a class="journey-item__link" href="error-unauthorized-access.html">View journey</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Journey 7: Error: Invalid Activation Code -->
+      <article class="journey-item">
+        <input type="checkbox" id="toggle-7" class="journey-toggle" />
+        <label class="journey-item__label" for="toggle-7">
+          <span class="journey-item__badge">7</span>
+          <h2 class="journey-item__title">Error: Invalid Activation Code</h2>
+          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </label>
+        <div class="journey-item__body">
+          <div class="journey-item__inner">
+            <p class="journey-item__description">
+              A signed-in user enters a wrong activation code in the modal, sees the
+              error inline, and can retry with the correct code or cancel.
+            </p>
+            <ul class="journey-item__steps">
+              <li>Open activation modal</li>
+              <li>Enter wrong code → 400 Bad Request</li>
+              <li>Error shown in modal — user retries or cancels</li>
+              <li>Retry with correct code → 201 → course active</li>
+            </ul>
+            <a class="journey-item__link" href="error-invalid-activation-code.html">View journey</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Journey 8: Resume a Video -->
+      <article class="journey-item">
+        <input type="checkbox" id="toggle-8" class="journey-toggle" />
+        <label class="journey-item__label" for="toggle-8">
+          <span class="journey-item__badge">8</span>
+          <h2 class="journey-item__title">Resume a Video</h2>
+          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </label>
+        <div class="journey-item__body">
+          <div class="journey-item__inner">
+            <p class="journey-item__description">
+              A signed-in user opens a previously watched video and the player loads
+              with the progress bar at the last position.
+            </p>
+            <ul class="journey-item__steps">
+              <li>See "My Courses" grid on home page</li>
+              <li>Open course → videos page</li>
+              <li>Click video with "In Progress" badge</li>
+              <li>Player loads with progress bar at last position</li>
+              <li>Playback resumes; progress saved every 5 seconds</li>
+            </ul>
+            <a class="journey-item__link" href="resume-a-video.html">View journey</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Journey 9: Browse Policies -->
+      <article class="journey-item">
+        <input type="checkbox" id="toggle-9" class="journey-toggle" />
+        <label class="journey-item__label" for="toggle-9">
+          <span class="journey-item__badge">9</span>
+          <h2 class="journey-item__title">Browse Policies</h2>
+          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </label>
+        <div class="journey-item__body">
+          <div class="journey-item__inner">
+            <p class="journey-item__description">
+              A user clicks the footer links to read the cookie policy and terms of
+              use pages, then returns to the app.
+            </p>
+            <ul class="journey-item__steps">
+              <li>Click footer link: Cookie policy</li>
+              <li>Read cookie policy — static page, no API calls</li>
+              <li>Click footer link: Terms of use</li>
+              <li>Read terms of use — static page, no API calls</li>
+              <li>Back to home</li>
+            </ul>
+            <a class="journey-item__link" href="browse-policies.html">View journey</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Journey 10: Error: Subscription Service Unavailable -->
+      <article class="journey-item">
+        <input type="checkbox" id="toggle-10" class="journey-toggle" />
+        <label class="journey-item__label" for="toggle-10">
+          <span class="journey-item__badge">10</span>
+          <h2 class="journey-item__title">Error: Subscription Service Unavailable</h2>
+          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </label>
+        <div class="journey-item__body">
+          <div class="journey-item__inner">
+            <p class="journey-item__description">
+              A signed-in user tries to activate a course while the backend is down —
+              an error is shown and the user can retry.
+            </p>
+            <ul class="journey-item__steps">
+              <li>Open activation modal</li>
+              <li>Enter code → backend returns 503</li>
+              <li>Error shown in modal — user retries or cancels</li>
+              <li>Retry → 201 → course active</li>
+            </ul>
+            <a class="journey-item__link" href="error-service-unavailable.html">View journey</a>
+          </div>
+        </div>
+      </article>
+
+    </div><!-- /journey-list -->
+
+    <div class="journey-footer">
+      <h3>About These Journeys</h3>
+      <p>
+        Each journey is a static HTML/CSS wireframe showing the screens, API
+        calls to the subscription-management backend, and example JSON
+        responses. Open any file directly in a browser — no server needed.
+      </p>
+      <div class="journey-note">
+        <span class="journey-note__icon">💡</span>
+        <p class="journey-note__text">
+          Reads (GET) are made <strong>server-side</strong> by React Server
+          Components directly to the subscription-management backend — there are
+          no <code>/api/...</code> GET routes. Writes (POST) go through the BFF
+          (Next.js API routes), which forward to the backend. Secrets (Clerk JWT,
+          internal API key) never leave the server.
+        </p>
+      </div>
+    </div>
+
+  </div><!-- /journey-page -->
+</body>
+</html>
