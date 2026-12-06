@@ -83,12 +83,12 @@
           <h2 class="stage-label">Home — Signed In, No Courses</h2>
           <p class="stage-description">
             The user lands on the signed-in home page. The server component makes
-            two calls in parallel: one to fetch all available plans, and one to
+            two calls in parallel: one to fetch all available courses, and one to
             fetch the user's courses (which is empty for a new user). These are
             <strong>direct server-side calls</strong> to the subscription backend
             — there are no <code>/api/plans</code> or <code>/api/me/courses</code>
-            BFF routes. The page shows a grid of plan cards, each with an
-            "Activate code" button.
+            BFF routes. The page shows the "Browse courses" grid — every course,
+            each linking to its detail page (the place to subscribe).
           </p>
 
           <div class="stage-screen">
@@ -97,14 +97,14 @@
               <span class="screen-header__badge">Step 2</span>
             </div>
             <div class="screen-body">
-              <p style="font-size:0.75rem;font-weight:600;color:var(--color-text-primary);margin:0 0 0.75rem 0;">Sign up</p>
+              <p style="font-size:0.75rem;font-weight:600;color:var(--color-text-primary);margin:0 0 0.75rem 0;">Browse courses</p>
               <div class="mini-cards">
                 <div class="mini-card">
                   <div class="mini-card__poster"></div>
                   <div class="mini-card__body">
                     <p class="mini-card__title">Ballet Foundations</p>
                     <p class="mini-card__desc">Build classical technique from the ground up.</p>
-                    <span class="mini-card__action">Activate code</span>
+                    <span class="mini-card__action">£19.99 / month</span>
                   </div>
                 </div>
                 <div class="mini-card">
@@ -112,7 +112,7 @@
                   <div class="mini-card__body">
                     <p class="mini-card__title">Contemporary Movement</p>
                     <p class="mini-card__desc">Expressive modern dance with floorwork.</p>
-                    <span class="mini-card__action">Activate code</span>
+                    <span class="mini-card__action">£24.99 / month</span>
                   </div>
                 </div>
                 <div class="mini-card">
@@ -120,7 +120,7 @@
                   <div class="mini-card__body">
                     <p class="mini-card__title">Free Starter Plan</p>
                     <p class="mini-card__desc">A free plan to explore the platform.</p>
-                    <span class="mini-card__action">Activate code</span>
+                    <span class="mini-card__action">Free</span>
                   </div>
                 </div>
               </div>
@@ -207,9 +207,9 @@ Accept: application/json</p>
             <p class="annotation__text">
               Both calls happen in parallel on the server (via
               <code>Promise.all</code>). Since <code>courses.length === 0</code>,
-              the app shows all plan cards with "Activate code" buttons. When the
-              user submits an activation code, the browser calls the BFF route
-              <code>POST /api/me/subscriptions</code>.
+              the app shows the "Browse courses" grid. The user opens a course's
+              detail page and submits an activation code there; the browser calls
+              the BFF route <code>POST /api/me/subscriptions</code>.
             </p>
           </div>
         </div>
@@ -226,17 +226,18 @@ Accept: application/json</p>
       <div class="journey-stage">
         <div class="stage-number">3</div>
         <div class="stage-content">
-          <h2 class="stage-label">Activation Modal</h2>
+          <h2 class="stage-label">Course Detail — Activate Code</h2>
           <p class="stage-description">
-            The user clicks "Activate code" on a plan card, enters their
-            activation code, and submits. The browser calls the BFF route
+            The user opens a course's detail page (the place to subscribe) and
+            clicks "Activate code", enters their activation code, and submits.
+            The browser calls the BFF route
             <code>POST /api/me/subscriptions</code>, which in turn calls the
             subscription-management backend to create the subscription.
           </p>
 
           <div class="stage-screen">
             <div class="screen-header">
-              <h3 class="screen-header__title">Activation Modal</h3>
+              <h3 class="screen-header__title">Course Detail — Activate Code</h3>
               <span class="screen-header__badge">Step 3</span>
             </div>
             <div class="screen-body">
@@ -386,8 +387,25 @@ Content-Type: application/json
                   </div>
                 </div>
               </div>
-              <p style="font-size:0.75rem;font-weight:600;color:var(--color-text-primary);margin:0.75rem 0 0.5rem 0;">More Courses</p>
-              <p style="font-size:0.75rem;color:var(--color-text-muted);margin:0;">Coming soon...</p>
+              <p style="font-size:0.75rem;font-weight:600;color:var(--color-text-primary);margin:0.75rem 0 0.5rem 0;">More courses</p>
+              <div class="mini-cards">
+                <div class="mini-card">
+                  <div class="mini-card__poster mini-card__poster--alt"></div>
+                  <div class="mini-card__body">
+                    <p class="mini-card__title">Contemporary Movement</p>
+                    <p class="mini-card__desc">Expressive modern dance with floorwork.</p>
+                    <span class="mini-card__action">£24.99 / month</span>
+                  </div>
+                </div>
+                <div class="mini-card">
+                  <div class="mini-card__poster mini-card__poster--free"></div>
+                  <div class="mini-card__body">
+                    <p class="mini-card__title">Free Starter Plan</p>
+                    <p class="mini-card__desc">A free plan to explore the platform.</p>
+                    <span class="mini-card__action">Free</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -465,7 +483,7 @@ Accept: application/json</p>
             <p class="annotation__text">
               The page refresh triggers both server-side calls again. The courses
               call now returns the activated course, so the UI switches from the
-              "Sign up" grid to the "My Courses" grid. The plans call still
+              "Browse courses" grid to the "My Courses" grid. The plans call still
               returns all plans, but the server filters out the subscribed one.
             </p>
           </div>

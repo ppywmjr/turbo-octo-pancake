@@ -36,7 +36,9 @@
           <h2 class="stage-label">Home — Signed In, With Courses</h2>
           <p class="stage-description">
             The user is signed in and has active courses. The home page shows
-            a "My Courses" grid. Each course card links to its videos page.
+            two sections: "My Courses" (their enrolled courses, with progress —
+            each card links to its videos page) and "More courses" (courses they
+            could still enroll in — each card links to its detail page).
           </p>
 
           <div class="stage-screen">
@@ -63,12 +65,15 @@
                     <span class="mini-card__action">View videos</span>
                   </div>
                 </div>
+              </div>
+              <p style="font-size:0.75rem;font-weight:600;color:var(--color-text-primary);margin:0.75rem 0 0.5rem 0;">More courses</p>
+              <div class="mini-cards">
                 <div class="mini-card">
                   <div class="mini-card__poster mini-card__poster--free"></div>
                   <div class="mini-card__body">
                     <p class="mini-card__title">Free Starter Plan</p>
                     <p class="mini-card__desc">A free plan to explore the platform.</p>
-                    <span class="mini-card__action">View videos</span>
+                    <span class="mini-card__action">Free</span>
                   </div>
                 </div>
               </div>

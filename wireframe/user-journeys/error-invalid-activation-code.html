@@ -43,8 +43,8 @@
         <div class="stage-content">
           <h2 class="stage-label">Home — Signed In, No Courses</h2>
           <p class="stage-description">
-            The user is signed in with no courses. They click "Activate code"
-            on a plan card and the activation modal opens.
+            The user is signed in with no courses. They open a course's detail
+            page and click "Activate code"; the activation modal opens.
           </p>
 
           <div class="stage-screen">
@@ -53,14 +53,14 @@
               <span class="screen-header__badge">Step 1</span>
             </div>
             <div class="screen-body">
-              <p style="font-size:0.75rem;font-weight:600;color:var(--color-text-primary);margin:0 0 0.75rem 0;">Sign up</p>
+              <p style="font-size:0.75rem;font-weight:600;color:var(--color-text-primary);margin:0 0 0.75rem 0;">Browse courses</p>
               <div class="mini-cards">
                 <div class="mini-card">
                   <div class="mini-card__poster"></div>
                   <div class="mini-card__body">
                     <p class="mini-card__title">Ballet Foundations</p>
                     <p class="mini-card__desc">Build classical technique from the ground up.</p>
-                    <span class="mini-card__action">Activate code</span>
+                    <span class="mini-card__action">£19.99 / month</span>
                   </div>
                 </div>
                 <div class="mini-card">
@@ -68,7 +68,7 @@
                   <div class="mini-card__body">
                     <p class="mini-card__title">Contemporary Movement</p>
                     <p class="mini-card__desc">Expressive modern dance with floorwork.</p>
-                    <span class="mini-card__action">Activate code</span>
+                    <span class="mini-card__action">£24.99 / month</span>
                   </div>
                 </div>
                 <div class="mini-card">
@@ -76,7 +76,7 @@
                   <div class="mini-card__body">
                     <p class="mini-card__title">Free Starter Plan</p>
                     <p class="mini-card__desc">A free plan to explore the platform.</p>
-                    <span class="mini-card__action">Activate code</span>
+                    <span class="mini-card__action">Free</span>
                   </div>
                 </div>
               </div>
@@ -249,7 +249,7 @@ Content-Type: application/json
             <span class="annotation__icon">✅</span>
             <p class="annotation__text">
               On success, the client calls <code>router.refresh()</code> to
-              re-fetch courses. The page switches from the "Sign up" grid to
+              re-fetch courses. The page switches from the "Browse courses" grid to
               the "My Courses" grid.
             </p>
           </div>

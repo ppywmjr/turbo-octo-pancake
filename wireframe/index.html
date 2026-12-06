@@ -7,17 +7,82 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <!-- Note: the real app hides the header on the home page when signed out. -->
-  <main class="hero">
-    <div class="hero__inner">
-      <h1 class="page-heading hero__title">Catherine Idalia</h1>
-      <div class="brand-divider" aria-hidden="true"></div>
-      <p class="body-text hero__subtitle">online dance courses</p>
-      <div class="hero__cta">
-        <a class="button button--primary" href="home-signed-in.html">Sign up now</a>
-        <a class="button button--secondary" href="home-signed-in.html">Sign in</a>
+  <!--
+    Home, signed out.
+    The hero is now compact (not full-screen) so the course catalog is visible
+    on the same page. Every course is visible to everyone — signed-out visitors
+    can browse and sign up for any of them. Each card links to the course
+    detail page, which is the place to subscribe.
+  -->
+  <main>
+    <section class="hero" style="min-height: auto; padding-bottom: 2rem;">
+      <div class="hero__inner">
+        <h1 class="page-heading hero__title">Catherine Idalia</h1>
+        <div class="brand-divider" aria-hidden="true"></div>
+        <p class="body-text hero__subtitle">online dance courses</p>
+        <div class="hero__cta">
+          <a class="button button--primary" href="home-signed-in.html">Sign up now</a>
+          <a class="button button--secondary" href="home-signed-in.html">Sign in</a>
+        </div>
       </div>
-    </div>
+    </section>
+
+    <section class="center-layout" style="min-height: auto; padding-top: 0;">
+      <div class="center-layout__inner">
+        <div class="cards-section">
+          <h2 class="section-heading">Courses</h2>
+          <div class="cards-grid">
+            <!-- Course 1 -->
+            <a class="card media-card" href="course-detail.html">
+              <div class="media-card__image">
+                <div class="poster poster--1">
+                  <span class="poster__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+                  </span>
+                </div>
+              </div>
+              <div class="media-card__body">
+                <h3 class="card-title">Ballet Foundations</h3>
+                <p class="body-text body-text--muted body-text--clamp-3">Build your classical technique from the ground up with structured weekly lessons.</p>
+                <p class="price-text">£19.99 / month</p>
+              </div>
+            </a>
+
+            <!-- Course 2 -->
+            <a class="card media-card" href="course-detail.html">
+              <div class="media-card__image">
+                <div class="poster poster--2">
+                  <span class="poster__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+                  </span>
+                </div>
+              </div>
+              <div class="media-card__body">
+                <h3 class="card-title">Contemporary Movement</h3>
+                <p class="body-text body-text--muted body-text--clamp-3">Explore expressive, modern dance with floorwork, release and improvisation.</p>
+                <p class="price-text">£24.99 / month</p>
+              </div>
+            </a>
+
+            <!-- Course 3 (free) -->
+            <a class="card media-card" href="course-detail.html">
+              <div class="media-card__image">
+                <div class="poster poster--3">
+                  <span class="poster__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+                  </span>
+                </div>
+              </div>
+              <div class="media-card__body">
+                <h3 class="card-title">Free Starter Plan</h3>
+                <p class="body-text body-text--muted body-text--clamp-3">A free plan to explore the platform.</p>
+                <p class="price-text">Free</p>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">

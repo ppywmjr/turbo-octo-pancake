@@ -529,6 +529,77 @@ a.card:hover .play-overlay__btn {
   padding: 1rem 1.25rem;
 }
 
+/* --- Course detail page (the place to subscribe) ------------------------- */
+.course-detail {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-white);
+  border: 1px solid var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.course-detail__media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--color-surface);
+}
+
+.course-detail__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 2rem;
+}
+
+.course-detail__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Syllabus list (course content) */
+.syllabus {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.syllabus li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-control);
+  font-size: 0.9375rem;
+  color: var(--color-text-primary);
+}
+
+.syllabus li svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+/* --- Progress bar (course progress) -------------------------------------- */
+.progress {
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.progress__fill {
+  height: 100%;
+  background: var(--color-brand);
+}
+
 /* --- Video player -------------------------------------------------------- */
 .video-player {
   width: 100%;

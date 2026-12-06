@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ballet Foundations — Course — Catherine Idalia Dance</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Hidden checkbox drives the activation modal (pure CSS, no JS). -->
+  <input type="checkbox" id="modal-toggle" class="modal-toggle" />
+
+  <header class="site-header">
+    <h1 class="page-heading">Catherine Idalia</h1>
+    <div class="site-header__user">
+      <span class="user-avatar" title="Signed in as demo user">CI</span>
+    </div>
+  </header>
+
+  <main class="center-layout">
+    <div class="center-layout__inner">
+      <a class="button-back" href="index.html">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
+        </svg>
+        <span>Back to home</span>
+      </a>
+
+      <!--
+        Course detail page — the place to subscribe to a course.
+        This wireframe shows the NOT-ENROLLED state (the subscription point).
+        - Signed-out visitors reach this page from the home course grid;
+          "Proceed to payment" prompts them to sign in first.
+        - A signed-in user who is already enrolled would instead see their
+          progress and a "View videos" / "Continue" action in place of the
+          price + subscribe actions below.
+      -->
+      <article class="course-detail">
+        <div class="course-detail__media">
+          <div class="poster poster--1">
+            <span class="poster__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+            </span>
+          </div>
+        </div>
+
+        <div class="course-detail__body">
+          <p class="page-label">Course</p>
+          <h2 class="section-heading">Ballet Foundations</h2>
+          <p class="body-text">
+            Build your classical technique from the ground up with structured
+            weekly lessons. Six weeks of posture, alignment and core ballet
+            vocabulary, taught step by step.
+          </p>
+
+          <!-- Price + subscribe (the subscription point) -->
+          <div class="subscribe-card__price">
+            <p class="price-text price-text--large">£19.99 / month</p>
+            <p class="billing-info">Billed per month</p>
+          </div>
+
+          <div class="course-detail__actions">
+            <a class="button button--primary button--block" href="#">Proceed to payment</a>
+            <label class="button button--secondary button--block" for="modal-toggle">Activate code</label>
+          </div>
+
+          <!-- Syllabus (locked until enrolled) -->
+          <div class="cards-section">
+            <h3 class="section-heading" style="font-size: 1.125rem;">What you'll learn</h3>
+            <ul class="syllabus">
+              <li>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zm-3 5a3 3 0 1 1 6 0v3H9V6z"/></svg>
+                Week 1 — Posture &amp; Alignment
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zm-3 5a3 3 0 1 1 6 0v3H9V6z"/></svg>
+                Week 2 — Plié &amp; Relevé
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zm-3 5a3 3 0 1 1 6 0v3H9V6z"/></svg>
+                Week 3 — Port de Bras
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zm-3 5a3 3 0 1 1 6 0v3H9V6z"/></svg>
+                Week 4 — Tendu &amp; Battement
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zm-3 5a3 3 0 1 1 6 0v3H9V6z"/></svg>
+                Week 5 — Adagio
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zm-3 5a3 3 0 1 1 6 0v3H9V6z"/></svg>
+                Week 6 — Piqué &amp; Glissade
+              </li>
+            </ul>
+          </div>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <nav class="footer__links">
+      <a class="link-text" href="cookie-policy.html">Cookie policy</a>
+      <a class="link-text" href="terms-of-use.html">Terms of use</a>
+    </nav>
+  </footer>
+
+  <!-- Activation code modal -->
+  <div class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="activation-title">
+      <h2 class="modal__title" id="activation-title">Activate Code</h2>
+      <form class="modal__form" onsubmit="return false">
+        <input class="modal__input" type="text" placeholder="Enter your activation code" aria-labelledby="activation-title" />
+        <div class="modal__actions">
+          <label class="button button--secondary" for="modal-toggle">Cancel</label>
+          <button class="button button--primary" type="submit">Activate</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
