@@ -13,3 +13,13 @@ export interface CoursesResponse {
   offset: number
   limit: number
 }
+
+export interface CourseProgress {
+  watched: number
+  total: number
+}
+
+export interface CourseWithProgress {
+  course: Course
+  progress: CourseProgress | null
+}

@@ -4,47 +4,60 @@ This document provides an overview of the component structure and design pattern
 
 ## Component Hierarchy & Organization
 
-The application follows a modular component structure, primarily organized within the `app/components` directory. Components are categorized based on their responsibility and usage.
+The application follows a modular component structure, primarily organized within the `app/components` directory using an atomic design system. Components are categorized based on their responsibility:
 
-### 1. Layout & Page-Level Components
-These components are typically used at the top level of pages to structure the layout and provide core functionality.
-*   **`app/layout.tsx`**: The root layout that provides the global structure, including fonts, metadata, and global styles.
-*   **`app/page.tsx`**: The main landing page component, which orchestrates several sub-components like `HeroCTA`, `CourseCard`, and plan displays.
+*   **`atoms/`**: The smallest building blocks — `Button`, `ButtonLink`, `Card`, `ButtonBack`, `BrandDivider`, `Table`, and the text primitives in `atoms/text/` (`PageHeading`, `SectionHeading`, `CardTitle`, `BodyText`, `PriceText`, `BillingInfo`, `PageLabel`, `StatusBadge`, `LinkText`).
+*   **`molecules/`**: Combinations of atoms — `MediaCard`, `MediaCardSkeleton`, `ActivationCodeModal`, `ActivateCodeButton`, `SubscribeButton`, `SubscribeActions`, `HeroCTA`, `CookieModal`, `ErrorNotification`.
+*   **`organisms/`**: Larger feature components — `CourseCard` (enrolled course, with progress), `CourseCatalogCard` (catalog card with price), `VideoCard`, `SyllabusList`, `YoutubePlayer`.
+*   **`templates/`**: Page-level layout structures — `CenterLayout`, `CardsSection`, `CardsGrid`, `SiteHeader`, `Footer`.
+*   **`utilities/`**: Non-visual helpers — `AuthSync`.
 
-### 2. Feature-Specific Components
-These components are tied to specific business logic or user journeys.
-*   **`app/components/HeroCTA.tsx`**: A high-impact component used to drive user engagement and direct them towards subscription plans.
-*   **`app/components/SubscribeButton.tsx`**: A specialized button that handles the complex logic of initiating a checkout process via an API route.
-*   **`app/components/AuthSync.tsx`**: A background component responsible for synchronizing user authentication state with the external subscription service.
-*   **`app/courses/CourseGrid.tsx`**: A component used to display a collection of courses in a responsive grid layout.
+### Pages
 
-### 3. Reusable UI Components
-These are atomic or semi-atomic components designed for reuse across different parts of the application.
-*   **`app/components/CourseCard.tsx`**: A card-based component used to represent individual courses.
-*   \\u2013 **`app/components/VideoCard.tsx`**: A component for displaying individual videos within a course.
-*   **`app/components/ErrorNotification.tsx`**: A global-style notification component used to display error messages to the user.
+*   **`app/page.tsx` + `app/HomeContent.tsx` + `app/home/`**: The adaptive home page. `HomeContent` (server) branches on auth state:
+    *   **Signed out** (`HomeSignedOut`): a compact hero (brand, tagline, Sign up / Sign in) plus the full course catalog — every course is visible to everyone.
+    *   **Signed in, no courses** (`HomeSignedIn`): a "Browse courses" grid.
+    *   **Signed in, with courses** (`HomeSignedIn`): "My Courses" (enrolled courses with progress, linking to the videos) plus "More courses" (not enrolled, linking to the course detail page).
+    *   `HomeSkeleton` is the Suspense fallback.
+*   **`app/courses/[id]/page.tsx`**: The course detail page — **the place to subscribe**. It shows the course banner, description, price, and the subscribe actions ("Proceed to payment" + "Activate code"), plus a locked syllabus preview. Enrolled users instead see "Continue" (next unwatched video) + "View all videos" and the full syllabus with per-video progress. The page is public (reachable while signed out); the subscribe actions prompt sign-in first.
+*   **`app/courses/[id]/videos/`**: The course videos grid and the video player page (protected — requires enrollment).
+*   **`app/policies/`**: Static policy pages (terms of use, cookie policy).
+
+## Key Journeys & Their Components
+
+### Browsing & subscribing (course detail page)
+
+1.  A visitor (signed out or in) browses the catalog on the home page; each `CourseCatalogCard` links to `/courses/[id]`.
+2.  The course detail page renders the plan (fetched server-side via `fetchPlanById`), the price (`formatPlanPrice`), and:
+    *   **Not enrolled**: `SubscribeActions` — "Proceed to payment" (`SubscribeButton` → `POST /api/plans/[planId]/checkout`) and "Activate code" (`ActivateCodeButton` → `ActivationCodeModal` → `POST /api/me/subscriptions`). While signed out, both actions open the Clerk sign-in modal first.
+    *   **Enrolled**: "Continue" / "View all videos" links plus the full `SyllabusList` with Watched / In Progress badges.
+3.  The locked syllabus preview for non-enrolled users comes from the public upstream endpoint `GET /courses/:id/videos` (`fetchCourseSyllabus`) — video titles are public, watching requires enrollment.
+
+### Course progress
+
+`HomeContent` fetches per-course progress (`fetchCourseProgress`) for enrolled courses and passes it to `CourseCard`, which renders a progress bar and "X of Y lessons watched".
 
 ---
 
 ## Design Patterns & Principles
 
 ### 1. Separation of Concerns
-The application maintains a clear separation between UI components and business logic:
-*   **UI Components**: Focus on rendering and user interaction (e.g., `SubscribeButton`).
-*   **Logic/Data Layer**: Complex operations, such as API calls and data fetching, are handled in `app/api` routes or utility functions in `app/lib`.
+The application maintains a clear separation between UI components and business logic.
+*   **UI Components**: Focus on rendering and user interactions (e.g., `SubscribeButton`, `ActivateCodeButton`).
+*   **Logic/Data Layer**: Complex operations, such as API calls to the external service, are handled by server-side helpers in `app/lib` (`plans.ts`, `courses.ts`, `courseVideos.ts`) and the BFF routes in `app/api`.
 
 ### 2. Client vs. Server Components (Next.js)
 The application makes strategic use of Next.js's component models:
-*   **Server Components**: Used for data-heavy tasks like fetching courses or plans from the backend. This minimizes the amount of JavaScript sent to the client and improves performance.
-*   **Client Components**: Used for interactive elements that require browser-side state or effects (e.g., `AuthSync`, `SubscribeButton`). These are marked with the `'use client'` directive.
+*   **Server Components**: Used for data-heavy tasks such as fetching plans, courses, and videos from the backend (e.g., `HomeContent`, `HomeSignedIn`, the course detail page, `CourseCatalogCard`, `SyllabusList`).
+*   **Client Components**: Used for interactive elements that require browser-side state or effects (e.g., `AuthSync`, `SubscribeButton`, `ActivateCodeButton`, `SubscribeActions`, `ActivationCodeModal`). These are marked with the `'use client'` directive.
 
 ### 3. Responsive Design
-The UI is built using **Tailwind CSS**, ensuring a responsive and modern look across different device sizes. The layout adapts seamlessly from mobile to desktop environments.
+The UI is built using **Tailwind CSS**, ensuring a responsive design. The layout adapts seamlessly to mobile, tablet, and desktop screens.
 
 ### 4. Error Handling & User Feedback
-The application uses a proactive approach to error handling:
-*   **`ErrorNotification`**: Provides immediate, visual feedback for errors (e.g., unauthorized access).
-*   **Graceful Degradation**: Components like `VideoCardSkeleton` provide visual feedback during loading states, improving the perceived performance.
+The application takes a proactive approach to error handling and user feedback.
+*   **`ErrorNotification`**: Provides immediate, visual feedback for errors (e.g., unauthorized access) via the `?error=` query parameter.
+*   **Graceful Degradation**: Skeleton components (`HomeSkeleton`, `MediaCardSkeleton`) provide visual feedback during loading states, improving perceived performance.
 
 ---
 
@@ -52,9 +65,15 @@ The application uses a proactive approach to error handling:
 
 | Component | Type | Primary Responsibility |
 | :--- | :--- | :--- |
-| `HeroCTA` | Client | Drives user engagement and plan selection. |
-| `SubscribeButton` | Client | Initiates the checkout process via API. |
+| `HeroCTA` | Client | Drives user engagement with Sign up / Sign in actions. |
+| `SubscribeButton` | Client | Initiates the checkout process via the BFF API route. |
+| `SubscribeActions` | Client | The course detail page's subscribe actions; prompts sign-in first when signed out. |
+| `ActivateCodeButton` | Client | "Activate code" button + modal; submits codes to the BFF. |
+| `ActivationCodeModal` | Client | The activation code dialog (validation, error display). |
 | `AuthSync` | Client | Synchronizes user identity with the subscription service. |
-| `ErrorNotification` | Client | Displays error messages to the user. |
-| `CourseCard` | Server/Client | Represents a course in a grid or list. |
-| `VideoCard` | Server/Client | Represents an individual video within a course. |
+| `ErrorNotification` | Client | Displays error messages from the `?error=` query parameter. |
+| `CourseCatalogCard` | Server | Catalog card (thumbnail, title, description, price) linking to the course detail page. |
+| `CourseCard` | Server | Enrolled course card with progress, linking to the videos. |
+| `SyllabusList` | Server | The lesson list — locked preview or full syllabus with progress badges. |
+| `VideoCard` | Server | Represents an individual video within a course. |
+| `ButtonLink` | Server | A `Link` styled like the `Button` atom. |

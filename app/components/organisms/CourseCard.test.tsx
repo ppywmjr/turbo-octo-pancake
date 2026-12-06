@@ -55,4 +55,38 @@ describe('CourseCard', () => {
         expect(screen.queryByRole('img')).toBeNull()
         expect(screen.getByText('🎓')).toBeTruthy()
     })
+
+    it('does not render progress by default', () => {
+        render(<CourseCard course={BASE_COURSE} />)
+
+        expect(screen.queryByRole('progressbar')).toBeNull()
+        expect(screen.queryByText(/lessons watched/i)).toBeNull()
+    })
+
+    it('renders the progress bar and lesson counts when progress is provided', () => {
+        render(<CourseCard course={BASE_COURSE} progress={{ watched: 3, total: 6 }} />)
+
+        const bar = screen.getByRole('progressbar')
+        expect(bar.getAttribute('aria-valuenow')).toBe('50')
+        expect(screen.getByText('3 of 6 lessons watched')).toBeTruthy()
+    })
+
+    it('still links to the videos page when progress is provided', () => {
+        render(<CourseCard course={BASE_COURSE} progress={{ watched: 1, total: 2 }} />)
+
+        const link = screen.getByRole('link')
+        expect(link.getAttribute('href')).toBe('/courses/course-1/videos')
+    })
+
+    it('does not render the progress bar when the course has no videos', () => {
+        render(<CourseCard course={BASE_COURSE} progress={{ watched: 0, total: 0 }} />)
+
+        expect(screen.queryByRole('progressbar')).toBeNull()
+    })
+
+    it('does not render the progress bar when progress is null', () => {
+        render(<CourseCard course={BASE_COURSE} progress={null} />)
+
+        expect(screen.queryByRole('progressbar')).toBeNull()
+    })
 })

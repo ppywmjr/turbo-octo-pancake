@@ -42,8 +42,7 @@ Prefer the `ai:*` scripts when running from an agent: they truncate output to ke
 - `app/page.tsx` + `app/home/` — landing/home page variants (signed-in/out, skeleton)
 - `app/api/` — BFF routes (`auth/`, `plans/`, `courses/`, `me/`): validate the Clerk session, call the backend via `lib/serverFetch.ts` (injects `x-internal-api-key`), transform responses for the client
 - `app/components/` — atomic design system: `atoms/` (text: `atoms/text/`), `molecules/`, `organisms/`, `templates/`, `utilities/`
-- `app/courses/` — course detail + videos (`[id]/`)
-- `app/subscribe/` — checkout flow (`[planId]/`)
+- `app/courses/` — course detail (the place to subscribe) + videos (`[id]/`, `[id]/videos/`)
 - `app/policies/` — static policy pages (terms, cookie policy)
 - `app/lib/` — data helpers, Zod `schemas.ts`, `serverFetch.ts`, `cookies/`, test `mocks/`
 - `app/types/` — shared TypeScript types

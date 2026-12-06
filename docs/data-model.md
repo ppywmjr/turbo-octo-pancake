@@ -35,15 +35,22 @@ const myPlan: Plan = {
 ```
 
 ### 2. Course
-A `Course` is a collection of educational content (videos) organized under a specific topic.
+A `Course` is a collection of educational content (videos) organized under a specific topic. A course id that matches a plan id is treated as "subscribed" by the home page (it compares course ids against plan ids).
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
 | `id` | `string` | A unique identifier for the course. |
 | `title` | `string` | The title of the course. |
-| `description` | `string` | A detailed description of the course content. |
+| `description` | `string \| null` | A detailed description of the course content. |
 | `thumbnail` | `string \| null` | A URL to the course's thumbnail image. |
-| `videos` | `Video[]` | An array of videos included in the course. |
+| `sortOrder` | `number` | The display order of the course. |
+
+**Derived types** (in `app/types/course.ts`):
+
+| Type | Description |
+| :--- | :--- |
+| `CourseProgress` | `{ watched, total }` — lesson counts for the progress bar on "My Courses" cards (computed by `fetchCourseProgress`). |
+| `CourseWithProgress` | `{ course, progress }` — a course paired with its progress (or `null` when it couldn't be fetched), as passed to the home page. |
 
 **Example Usage:**
 ```typescript

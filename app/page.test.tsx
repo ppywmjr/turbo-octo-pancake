@@ -12,6 +12,10 @@ vi.mock('@/app/lib/courses', () => ({
 vi.mock('@/app/lib/plans', () => ({
   fetchAllPlans: vi.fn(),
 }))
+vi.mock('@/app/lib/courseVideos', () => ({
+  fetchCourseVideos: vi.fn(),
+  fetchCourseProgress: vi.fn(),
+}))
 vi.mock('@/app/components/molecules/HeroCTA', () => ({
   default: ({ planId }: { planId: string | null }) => (
     <div data-testid="hero-cta" data-plan-id={planId ?? 'null'} />
@@ -19,6 +23,20 @@ vi.mock('@/app/components/molecules/HeroCTA', () => ({
 }))
 vi.mock('@/app/components/molecules/ErrorNotification', () => ({
   default: () => null,
+}))
+vi.mock('@/app/components/organisms/CourseCatalogCard', () => ({
+  default: ({ plan }: { plan: { id: string; name: string } }) => (
+    <div data-testid="catalog-card" data-plan-id={plan.id}>
+      <span>{plan.name}</span>
+    </div>
+  ),
+}))
+vi.mock('@/app/components/organisms/CourseCard', () => ({
+  default: ({ course }: { course: { id: string; title: string } }) => (
+    <div data-testid="course-card" data-course-id={course.id}>
+      <span>{course.title}</span>
+    </div>
+  ),
 }))
 vi.mock('next/link', () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) => (
@@ -34,8 +52,10 @@ vi.mock('next/navigation', () => ({
 import { auth } from '@clerk/nextjs/server'
 import { fetchCourses } from '@/app/lib/courses'
 import { fetchAllPlans } from '@/app/lib/plans'
+import { fetchCourseVideos, fetchCourseProgress } from '@/app/lib/courseVideos'
 import type { Course } from '@/app/types/course'
 import type { Plan } from '@/app/types/plan'
+import type { Video } from '@/app/types/video'
 import Home from '@/app/page'
 
 const MOCK_PLAN_FLUTTER: Plan = {
@@ -85,6 +105,8 @@ describe('Home page', () => {
     vi.mocked(auth).mockResolvedValue({ userId: null } as never)
     vi.mocked(fetchAllPlans).mockResolvedValue([MOCK_PLAN_FLUTTER])
     vi.mocked(fetchCourses).mockResolvedValue(EMPTY_COURSES)
+    vi.mocked(fetchCourseVideos as (courseId: string) => Promise<Video[]>).mockResolvedValue([])
+    vi.mocked(fetchCourseProgress).mockResolvedValue(null)
   })
 
   afterEach(() => {
@@ -137,6 +159,31 @@ describe('Home page', () => {
       expect(screen.getByTestId('hero-cta').getAttribute('data-plan-id')).toBe('plan-extra')
     })
 
+    it('shows the "Courses" catalog heading', async () => {
+      render(await Home(makeSearchParams()))
+
+      expect(screen.getByRole('heading', { name: /courses/i })).toBeTruthy()
+    })
+
+    it('renders a catalog card for every plan (all courses visible to everyone)', async () => {
+      vi.mocked(fetchAllPlans).mockResolvedValue([MOCK_PLAN_FLUTTER, MOCK_PLAN_EXTRA])
+
+      render(await Home(makeSearchParams()))
+
+      const cards = screen.getAllByTestId('catalog-card')
+      expect(cards).toHaveLength(2)
+      expect(cards[0].getAttribute('data-plan-id')).toBe('plan-flutter')
+      expect(cards[1].getAttribute('data-plan-id')).toBe('plan-extra')
+    })
+
+    it('does not show a "Courses" section when there are no plans', async () => {
+      vi.mocked(fetchAllPlans).mockResolvedValue([])
+
+      render(await Home(makeSearchParams()))
+
+      expect(screen.queryByRole('heading', { name: /courses/i })).toBeNull()
+    })
+
     it('does not show a "My Courses" heading', async () => {
       render(await Home(makeSearchParams()))
 
@@ -149,7 +196,7 @@ describe('Home page', () => {
       expect(fetchCourses).not.toHaveBeenCalled()
     })
 
-    it('displays the featured course name in the hero text', async () => {
+    it('displays the brand name in the hero', async () => {
       render(await Home(makeSearchParams()))
 
       expect(screen.getByText('Catherine Idalia')).toBeTruthy()
@@ -165,23 +212,25 @@ describe('Home page', () => {
       vi.mocked(fetchAllPlans).mockResolvedValue([MOCK_PLAN_FLUTTER, MOCK_PLAN_EXTRA])
     })
 
-    it('shows the "Sign up" heading', async () => {
+    it('shows the "Browse courses" heading', async () => {
       render(await Home(makeSearchParams()))
 
-      expect(await screen.findByRole('heading', { name: /sign up/i })).toBeTruthy()
+      expect(await screen.findByRole('heading', { name: /browse courses/i })).toBeTruthy()
     })
 
-    it('renders plan cards for each available plan', async () => {
+    it('renders a catalog card for each available plan', async () => {
       render(await Home(makeSearchParams()))
 
-      expect(await screen.findByText(MOCK_PLAN_FLUTTER.name)).toBeTruthy()
+      const cards = await screen.findAllByTestId('catalog-card')
+      expect(cards).toHaveLength(2)
+      expect(cards[0].getAttribute('data-plan-id')).toBe('plan-flutter')
     })
 
-    it('renders an "Activate code" button for each plan', async () => {
+    it('does not render "Activate code" buttons on the home page', async () => {
       render(await Home(makeSearchParams()))
 
-      const buttons = await screen.findAllByText('Activate code')
-      expect(buttons.length).toBe(2)
+      await screen.findByRole('heading', { name: /browse courses/i })
+      expect(screen.queryAllByText('Activate code')).toHaveLength(0)
     })
 
     it('renders only the heading when the plan list is empty', async () => {
@@ -189,8 +238,8 @@ describe('Home page', () => {
 
       render(await Home(makeSearchParams()))
 
-      expect(await screen.findByRole('heading', { name: /sign up/i })).toBeTruthy()
-      expect(screen.queryByText('Activate code')).toBeNull()
+      expect(await screen.findByRole('heading', { name: /browse courses/i })).toBeTruthy()
+      expect(screen.queryByTestId('catalog-card')).toBeNull()
     })
 
     it('does not show a "My Courses" heading', async () => {
@@ -229,34 +278,30 @@ describe('Home page', () => {
       expect(await screen.findByText(MOCK_COURSE.title)).toBeTruthy()
     })
 
-    it('shows "More Courses" with "Coming soon..." for plans the user is not subscribed to', async () => {
+    it('shows "More courses" with catalog cards for plans the user is not subscribed to', async () => {
       render(await Home(makeSearchParams()))
 
       expect(await screen.findByRole('heading', { name: /more courses/i })).toBeTruthy()
-      expect(await screen.findByText('Coming soon...')).toBeTruthy()
+      const cards = await screen.findAllByTestId('catalog-card')
+      // Only plan-extra is available (plan-flutter is subscribed)
+      expect(cards).toHaveLength(1)
+      expect(cards[0].getAttribute('data-plan-id')).toBe('plan-extra')
     })
 
-    it('does not show the already-subscribed plan in "More Courses"', async () => {
+    it('does not show the already-subscribed plan in "More courses"', async () => {
       render(await Home(makeSearchParams()))
 
-      // plan-flutter is subscribed (MOCK_COURSE.id === 'plan-flutter')
-      // Its name appears once (in My Courses via CourseCard), not again in More Courses
-      const allLinks = await screen.findAllByRole('link')
-      const subscribeLinks = allLinks.filter((l) =>
-        l.getAttribute('href')?.startsWith('/subscribe/'),
-      )
-      expect(subscribeLinks.every((l) => l.getAttribute('href') !== '/subscribe/plan-flutter')).toBe(
-        true,
-      )
+      const cards = await screen.findAllByTestId('catalog-card')
+      expect(cards.every((c) => c.getAttribute('data-plan-id') !== 'plan-flutter')).toBe(true)
     })
 
-    it('does not show "More Courses" when all plans are subscribed', async () => {
+    it('does not show "More courses" when all plans are subscribed', async () => {
       vi.mocked(fetchAllPlans).mockResolvedValue([MOCK_PLAN_FLUTTER])
 
       render(await Home(makeSearchParams()))
 
       await waitFor(() => {
-        expect(screen.queryByText('More Courses')).toBeNull()
+        expect(screen.queryByText('More courses')).toBeNull()
       })
     })
   })
@@ -273,7 +318,7 @@ describe('Home page', () => {
     it('falls back to the "no active courses" state and shows available plans', async () => {
       render(await Home(makeSearchParams()))
 
-      expect(screen.getByRole('heading', { name: /sign up/i })).toBeTruthy()
+      expect(await screen.findByRole('heading', { name: /browse courses/i })).toBeTruthy()
     })
   })
 })
