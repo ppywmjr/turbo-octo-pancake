@@ -33,10 +33,15 @@ export default function MediaCard({
         </>
     )
 
-    if (href && !actionContent) {
+    if (href) {
         return (
             <Card href={href} aspectRatio="aspect-[4/3]" ariaLabel={ariaLabel}>
                 {cardContent}
+                {actionContent && (
+                    <div className="px-4 pb-4">
+                        {actionContent}
+                    </div>
+                )}
             </Card>
         )
     }

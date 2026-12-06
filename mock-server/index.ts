@@ -180,6 +180,11 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   if (method === 'GET' && segments.length === 2 && segments[0] === 'courses')
     return handleCourse(segments[1], res)
 
+  // Public syllabus endpoint (no auth) — used by the course detail page to
+  // show a locked syllabus preview to users who are not enrolled.
+  if (method === 'GET' && segments.length === 3 && segments[0] === 'courses' && segments[2] === 'videos')
+    return handleCourseVideos(segments[1], res)
+
   if (method === 'GET' && segments.length === 4 && segments[0] === 'me' && segments[1] === 'courses' && segments[3] === 'videos')
     return handleCourseVideos(segments[2], res)
 

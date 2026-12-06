@@ -26,11 +26,11 @@ The application uses **Clerk** for user authentication. To ensure the external s
 
 ## 2. Subscription & Checkout Flow
 
-This is the primary conversion path for users to gain access to content.
+This is the primary conversion path for users to gain access to content. The **course detail page** (`/courses/[id]`) is the place to subscribe — it is public, so signed-out visitors can review any course before signing in.
 
 ### The Flow
-1.  **Plan Selection**: A user views available plans on the home page or a dedicated subscription page.
-2.  **Initiate Checkout**: The user clicks a "Subscribe" button (e.s., `SubscribeButton`).
+1.  **Course Selection**: A user browses the course catalog on the home page (visible to everyone) and opens a course's detail page.
+2.  **Initiate Checkout**: The user clicks "Proceed to payment" (`SubscribeButton`). Signed-out users are prompted to sign in first (Clerk modal); the page then re-renders with the signed-in actions.
 3.  **BFF Checkout Request**: 
     *   The client sends a `POST` request to `/api/plans/[planId]/checkout`.
     *   The API route validates the user's session via Clerk.
@@ -44,9 +44,32 @@ This is the primary conversion path for users to gain access to content.
 6.  **Completion**: Once the user completes the payment on the external site, they are redirected back to the application.
 
 **Key Components Involved:**
+*   `SubscribeActions.tsx`: The course detail page's subscribe actions (payment + activation code), with the sign-in prompt for signed-out users.
 *   `SubscribeButton.tsx`: The UI element that triggers the checkout process.
+*   `ActivateCodeButton.tsx` + `ActivationCodeModal.tsx`: The activation-code path (alternative to payment).
 *   `/api/plans/[planId]/checkout/route.ts`: The API endpoint that orchestrates the checkout request.
+*   `/api/me/subscriptions/route.ts`: The API endpoint that activates a course with a code.
 *   `serverFetch.ts`: Used for secure communication with the external service.
+
+---
+
+## 3. Course Detail & Syllabus Flow
+
+The course detail page adapts to the user's enrollment state:
+
+### The Flow
+1.  **Plan Lookup**: The page fetches the plan by id server-side (`fetchPlanById`, public `GET /plans`). Unknown ids redirect to the home page with `?error=plan_not_found`.
+2.  **Enrollment Check**: If the user is signed in, the page fetches their courses (`fetchCourses`) and checks whether the course id matches an enrolled course.
+3.  **Syllabus**:
+    *   **Enrolled**: the full video list with per-video progress (`fetchCourseVideos`, authenticated) — rendered by `SyllabusList` with Watched / In Progress badges, plus "Continue" (next unwatched video) and "View all videos" actions.
+    *   **Not enrolled** (signed out or in): a locked syllabus preview from the public upstream endpoint `GET /courses/:id/videos` (`fetchCourseSyllabus`) — video titles are public, but the videos themselves require enrollment.
+4.  **Subscribe Actions**: `SubscribeActions` renders "Proceed to payment" + "Activate code" (or the Clerk sign-in prompt while signed out).
+
+**Key Components Involved:**
+*   `app/courses/[id]/page.tsx`: The course detail page (server component).
+*   `SubscribeActions.tsx` / `SubscribeButton.tsx` / `ActivateCodeButton.tsx`: The enrollment actions.
+*   `SyllabusList.tsx`: The lesson list (locked or with progress).
+*   `fetchCourseSyllabus` / `fetchCourseVideos` / `fetchCourseProgress` in `app/lib/courseVideos.ts`.
 
 ---
 

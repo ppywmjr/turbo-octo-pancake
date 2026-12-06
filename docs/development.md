@@ -54,6 +54,7 @@ configuration changes are needed.
 | `GET /me/courses` | Starts empty; populated when you activate a subscription |
 | `POST /me/subscriptions` | Any activation code subscribes to the "Flutters Online Training Programme" plan; returns 409 on duplicate |
 | `GET /courses/:id` | Returns the course if it exists in `/me/courses`, otherwise 404 |
+| `GET /courses/:id/videos` | Public syllabus endpoint — returns the seeded video list for that course id (no auth) |
 | `GET /me/courses/:id/videos` | Returns the seeded video list for that course id |
 | `GET /me/courses/:id/videos/:videoId` | Returns a single video by id |
 | `POST /me/courses/:id/videos/:videoId/progress` | Updates `watched` and/or `progressSecs` in memory; returns 204 |

@@ -54,8 +54,7 @@ app/
   page.tsx            # Landing page
   api/                # BFF API routes (auth, plans, progress)
   components/         # Reusable UI components
-  courses/            # Courses page & video detail pages
-  subscribe/          # Subscription pages
+  courses/            # Course detail (the place to subscribe) & video pages
 lib/                  # Business logic & data helpers
 types/                # Shared TypeScript type definitions
 docs/                 # Project documentation (start here)

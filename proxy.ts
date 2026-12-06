@@ -1,6 +1,12 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 
-const isProtectedRoute = createRouteMatcher(['/videos(.*)', '/courses(.*)'])
+// Course detail pages (/courses/[id]) are public — every course is visible to
+// everyone, and the detail page is the place to subscribe. Only the videos
+// (which require enrollment) stay protected.
+const isProtectedRoute = createRouteMatcher([
+  /^\/videos/,
+  /^\/courses\/[^/]+\/videos/,
+])
 
 export default clerkMiddleware(async (auth, req) => {
   if (isProtectedRoute(req)) {

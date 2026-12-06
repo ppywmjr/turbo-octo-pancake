@@ -7,7 +7,7 @@ vi.mock('@clerk/nextjs/server', () => ({
 }))
 
 import { auth } from '@clerk/nextjs/server'
-import { fetchCourseVideos } from '@/app/lib/courseVideos'
+import { fetchCourseVideos, fetchCourseSyllabus, fetchCourseProgress } from '@/app/lib/courseVideos'
 
 const MOCK_VIDEOS: Video[] = [
   {
@@ -240,5 +240,172 @@ describe('fetchCourseVideos (single video)', () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 403 }))
 
     await expect(fetchCourseVideos(COURSE_ID, VIDEO_ID)).rejects.toThrow('Course videos API responded with 403')
+  })
+})
+
+describe('fetchCourseSyllabus', () => {
+  const COURSE_ID = 'course-abc'
+  const originalEnv = process.env.SUBSCRIPTION_MANAGEMENT_URL
+  const originalSecret = process.env.INTERNAL_API_SECRET
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+    process.env.INTERNAL_API_SECRET = 'test-internal-secret'
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    if (originalEnv === undefined) {
+      delete process.env.SUBSCRIPTION_MANAGEMENT_URL
+    } else {
+      process.env.SUBSCRIPTION_MANAGEMENT_URL = originalEnv
+    }
+    if (originalSecret === undefined) {
+      delete process.env.INTERNAL_API_SECRET
+    } else {
+      process.env.INTERNAL_API_SECRET = originalSecret
+    }
+  })
+
+  it('returns empty array when SUBSCRIPTION_MANAGEMENT_URL is not set', async () => {
+    delete process.env.SUBSCRIPTION_MANAGEMENT_URL
+
+    const result = await fetchCourseSyllabus(COURSE_ID)
+
+    expect(fetch).not.toHaveBeenCalled()
+    expect(result).toEqual([])
+  })
+
+  it('fetches from the public /courses/:id/videos endpoint without an auth token', async () => {
+    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify({ data: MOCK_VIDEOS }), { status: 200 }),
+    )
+
+    const result = await fetchCourseSyllabus(COURSE_ID)
+
+    expect(fetch).toHaveBeenCalledOnce()
+    const [calledUrl, calledInit] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+    expect(calledUrl).toBe(`http://localhost:3011/courses/${COURSE_ID}/videos`)
+    const headers = calledInit.headers as Record<string, string>
+    expect(headers['Authorization']).toBeUndefined()
+    expect(headers['x-internal-api-key']).toBe('test-internal-secret')
+    expect(headers['Accept']).toBe('application/json')
+    expect(calledInit.cache).toBe('no-store')
+    expect(result).toEqual(MOCK_VIDEOS)
+  })
+
+  it('accepts a top-level array response', async () => {
+    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify(MOCK_VIDEOS), { status: 200 }),
+    )
+
+    const result = await fetchCourseSyllabus(COURSE_ID)
+
+    expect(result).toEqual(MOCK_VIDEOS)
+  })
+
+  it('returns empty array when the response has neither a data key nor is an array', async () => {
+    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify({}), { status: 200 }),
+    )
+
+    const result = await fetchCourseSyllabus(COURSE_ID)
+
+    expect(result).toEqual([])
+  })
+
+  it('defaults progressSecs to 0 when the API omits it', async () => {
+    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ data: [{ id: 'vid-1', title: 'T', url: 'u', thumbnail: 't', watched: false }] }),
+        { status: 200 },
+      ),
+    )
+
+    const result = await fetchCourseSyllabus(COURSE_ID)
+
+    expect(result).toEqual([
+      { id: 'vid-1', title: 'T', url: 'u', thumbnail: 't', watched: false, progressSecs: 0 },
+    ])
+  })
+
+  it('throws when the API returns a non-ok status', async () => {
+    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 404 }))
+
+    await expect(fetchCourseSyllabus(COURSE_ID)).rejects.toThrow('Course syllabus API responded with 404')
+  })
+})
+
+describe('fetchCourseProgress', () => {
+  const COURSE_ID = 'course-abc'
+  const originalEnv = process.env.SUBSCRIPTION_MANAGEMENT_URL
+  const originalSecret = process.env.INTERNAL_API_SECRET
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+    vi.mocked(auth).mockResolvedValue({ getToken: vi.fn().mockResolvedValue('test-jwt') } as never)
+    process.env.INTERNAL_API_SECRET = 'test-internal-secret'
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    if (originalEnv === undefined) {
+      delete process.env.SUBSCRIPTION_MANAGEMENT_URL
+    } else {
+      process.env.SUBSCRIPTION_MANAGEMENT_URL = originalEnv
+    }
+    if (originalSecret === undefined) {
+      delete process.env.INTERNAL_API_SECRET
+    } else {
+      process.env.INTERNAL_API_SECRET = originalSecret
+    }
+  })
+
+  it('returns watched and total counts from the course videos', async () => {
+    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify({ data: MOCK_VIDEOS }), { status: 200 }),
+    )
+
+    const result = await fetchCourseProgress(COURSE_ID)
+
+    // MOCK_VIDEOS: 1 watched, 2 total
+    expect(result).toEqual({ watched: 1, total: 2 })
+  })
+
+  it('returns zero counts when the course has no videos', async () => {
+    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify({ data: [] }), { status: 200 }),
+    )
+
+    const result = await fetchCourseProgress(COURSE_ID)
+
+    expect(result).toEqual({ watched: 0, total: 0 })
+  })
+
+  it('returns null when the videos fetch fails', async () => {
+    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }))
+
+    const result = await fetchCourseProgress(COURSE_ID)
+
+    expect(result).toBeNull()
+  })
+
+  it('returns null when the user is not authenticated', async () => {
+    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
+    vi.mocked(auth).mockResolvedValue({ getToken: vi.fn().mockResolvedValue(null) } as never)
+
+    const result = await fetchCourseProgress(COURSE_ID)
+
+    expect(result).toBeNull()
   })
 })

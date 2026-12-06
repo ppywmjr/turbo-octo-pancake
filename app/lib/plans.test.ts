@@ -3,7 +3,7 @@ import type { Plan } from '@/app/types/plan'
 
 vi.mock('server-only', () => ({}))
 
-import { fetchAllPlans, fetchPlanById } from '@/app/lib/plans'
+import { fetchAllPlans, fetchPlanById, formatPlanPrice, formatBillingInterval } from '@/app/lib/plans'
 
 const MOCK_PLAN_ACTIVE: Plan = {
   id: 'plan-1',
@@ -221,5 +221,40 @@ describe('fetchPlanById', () => {
     const result = await fetchPlanById('plan-999')
 
     expect(result).toBeNull()
+  })
+})
+
+describe('formatPlanPrice', () => {
+  it('formats a monthly plan price in GBP with the interval', () => {
+    expect(formatPlanPrice(MOCK_PLAN_ACTIVE)).toBe('£19.99 / month')
+  })
+
+  it('formats a yearly plan price with the interval', () => {
+    expect(
+      formatPlanPrice({ ...MOCK_PLAN_ACTIVE, billingInterval: 'yearly', pricePence: 9900 }),
+    ).toBe('£99.00 / year')
+  })
+
+  it('returns "Free" for a free plan', () => {
+    expect(formatPlanPrice({ ...MOCK_PLAN_ACTIVE, isFree: true, pricePence: null })).toBe('Free')
+  })
+
+  it('returns "Contact us" when the price is unknown', () => {
+    expect(formatPlanPrice({ ...MOCK_PLAN_ACTIVE, isFree: false, pricePence: null })).toBe(
+      'Contact us',
+    )
+  })
+
+  it('omits the interval when billingInterval is null', () => {
+    expect(formatPlanPrice({ ...MOCK_PLAN_ACTIVE, billingInterval: null })).toBe('£19.99')
+  })
+})
+
+describe('formatBillingInterval', () => {
+  it('maps each interval to its label', () => {
+    expect(formatBillingInterval('daily')).toBe('day')
+    expect(formatBillingInterval('weekly')).toBe('week')
+    expect(formatBillingInterval('monthly')).toBe('month')
+    expect(formatBillingInterval('yearly')).toBe('year')
   })
 })

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 
 const ERROR_MESSAGES: Record<string, string> = {
   unauthorized:
-    'You do not have permission to see that page. Please check that you are signed in and have signed up to the correct plan for that page.',
+    'You do not have permission to see that page. Please check that you are signed in and enrolled in the course for that page.',
 }
 
 export default function ErrorNotification({ error }: { error: string | undefined }) {
