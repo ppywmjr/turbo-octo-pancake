@@ -18,6 +18,9 @@ This repo is the Next.js frontend + BFF for the video subscription service. It t
 <!-- AUTO:COMMANDS:BEGIN -->
 - `pnpm dev` → `next dev -p 3010`
 - `pnpm mock` → `node --experimental-strip-types mock-server/index.ts`
+- `pnpm e2e` → `playwright test`
+- `pnpm e2e:ui` → `playwright test --ui`
+- `pnpm e2e:install` → `playwright install`
 - `pnpm build` → `next build`
 - `pnpm start` → `next start`
 - `pnpm lint` → `eslint`
