@@ -55,10 +55,9 @@ Prefer the `ai:*` scripts when running from an agent: they truncate output to ke
 - `app/api/` — auth/, courses/, me/, plans/
 - `app/components/` — atoms/, molecules/, organisms/, templates/, utilities/
 - `app/courses/` — [id]/
-- `app/home/` — HomeSignedIn.test.tsx, HomeSignedIn.tsx, HomeSignedOut.tsx, HomeSignedOutLayout.tsx, HomeSkeleton.test.tsx, HomeSkeleton.tsx
+- `app/home/` — HomeSignedIn.test.tsx, HomeSignedIn.tsx, HomeSignedOut.tsx, HomeSkeleton.test.tsx, HomeSkeleton.tsx
 - `app/lib/` — cookies/, courseVideos.test.ts, courseVideos.ts, courses.test.ts, courses.ts, mocks/, plans.test.ts, plans.ts, schemas.ts, serverFetch.mock.ts, serverFetch.test.ts, serverFetch.ts
 - `app/policies/` — cookie-policy/, terms-of-use/
-- `app/subscribe/` — [planId]/
 - `app/types/` — course.ts, plan.ts, video.ts
 - `app/globals.css`
 - `app/HomeContent.tsx`
