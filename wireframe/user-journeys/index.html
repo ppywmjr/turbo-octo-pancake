@@ -214,14 +214,14 @@
         <div class="journey-item__body">
           <div class="journey-item__inner">
             <p class="journey-item__description">
-              A signed-in user with no courses activates their first course using
-              an activation code, then sees it in "My Courses".
+              A signed-in user with no courses opens a course's detail page and
+              activates it using an activation code, then sees it in "My Courses".
             </p>
             <ul class="journey-item__steps">
-              <li>Land on home (signed out)</li>
+              <li>Land on home (signed out) — hero + course catalog</li>
               <li>Sign in via Clerk</li>
-              <li>See plan grid with "Activate code" buttons</li>
-              <li>Enter activation code in modal</li>
+              <li>Browse courses → open a course's detail page</li>
+              <li>Enter activation code on the detail page</li>
               <li>Course activated — page refreshes, "My Courses" appears</li>
             </ul>
             <a class="journey-item__link" href="activate-a-course.html">View journey</a>
@@ -240,12 +240,12 @@
         <div class="journey-item__body">
           <div class="journey-item__inner">
             <p class="journey-item__description">
-              A signed-in user selects a plan, pays via Stripe checkout, and is
-              redirected back to an active course.
+              A signed-in user opens a course's detail page, pays via Stripe
+              checkout, and is redirected back to an active course.
             </p>
             <ul class="journey-item__steps">
-              <li>Sign in → home with plan grid</li>
-              <li>Select plan → subscribe page</li>
+              <li>Sign in → home with course catalog</li>
+              <li>Open a course's detail page</li>
               <li>Proceed to payment → checkout session created</li>
               <li>Stripe checkout (external) — user pays</li>
               <li>Redirected back → course active</li>
@@ -266,16 +266,17 @@
         <div class="journey-item__body">
           <div class="journey-item__inner">
             <p class="journey-item__description">
-              A new visitor lands on the site, sees the hero, clicks "Sign up now"
-              or "Sign in", completes authentication via Clerk, and is redirected
-              to the signed-in home page.
+              A new visitor lands on the site, sees the hero and the course
+              catalog, clicks "Sign up now" or "Sign in", completes
+              authentication via Clerk, and is redirected to the signed-in home
+              page.
             </p>
             <ul class="journey-item__steps">
-              <li>Land on home (signed out) — hero + CTA</li>
+              <li>Land on home (signed out) — hero + course catalog</li>
               <li>Click "Sign up now" or "Sign in"</li>
               <li>Clerk handles authentication (no app API calls)</li>
               <li>Redirected to signed-in home</li>
-              <li>See plan grid with "Activate code" buttons</li>
+              <li>See the "Browse courses" grid</li>
             </ul>
             <a class="journey-item__link" href="first-time-visitor.html">View journey</a>
           </div>
@@ -293,12 +294,12 @@
         <div class="journey-item__body">
           <div class="journey-item__inner">
             <p class="journey-item__description">
-              A signed-in user with existing courses browses the course grid,
-              opens a course, views its videos, and watches one on YouTube —
-              with progress tracking.
+              A signed-in user with existing courses sees their "My Courses" on
+              the home page, opens a course, views its videos, and watches one on
+              YouTube — with progress tracking.
             </p>
             <ul class="journey-item__steps">
-              <li>See "My Courses" grid on home page</li>
+              <li>See "My Courses" on the home page</li>
               <li>Click a course card → videos page</li>
               <li>See video cards with Watched / In Progress badges</li>
               <li>Click a video → YouTube player loads</li>
@@ -347,14 +348,14 @@
             <p class="journey-item__description">
               User tries to navigate directly to a course or video page without
               being signed in, or while signed in but without an active
-              subscription to the correct plan.
+              subscription to that course.
             </p>
             <ul class="journey-item__steps">
               <li>Try to access /courses/[id]/videos/[videoId]</li>
-              <li>Not signed in OR signed in but not subscribed</li>
+              <li>Not signed in OR signed in but not enrolled in that course</li>
               <li>Redirected to home with ?error=unauthorized</li>
               <li>Error banner shown explaining the issue</li>
-              <li>Fix: activate course or subscribe, then retry URL</li>
+              <li>Fix: subscribe to the course, then retry URL</li>
             </ul>
             <a class="journey-item__link" href="error-unauthorized-access.html">View journey</a>
           </div>
@@ -372,13 +373,14 @@
         <div class="journey-item__body">
           <div class="journey-item__inner">
             <p class="journey-item__description">
-              A signed-in user enters a wrong activation code in the modal, sees the
-              error inline, and can retry with the correct code or cancel.
+              A signed-in user opens a course's detail page, enters a wrong
+              activation code, sees the error, and can retry with the correct
+              code or cancel.
             </p>
             <ul class="journey-item__steps">
-              <li>Open activation modal</li>
-              <li>Enter wrong code → 400 Bad Request</li>
-              <li>Error shown in modal — user retries or cancels</li>
+              <li>Open a course's detail page</li>
+              <li>Click "Activate code" → enter wrong code → 400 Bad Request</li>
+              <li>Error shown — user retries or cancels</li>
               <li>Retry with correct code → 201 → course active</li>
             </ul>
             <a class="journey-item__link" href="error-invalid-activation-code.html">View journey</a>
@@ -449,13 +451,14 @@
         <div class="journey-item__body">
           <div class="journey-item__inner">
             <p class="journey-item__description">
-              A signed-in user tries to activate a course while the backend is down —
-              an error is shown and the user can retry.
+              A signed-in user tries to activate a course from its detail page
+              while the backend is down — an error is shown and the user can
+              retry.
             </p>
             <ul class="journey-item__steps">
-              <li>Open activation modal</li>
-              <li>Enter code → backend returns 503</li>
-              <li>Error shown in modal — user retries or cancels</li>
+              <li>Open a course's detail page</li>
+              <li>Click "Activate code" → enter code → backend returns 503</li>
+              <li>Error shown — user retries or cancels</li>
               <li>Retry → 201 → course active</li>
             </ul>
             <a class="journey-item__link" href="error-service-unavailable.html">View journey</a>

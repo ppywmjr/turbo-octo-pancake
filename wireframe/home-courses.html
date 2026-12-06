@@ -7,6 +7,15 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
+  <!--
+    Home, signed in, with courses.
+    Two sections on the same page:
+    - "My Courses": the courses the user has enrolled in, with progress.
+      Each card links straight to the course videos (to keep watching).
+    - "More courses": every course the user has NOT enrolled in yet.
+      Each card links to the course detail page (the place to subscribe).
+    This replaces the old "More Courses / Coming soon..." placeholder.
+  -->
   <header class="site-header">
     <h1 class="page-heading">Catherine Idalia</h1>
     <div class="site-header__user">
@@ -16,7 +25,7 @@
 
   <main class="center-layout">
     <div class="center-layout__inner">
-      <!-- Active courses -->
+      <!-- Enrolled courses -->
       <section class="cards-section">
         <h2 class="section-heading">My Courses</h2>
         <div class="cards-grid">
@@ -31,30 +40,50 @@
             <div class="media-card__body">
               <h3 class="card-title">Ballet Foundations</h3>
               <p class="body-text body-text--muted body-text--clamp-3">Build your classical technique from the ground up with structured weekly lessons.</p>
-            </div>
-          </a>
-
-          <a class="card media-card" href="course-videos.html">
-            <div class="media-card__image">
-              <div class="poster poster--2">
-                <span class="poster__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/></svg>
-                </span>
+              <div class="progress" aria-hidden="true">
+                <div class="progress__fill" style="width: 50%;"></div>
               </div>
-            </div>
-            <div class="media-card__body">
-              <h3 class="card-title">Contemporary Movement</h3>
-              <p class="body-text body-text--muted body-text--clamp-3">Explore expressive, modern dance with floorwork, release and improvisation.</p>
+              <p class="body-text body-text--muted">3 of 6 lessons watched</p>
             </div>
           </a>
         </div>
       </section>
 
       <!-- Other available courses -->
-      <div>
-        <h2 class="section-heading">More Courses</h2>
-        <p class="body-text body-text--muted">Coming soon...</p>
-      </div>
+      <section class="cards-section">
+        <h2 class="section-heading">More courses</h2>
+        <div class="cards-grid">
+          <a class="card media-card" href="course-detail.html">
+            <div class="media-card__image">
+              <div class="poster poster--2">
+                <span class="poster__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+                </span>
+              </div>
+            </div>
+            <div class="media-card__body">
+              <h3 class="card-title">Contemporary Movement</h3>
+              <p class="body-text body-text--muted body-text--clamp-3">Explore expressive, modern dance with floorwork, release and improvisation.</p>
+              <p class="price-text">£24.99 / month</p>
+            </div>
+          </a>
+
+          <a class="card media-card" href="course-detail.html">
+            <div class="media-card__image">
+              <div class="poster poster--3">
+                <span class="poster__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+                </span>
+              </div>
+            </div>
+            <div class="media-card__body">
+              <h3 class="card-title">Free Starter Plan</h3>
+              <p class="body-text body-text--muted body-text--clamp-3">A free plan to explore the platform.</p>
+              <p class="price-text">Free</p>
+            </div>
+          </a>
+        </div>
+      </section>
     </div>
   </main>
 

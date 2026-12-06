@@ -98,10 +98,12 @@
           <p class="stage-description">
             A new visitor arrives at the site (e.g. via search engine, direct
             link, or referral). The app detects no authenticated user and
-            renders the signed-out home page: a hero section with the brand
-            name, tagline, and two call-to-action buttons — "Sign up now" and
-            "Sign in". The page also loads the list of available plans in the
-            background.
+            renders the signed-out home page: a compact hero (brand name,
+            tagline, and "Sign up now" / "Sign in" buttons) **plus the full
+            course catalog**. Every course is visible to signed-out visitors —
+            each card shows its price and links to the course detail page (the
+            place to subscribe). The page loads the list of available courses in
+            the background.
           </p>
 
           <div class="stage-screen">
@@ -116,6 +118,33 @@
                 <div class="mini-buttons">
                   <span class="mini-btn mini-btn--primary">Sign up now</span>
                   <span class="mini-btn mini-btn--secondary">Sign in</span>
+                </div>
+              </div>
+              <p style="font-size:0.75rem;font-weight:600;color:var(--color-text-primary);margin:1rem 0 0.5rem 0;">Courses</p>
+              <div class="mini-cards">
+                <div class="mini-card">
+                  <div class="mini-card__poster"></div>
+                  <div class="mini-card__body">
+                    <p class="mini-card__title">Ballet Foundations</p>
+                    <p class="mini-card__desc">Build classical technique from the ground up.</p>
+                    <span class="mini-card__action">£19.99 / month</span>
+                  </div>
+                </div>
+                <div class="mini-card">
+                  <div class="mini-card__poster mini-card__poster--alt"></div>
+                  <div class="mini-card__body">
+                    <p class="mini-card__title">Contemporary Movement</p>
+                    <p class="mini-card__desc">Expressive modern dance with floorwork.</p>
+                    <span class="mini-card__action">£24.99 / month</span>
+                  </div>
+                </div>
+                <div class="mini-card">
+                  <div class="mini-card__poster mini-card__poster--free"></div>
+                  <div class="mini-card__body">
+                    <p class="mini-card__title">Free Starter Plan</p>
+                    <p class="mini-card__desc">A free plan to explore the platform.</p>
+                    <span class="mini-card__action">Free</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -169,12 +198,14 @@ Accept: application/json</p>
           <div class="annotation">
             <span class="annotation__icon">🌐</span>
             <p class="annotation__text">
-              The signed-out page only shows the hero and CTA buttons. No course
-              grid is rendered. The server calls <code>GET /plans</code> (via
-              <code>fetchAllPlans()</code>) to find a "featured plan" (defaults
-              to "Flutters Online Training Programme", falls back to the first
-              active plan). There is no <code>/api/plans</code> BFF route. No
-              courses call is made — there's no user to fetch courses for.
+              The signed-out page shows the hero **and the full course catalog** —
+              every course is visible to signed-out visitors (there is no
+              "restricted" course concept). Each card links to the course detail
+              page, which is the place to subscribe. The server calls
+              <code>GET /plans</code> (via <code>fetchAllPlans()</code>) to load
+              the catalog. There is no <code>/api/plans</code> BFF route. No
+              <code>/me/courses</code> call is made — there's no user to fetch
+              courses for.
             </p>
           </div>
         </div>
@@ -308,9 +339,10 @@ Accept: application/json</p>
           <p class="stage-description">
             Clerk redirects to <code>/</code>. The server now detects a userId and
             renders the signed-in home page. Two server-side calls fire in
-            parallel: one to fetch all plans, and one to fetch the user's courses
-            (which is empty for a new user). The page shows the plan grid with
-            "Activate code" buttons.
+            parallel: one to fetch all courses, and one to fetch the user's
+            courses (which is empty for a new user). The page shows the
+            "Browse courses" grid — every course, each linking to its detail
+            page (the place to subscribe).
           </p>
 
           <div class="stage-screen">
@@ -319,14 +351,14 @@ Accept: application/json</p>
               <span class="screen-header__badge">Step 3 ✓</span>
             </div>
             <div class="screen-body">
-              <p style="font-size:0.75rem;font-weight:600;color:var(--color-text-primary);margin:0 0 0.75rem 0;">Sign up</p>
+              <p style="font-size:0.75rem;font-weight:600;color:var(--color-text-primary);margin:0 0 0.75rem 0;">Browse courses</p>
               <div class="mini-cards">
                 <div class="mini-card">
                   <div class="mini-card__poster"></div>
                   <div class="mini-card__body">
                     <p class="mini-card__title">Ballet Foundations</p>
                     <p class="mini-card__desc">Build classical technique from the ground up.</p>
-                    <span class="mini-card__action">Activate code</span>
+                    <span class="mini-card__action">£19.99 / month</span>
                   </div>
                 </div>
                 <div class="mini-card">
@@ -334,7 +366,7 @@ Accept: application/json</p>
                   <div class="mini-card__body">
                     <p class="mini-card__title">Contemporary Movement</p>
                     <p class="mini-card__desc">Expressive modern dance with floorwork.</p>
-                    <span class="mini-card__action">Activate code</span>
+                    <span class="mini-card__action">£24.99 / month</span>
                   </div>
                 </div>
                 <div class="mini-card">
@@ -342,7 +374,7 @@ Accept: application/json</p>
                   <div class="mini-card__body">
                     <p class="mini-card__title">Free Starter Plan</p>
                     <p class="mini-card__desc">A free plan to explore the platform.</p>
-                    <span class="mini-card__action">Activate code</span>
+                    <span class="mini-card__action">Free</span>
                   </div>
                 </div>
               </div>
@@ -414,8 +446,8 @@ Accept: application/json</p>
               re-renders. <code>HomeContent.tsx</code> detects a userId and calls
               <code>fetchCourses()</code> and <code>fetchAllPlans()</code> in
               parallel (server-side). Since courses is empty, the signed-in page
-              shows the plan grid with "Activate code" buttons, ready for the
-              user to activate their first course.
+              shows the "Browse courses" grid — every course, each linking to its
+              detail page, ready for the user to subscribe to their first course.
             </p>
           </div>
         </div>

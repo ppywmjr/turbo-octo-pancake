@@ -200,9 +200,9 @@
 
     <h1 class="journey-title">Subscribe via Payment</h1>
     <p class="journey-subtitle">
-      Journey: User signs in, selects a plan, pays via Stripe checkout, and is
-      redirected back to an active course — including all API calls to the
-      subscription-management backend.
+      Journey: User signs in, opens a course's detail page (the place to
+      subscribe), pays via Stripe checkout, and is redirected back to an active
+      course — including all API calls to the subscription-management backend.
     </p>
 
     <div class="not-implemented-banner">
@@ -218,7 +218,6 @@
         </p>
         <p class="not-implemented-banner__text"><strong>What's missing:</strong></p>
         <ul class="not-implemented-banner__list">
-          <li><strong>No UI entry point.</strong> Nothing in the app links to <code>/subscribe/[planId]</code>. The signed-in home page shows only "Activate code" buttons; the <code>PlanCard</code> component (the one with the "Subscribe" link) is defined but never rendered. The subscribe page is reachable only by typing the URL directly.</li>
           <li><strong>No real Stripe integration.</strong> The mock backend returns a fake <code>checkoutUrl</code> (e.g. <code>https://checkout.example.com/...</code>); no Stripe account exists and no checkout session is created.</li>
           <li><strong>No return-URL handling.</strong> The <code>?payment=success</code> query parameter is never read anywhere in the app.</li>
         </ul>
@@ -234,10 +233,8 @@
           <h2 class="stage-label">Home — Signed In, No Courses</h2>
           <p class="stage-description">
             The user is signed in and has no courses. The home page shows the
-            "Sign up" plan grid. <strong>There is no "Subscribe" button and no
-            link to a subscribe page</strong> — each card only has an "Activate
-            code" button. To reach the subscribe page, the user would have to
-            type <code>/subscribe/[planId]</code> directly.
+            "Browse courses" grid — every course, each linking to its detail
+            page (the place to subscribe).
           </p>
 
           <div class="stage-screen">
@@ -246,14 +243,14 @@
               <span class="screen-header__badge">Step 1</span>
             </div>
             <div class="screen-body">
-              <p style="font-size:0.75rem;font-weight:600;color:var(--color-text-primary);margin:0 0 0.75rem 0;">Sign up</p>
+              <p style="font-size:0.75rem;font-weight:600;color:var(--color-text-primary);margin:0 0 0.75rem 0;">Browse courses</p>
               <div class="mini-cards">
                 <div class="mini-card">
                   <div class="mini-card__poster"></div>
                   <div class="mini-card__body">
                     <p class="mini-card__title">Ballet Foundations</p>
                     <p class="mini-card__desc">Build classical technique from the ground up.</p>
-                    <span class="mini-card__action">Activate code</span>
+                    <span class="mini-card__action">£19.99 / month</span>
                   </div>
                 </div>
                 <div class="mini-card">
@@ -261,7 +258,7 @@
                   <div class="mini-card__body">
                     <p class="mini-card__title">Contemporary Movement</p>
                     <p class="mini-card__desc">Expressive modern dance with floorwork.</p>
-                    <span class="mini-card__action">Activate code</span>
+                    <span class="mini-card__action">£24.99 / month</span>
                   </div>
                 </div>
                 <div class="mini-card">
@@ -269,7 +266,7 @@
                   <div class="mini-card__body">
                     <p class="mini-card__title">Free Starter Plan</p>
                     <p class="mini-card__desc">A free plan to explore the platform.</p>
-                    <span class="mini-card__action">Activate code</span>
+                    <span class="mini-card__action">Free</span>
                   </div>
                 </div>
               </div>
@@ -282,9 +279,8 @@
               Same page load as the activate journey: the server makes
               <code>GET /plans</code> and <code>GET /me/courses</code> calls in
               parallel. Since <code>courses.length === 0</code>, the app shows the
-              "Sign up" grid. <strong>There is no UI path to
-              <code>/subscribe/[planId]</code></strong> — the subscribe page is
-              reachable only by typing the URL directly.
+              "Browse courses" grid. The user opens a course's detail page — the
+              place to subscribe.
             </p>
           </div>
         </div>
@@ -297,24 +293,25 @@
         </svg>
       </div>
 
-      <!-- ====== STAGE 2: Subscribe Page ====== -->
+      <!-- ====== STAGE 2: Course Detail Page ====== -->
       <div class="journey-stage">
         <div class="stage-number">2</div>
         <div class="stage-content">
-          <h2 class="stage-label">Subscribe Page</h2>
+          <h2 class="stage-label">Course Detail Page</h2>
           <p class="stage-description">
-            The user lands on the subscribe page for the chosen plan (by typing
-            <code>/subscribe/[planId]</code> directly — there is no link to this
-            page in the UI). They click "Proceed to payment". The browser calls
-            the BFF route <code>POST /api/plans/[planId]/checkout</code> with an
-            empty request body. The BFF forwards this to the subscription-management
-            backend as <code>POST /plans/{planId}/subscribe</code>, which returns
-            the checkout URL. The browser then redirects there.
+            The user opens the course detail page for the chosen course — the
+            place to subscribe. It shows the course, its price, its syllabus, and
+            the subscribe actions. They click "Proceed to payment". The browser
+            calls the BFF route <code>POST /api/plans/[planId]/checkout</code> with
+            an empty request body. The BFF forwards this to the
+            subscription-management backend as
+            <code>POST /plans/{planId}/subscribe</code>, which returns the
+            checkout URL. The browser then redirects there.
           </p>
 
           <div class="stage-screen">
             <div class="screen-header">
-              <h3 class="screen-header__title">Subscribe — Ballet Foundations</h3>
+              <h3 class="screen-header__title">Course Detail — Ballet Foundations</h3>
               <span class="screen-header__badge">Step 2</span>
             </div>
             <div class="screen-body">
@@ -441,8 +438,8 @@ x-internal-api-key: <span style="color:#71717a;">[redacted]</span>
           <h2 class="stage-label">Redirected Back — Course Now Active</h2>
           <p class="stage-description">
             The user is redirected back to the home page. The server re-fetches
-            the user's courses, which now include the paid-for plan. The page
-            switches from the "Sign up" grid to the "My Courses" grid.
+            the user's courses, which now include the paid-for course. The page
+            switches from the "Browse courses" grid to the "My Courses" grid.
           </p>
 
           <div class="stage-screen">
@@ -462,8 +459,25 @@ x-internal-api-key: <span style="color:#71717a;">[redacted]</span>
                   </div>
                 </div>
               </div>
-              <p style="font-size:0.75rem;font-weight:600;color:var(--color-text-primary);margin:0.75rem 0 0.5rem 0;">More Courses</p>
-              <p style="font-size:0.75rem;color:var(--color-text-muted);margin:0;">Coming soon...</p>
+              <p style="font-size:0.75rem;font-weight:600;color:var(--color-text-primary);margin:0.75rem 0 0.5rem 0;">More courses</p>
+              <div class="mini-cards">
+                <div class="mini-card">
+                  <div class="mini-card__poster mini-card__poster--alt"></div>
+                  <div class="mini-card__body">
+                    <p class="mini-card__title">Contemporary Movement</p>
+                    <p class="mini-card__desc">Expressive modern dance with floorwork.</p>
+                    <span class="mini-card__action">£24.99 / month</span>
+                  </div>
+                </div>
+                <div class="mini-card">
+                  <div class="mini-card__poster mini-card__poster--free"></div>
+                  <div class="mini-card__body">
+                    <p class="mini-card__title">Free Starter Plan</p>
+                    <p class="mini-card__desc">A free plan to explore the platform.</p>
+                    <span class="mini-card__action">Free</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -510,8 +524,8 @@ Accept: application/json</p>
             <span class="annotation__icon">✅</span>
             <p class="annotation__text">
               The re-fetch returns the newly activated course, so the UI switches
-              from the "Sign up" grid to the "My Courses" grid. The server
-              filters out the subscribed plan from the plans grid.
+              from the "Browse courses" grid to the "My Courses" grid. The server
+              filters out the subscribed course from the catalog.
             </p>
           </div>
         </div>

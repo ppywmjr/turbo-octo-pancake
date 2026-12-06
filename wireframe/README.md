@@ -2,11 +2,24 @@
 
 A static **HTML/CSS-only** wireframe of the Next.js app in `../app`. There is no
 build step, no framework, and no JavaScript. All data that would normally come
-from the backend (plans, courses, videos, cookie tables) is **hardcoded** in the
-HTML so every screen can be viewed by simply opening a file in a browser.
+from the backend (courses, videos, cookie tables) is **hardcoded** in the HTML
+so every screen can be viewed by simply opening a file in a browser.
 
 The goal is to make it trivial to **compare different ideas for how the site
 could look in the future** — see [Trying a new look](#trying-a-new-look).
+
+## This iteration
+
+This wireframe reflects the next iteration of the app:
+
+- **Every course is visible to everyone** — signed-out visitors can browse and
+  sign up for any course. There is no "restricted" course concept.
+- **The course detail page is the place to subscribe** — it shows the course,
+  its price, its syllabus, and the subscribe actions ("Proceed to payment" and
+  "Activate code").
+- **The home page adapts to the user's state** — signed out (hero + catalog),
+  signed in with no courses (catalog), and signed in with courses ("My Courses"
+  + "More courses"). "My Courses" lives on the home page.
 
 ## View it
 
@@ -24,17 +37,17 @@ python3 -m http.server 8080
 
 | File | Screen (matches the real app) |
 | --- | --- |
-| [`index.html`](index.html) | Home, **signed out** — hero with name, tagline, Sign up / Sign in. (Header is hidden here, as in the app.) |
-| [`home-signed-in.html`](home-signed-in.html) | Home, **signed in, no courses** — "Sign up" grid of plan cards. Each "Activate code" button opens the activation modal (pure CSS, no JS). |
-| [`home-courses.html`](home-courses.html) | Home, **signed in, with courses** — "My Courses" grid + "More Courses / Coming soon". |
-| [`subscribe.html`](subscribe.html) | Subscribe page — plan detail card with price and "Proceed to payment". |
+| [`index.html`](index.html) | Home, **signed out** — compact hero (name, tagline, Sign up / Sign in) **plus the full course catalog**. Every course is visible; each card links to the course detail page. (Header is hidden here, as in the app.) |
+| [`home-signed-in.html`](home-signed-in.html) | Home, **signed in, no courses** — "Browse courses" grid. Each card links to the course detail page. |
+| [`home-courses.html`](home-courses.html) | Home, **signed in, with courses** — "My Courses" (enrolled, with progress, → videos) + "More courses" (not enrolled, → course detail). |
+| [`course-detail.html`](course-detail.html) | **Course detail — the place to subscribe.** Course banner, description, price, "Proceed to payment" + "Activate code" (opens the activation modal), and a locked syllabus. Shows the not-enrolled state. |
 | [`course-videos.html`](course-videos.html) | Course videos — grid of video cards with **Watched** / **In Progress** badges. |
 | [`video-player.html`](video-player.html) | Video player page — stand-in for the YouTube player (cookie-consented state) with a progress bar. |
 | [`terms-of-use.html`](terms-of-use.html) | Terms of use policy page. |
 | [`cookie-policy.html`](cookie-policy.html) | Cookie & storage policy page with data tables. |
 
-The pages are cross-linked (hero → signed-in home, course card → videos →
-player, footer → policies) so you can click through the main flow.
+The pages are cross-linked (hero → signed-in home, course card → course detail
+→ videos → player, footer → policies) so you can click through the main flow.
 
 ## Home page switcher
 
@@ -43,7 +56,8 @@ by a **floating switch** at the bottom of the screen — a pill-shaped nav with
 three links ("Signed out" / "Signed in" / "With courses"). The active version
 is highlighted in the brand color. It's a pure anchor-link nav with no
 JavaScript, so each page just points at its own three targets and marks the
-current one as `.is-active`.
+current one as `.is-active`. The course detail page is a separate page and does
+not use the switcher.
 
 ## Files
 
@@ -52,7 +66,7 @@ wireframe/
   index.html
   home-signed-in.html
   home-courses.html
-  subscribe.html
+  course-detail.html
   course-videos.html
   video-player.html
   terms-of-use.html
@@ -100,8 +114,10 @@ tokens (and optionally a few component rules).
   standing in for real images, so the wireframe works offline. Swap in real
   images by replacing a `.poster` div with an `<img>`.
 - **The activation modal** uses a hidden checkbox + CSS `:checked` so it opens
-  and closes with no JavaScript.
+  and closes with no JavaScript. It now lives on the course detail page.
 - **The video player** is a static stand-in (screen + progress bar), not a real
   YouTube embed.
-- Content (plan names, course titles, video titles, prices) is representative
-  dance-themed data, not the mock server's placeholder data.
+- **Course progress** on "My Courses" uses a simple `.progress` bar (a fixed
+  width stands in for the real percentage).
+- Content (course titles, video titles, prices) is representative dance-themed
+  data, not the mock server's placeholder data.
