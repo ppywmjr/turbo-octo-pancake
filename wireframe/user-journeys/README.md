@@ -40,15 +40,31 @@ python3 -m http.server 8081
 
 ## Journeys
 
+The journeys are grouped by the user's state (matching the sections on the
+[index page](index.html)).
+
+### Signed in
+
 | # | File | Journey |
 |---|---|---|
 | 1 | [`activate-a-course.html`](activate-a-course.html) | Sign in → browse courses → open course detail → activate with a code (incl. the 409 "already subscribed" error case) |
 | 2 | [`subscribe-via-payment.html`](subscribe-via-payment.html) | Sign in → open course detail → Stripe checkout → redirected back → course active |
-| 3 | [`first-time-visitor.html`](first-time-visitor.html) | Land on home (signed out) → hero + course catalog → sign up / sign in → redirected to signed-in home |
-| 4 | [`browse-courses-and-watch-videos.html`](browse-courses-and-watch-videos.html) | "My Courses" on home → open course → view videos → watch on YouTube with progress tracking |
-| 5 | [`cookie-consent-flow.html`](cookie-consent-flow.html) | First visit → cookie modal → accept/decline → YouTube enabled or blocked |
-| 6 | [`error-unauthorized-access.html`](error-unauthorized-access.html) | Try to access course/video without auth or enrollment → error → fix → retry |
-| 7 | [`error-invalid-activation-code.html`](error-invalid-activation-code.html) | Open course detail → enter wrong activation code → 400 → error shown → retry or cancel |
-| 8 | [`resume-a-video.html`](resume-a-video.html) | Open a previously watched video → player loads at last position |
-| 9 | [`browse-policies.html`](browse-policies.html) | Footer links → cookie policy / terms of use → read → return |
-| 10 | [`error-service-unavailable.html`](error-service-unavailable.html) | Open course detail → activate → backend 503 → error shown → retry or cancel |
+| 3 | [`browse-courses-and-watch-videos.html`](browse-courses-and-watch-videos.html) | "My Courses" on home → open course → view videos → watch on YouTube with progress tracking |
+| 4 | [`error-invalid-activation-code.html`](error-invalid-activation-code.html) | Open course detail → enter wrong activation code → 400 → error shown → retry or cancel |
+| 5 | [`resume-a-video.html`](resume-a-video.html) | Open a previously watched video → player loads at last position |
+| 6 | [`error-service-unavailable.html`](error-service-unavailable.html) | Open course detail → activate → backend 503 → error shown → retry or cancel |
+
+### Signed out
+
+| # | File | Journey |
+|---|---|---|
+| 7 | [`first-time-visitor.html`](first-time-visitor.html) | Land on home (signed out) → hero + course catalog → sign up / sign in → redirected to signed-in home |
+| 8 | [`browse-courses-signed-out.html`](browse-courses-signed-out.html) | Land on home (signed out) → browse the catalog → open a course's detail page — signed out the whole time |
+
+### All users
+
+| # | File | Journey |
+|---|---|---|
+| 9 | [`cookie-consent-flow.html`](cookie-consent-flow.html) | First visit → cookie modal → accept/decline → YouTube enabled or blocked |
+| 10 | [`error-unauthorized-access.html`](error-unauthorized-access.html) | Try to access course/video without auth or enrollment → error → fix → retry |
+| 11 | [`browse-policies.html`](browse-policies.html) | Footer links → cookie policy / terms of use → read → return |

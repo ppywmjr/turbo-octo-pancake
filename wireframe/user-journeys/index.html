@@ -19,6 +19,29 @@
       gap: 0.75rem;
     }
 
+    /* Section grouping (Signed in / Signed out / All users) */
+    .journey-section {
+      margin-bottom: 2.5rem;
+    }
+
+    .journey-section__heading {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      margin: 0 0 1rem 0;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid var(--color-brand);
+    }
+
+    .journey-section__count {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--color-text-muted);
+    }
+
     /* Individual accordion item */
     .journey-item {
       background: var(--color-surface-text);
@@ -201,272 +224,319 @@
       API calls to the subscription-management backend, and example responses.
     </p>
 
-    <div class="journey-list">
+    <!-- ==================== SIGNED IN ==================== -->
+    <section class="journey-section">
+      <h2 class="journey-section__heading">Signed in <span class="journey-section__count">6 journeys</span></h2>
+      <div class="journey-list">
 
-      <!-- Journey 1: Activate a Course -->
-      <article class="journey-item">
-        <input type="checkbox" id="toggle-1" class="journey-toggle" />
-        <label class="journey-item__label" for="toggle-1">
-          <span class="journey-item__badge">1</span>
-          <h2 class="journey-item__title">Activate a Course</h2>
-          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-        </label>
-        <div class="journey-item__body">
-          <div class="journey-item__inner">
-            <p class="journey-item__description">
-              A signed-in user with no courses opens a course's detail page and
-              activates it using an activation code, then sees it in "My Courses".
-            </p>
-            <ul class="journey-item__steps">
-              <li>Land on home (signed out) — hero + course catalog</li>
-              <li>Sign in via Clerk</li>
-              <li>Browse courses → open a course's detail page</li>
-              <li>Enter activation code on the detail page</li>
-              <li>Course activated — page refreshes, "My Courses" appears</li>
-            </ul>
-            <a class="journey-item__link" href="activate-a-course.html">View journey</a>
+        <!-- Activate a Course -->
+        <article class="journey-item">
+          <input type="checkbox" id="toggle-1" class="journey-toggle" />
+          <label class="journey-item__label" for="toggle-1">
+            <span class="journey-item__badge">1</span>
+            <h2 class="journey-item__title">Activate a Course</h2>
+            <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </label>
+          <div class="journey-item__body">
+            <div class="journey-item__inner">
+              <p class="journey-item__description">
+                A signed-in user with no courses opens a course's detail page and
+                activates it using an activation code, then sees it in "My Courses".
+              </p>
+              <ul class="journey-item__steps">
+                <li>Land on home (signed out) — hero + course catalog</li>
+                <li>Sign in via Clerk</li>
+                <li>Browse courses → open a course's detail page</li>
+                <li>Enter activation code on the detail page</li>
+                <li>Course activated — page refreshes, "My Courses" appears</li>
+              </ul>
+              <a class="journey-item__link" href="activate-a-course.html">View journey</a>
+            </div>
           </div>
-        </div>
-      </article>
+        </article>
 
-      <!-- Journey 2: Subscribe via Payment -->
-      <article class="journey-item">
-        <input type="checkbox" id="toggle-2" class="journey-toggle" />
-        <label class="journey-item__label" for="toggle-2">
-          <span class="journey-item__badge">2</span>
-          <h2 class="journey-item__title">Subscribe via Payment</h2>
-          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-        </label>
-        <div class="journey-item__body">
-          <div class="journey-item__inner">
-            <p class="journey-item__description">
-              A signed-in user opens a course's detail page, pays via Stripe
-              checkout, and is redirected back to an active course.
-            </p>
-            <ul class="journey-item__steps">
-              <li>Sign in → home with course catalog</li>
-              <li>Open a course's detail page</li>
-              <li>Proceed to payment → checkout session created</li>
-              <li>Stripe checkout (external) — user pays</li>
-              <li>Redirected back → course active</li>
-            </ul>
-            <a class="journey-item__link" href="subscribe-via-payment.html">View journey</a>
+        <!-- Subscribe via Payment -->
+        <article class="journey-item">
+          <input type="checkbox" id="toggle-2" class="journey-toggle" />
+          <label class="journey-item__label" for="toggle-2">
+            <span class="journey-item__badge">2</span>
+            <h2 class="journey-item__title">Subscribe via Payment</h2>
+            <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </label>
+          <div class="journey-item__body">
+            <div class="journey-item__inner">
+              <p class="journey-item__description">
+                A signed-in user opens a course's detail page, pays via Stripe
+                checkout, and is redirected back to an active course.
+              </p>
+              <ul class="journey-item__steps">
+                <li>Sign in → home with course catalog</li>
+                <li>Open a course's detail page</li>
+                <li>Proceed to payment → checkout session created</li>
+                <li>Stripe checkout (external) — user pays</li>
+                <li>Redirected back → course active</li>
+              </ul>
+              <a class="journey-item__link" href="subscribe-via-payment.html">View journey</a>
+            </div>
           </div>
-        </div>
-      </article>
+        </article>
 
-      <!-- Journey 3: First-Time Visitor (Signed Out) -->
-      <article class="journey-item">
-        <input type="checkbox" id="toggle-3" class="journey-toggle" />
-        <label class="journey-item__label" for="toggle-3">
-          <span class="journey-item__badge">3</span>
-          <h2 class="journey-item__title">First-Time Visitor (Signed Out)</h2>
-          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-        </label>
-        <div class="journey-item__body">
-          <div class="journey-item__inner">
-            <p class="journey-item__description">
-              A new visitor lands on the site, sees the hero and the course
-              catalog, clicks "Sign up now" or "Sign in", completes
-              authentication via Clerk, and is redirected to the signed-in home
-              page.
-            </p>
-            <ul class="journey-item__steps">
-              <li>Land on home (signed out) — hero + course catalog</li>
-              <li>Click "Sign up now" or "Sign in"</li>
-              <li>Clerk handles authentication (no app API calls)</li>
-              <li>Redirected to signed-in home</li>
-              <li>See the "Browse courses" grid</li>
-            </ul>
-            <a class="journey-item__link" href="first-time-visitor.html">View journey</a>
+        <!-- Browse Courses & Watch Videos -->
+        <article class="journey-item">
+          <input type="checkbox" id="toggle-3" class="journey-toggle" />
+          <label class="journey-item__label" for="toggle-3">
+            <span class="journey-item__badge">3</span>
+            <h2 class="journey-item__title">Browse Courses &amp; Watch Videos</h2>
+            <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </label>
+          <div class="journey-item__body">
+            <div class="journey-item__inner">
+              <p class="journey-item__description">
+                A signed-in user with existing courses sees their "My Courses" on
+                the home page, opens a course, views its videos, and watches one on
+                YouTube — with progress tracking.
+              </p>
+              <ul class="journey-item__steps">
+                <li>See "My Courses" on the home page</li>
+                <li>Click a course card → videos page</li>
+                <li>See video cards with Watched / In Progress badges</li>
+                <li>Click a video → YouTube player loads</li>
+                <li>Progress tracked every 5 seconds while playing</li>
+              </ul>
+              <a class="journey-item__link" href="browse-courses-and-watch-videos.html">View journey</a>
+            </div>
           </div>
-        </div>
-      </article>
+        </article>
 
-      <!-- Journey 4: Browse Courses &amp; Watch Videos -->
-      <article class="journey-item">
-        <input type="checkbox" id="toggle-4" class="journey-toggle" />
-        <label class="journey-item__label" for="toggle-4">
-          <span class="journey-item__badge">4</span>
-          <h2 class="journey-item__title">Browse Courses &amp; Watch Videos</h2>
-          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-        </label>
-        <div class="journey-item__body">
-          <div class="journey-item__inner">
-            <p class="journey-item__description">
-              A signed-in user with existing courses sees their "My Courses" on
-              the home page, opens a course, views its videos, and watches one on
-              YouTube — with progress tracking.
-            </p>
-            <ul class="journey-item__steps">
-              <li>See "My Courses" on the home page</li>
-              <li>Click a course card → videos page</li>
-              <li>See video cards with Watched / In Progress badges</li>
-              <li>Click a video → YouTube player loads</li>
-              <li>Progress tracked every 5 seconds while playing</li>
-            </ul>
-            <a class="journey-item__link" href="browse-courses-and-watch-videos.html">View journey</a>
+        <!-- Error: Invalid Activation Code -->
+        <article class="journey-item">
+          <input type="checkbox" id="toggle-4" class="journey-toggle" />
+          <label class="journey-item__label" for="toggle-4">
+            <span class="journey-item__badge">4</span>
+            <h2 class="journey-item__title">Error: Invalid Activation Code</h2>
+            <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </label>
+          <div class="journey-item__body">
+            <div class="journey-item__inner">
+              <p class="journey-item__description">
+                A signed-in user opens a course's detail page, enters a wrong
+                activation code, sees the error, and can retry with the correct
+                code or cancel.
+              </p>
+              <ul class="journey-item__steps">
+                <li>Open a course's detail page</li>
+                <li>Click "Activate code" → enter wrong code → 400 Bad Request</li>
+                <li>Error shown — user retries or cancels</li>
+                <li>Retry with correct code → 201 → course active</li>
+              </ul>
+              <a class="journey-item__link" href="error-invalid-activation-code.html">View journey</a>
+            </div>
           </div>
-        </div>
-      </article>
+        </article>
 
-      <!-- Journey 5: Cookie Consent Flow -->
-      <article class="journey-item">
-        <input type="checkbox" id="toggle-5" class="journey-toggle" />
-        <label class="journey-item__label" for="toggle-5">
-          <span class="journey-item__badge">5</span>
-          <h2 class="journey-item__title">Cookie Consent Flow</h2>
-          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-        </label>
-        <div class="journey-item__body">
-          <div class="journey-item__inner">
-            <p class="journey-item__description">
-              First visit — cookie modal appears, user accepts or declines, and
-              the site functions accordingly (YouTube embedded only if consented).
-            </p>
-            <ul class="journey-item__steps">
-              <li>First visit — cookie modal blocks all content</li>
-              <li>Click "Continue" (accept) or navigate away (decline)</li>
-              <li>If accepted: YouTube players enabled, no modal on future visits</li>
-              <li>If declined: YouTube players blocked, placeholder shown</li>
-            </ul>
-            <a class="journey-item__link" href="cookie-consent-flow.html">View journey</a>
+        <!-- Resume a Video -->
+        <article class="journey-item">
+          <input type="checkbox" id="toggle-5" class="journey-toggle" />
+          <label class="journey-item__label" for="toggle-5">
+            <span class="journey-item__badge">5</span>
+            <h2 class="journey-item__title">Resume a Video</h2>
+            <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </label>
+          <div class="journey-item__body">
+            <div class="journey-item__inner">
+              <p class="journey-item__description">
+                A signed-in user opens a previously watched video and the player loads
+                with the progress bar at the last position.
+              </p>
+              <ul class="journey-item__steps">
+                <li>See "My Courses" grid on home page</li>
+                <li>Open course → videos page</li>
+                <li>Click video with "In Progress" badge</li>
+                <li>Player loads with progress bar at last position</li>
+                <li>Playback resumes; progress saved every 5 seconds</li>
+              </ul>
+              <a class="journey-item__link" href="resume-a-video.html">View journey</a>
+            </div>
           </div>
-        </div>
-      </article>
+        </article>
 
-      <!-- Journey 6: Error: Unauthorized Access -->
-      <article class="journey-item">
-        <input type="checkbox" id="toggle-6" class="journey-toggle" />
-        <label class="journey-item__label" for="toggle-6">
-          <span class="journey-item__badge">6</span>
-          <h2 class="journey-item__title">Error: Unauthorized Access</h2>
-          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-        </label>
-        <div class="journey-item__body">
-          <div class="journey-item__inner">
-            <p class="journey-item__description">
-              User tries to navigate directly to a course or video page without
-              being signed in, or while signed in but without an active
-              subscription to that course.
-            </p>
-            <ul class="journey-item__steps">
-              <li>Try to access /courses/[id]/videos/[videoId]</li>
-              <li>Not signed in OR signed in but not enrolled in that course</li>
-              <li>Redirected to home with ?error=unauthorized</li>
-              <li>Error banner shown explaining the issue</li>
-              <li>Fix: subscribe to the course, then retry URL</li>
-            </ul>
-            <a class="journey-item__link" href="error-unauthorized-access.html">View journey</a>
+        <!-- Error: Subscription Service Unavailable -->
+        <article class="journey-item">
+          <input type="checkbox" id="toggle-6" class="journey-toggle" />
+          <label class="journey-item__label" for="toggle-6">
+            <span class="journey-item__badge">6</span>
+            <h2 class="journey-item__title">Error: Subscription Service Unavailable</h2>
+            <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </label>
+          <div class="journey-item__body">
+            <div class="journey-item__inner">
+              <p class="journey-item__description">
+                A signed-in user tries to activate a course from its detail page
+                while the backend is down — an error is shown and the user can
+                retry.
+              </p>
+              <ul class="journey-item__steps">
+                <li>Open a course's detail page</li>
+                <li>Click "Activate code" → enter code → backend returns 503</li>
+                <li>Error shown — user retries or cancels</li>
+                <li>Retry → 201 → course active</li>
+              </ul>
+              <a class="journey-item__link" href="error-service-unavailable.html">View journey</a>
+            </div>
           </div>
-        </div>
-      </article>
+        </article>
 
-      <!-- Journey 7: Error: Invalid Activation Code -->
-      <article class="journey-item">
-        <input type="checkbox" id="toggle-7" class="journey-toggle" />
-        <label class="journey-item__label" for="toggle-7">
-          <span class="journey-item__badge">7</span>
-          <h2 class="journey-item__title">Error: Invalid Activation Code</h2>
-          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-        </label>
-        <div class="journey-item__body">
-          <div class="journey-item__inner">
-            <p class="journey-item__description">
-              A signed-in user opens a course's detail page, enters a wrong
-              activation code, sees the error, and can retry with the correct
-              code or cancel.
-            </p>
-            <ul class="journey-item__steps">
-              <li>Open a course's detail page</li>
-              <li>Click "Activate code" → enter wrong code → 400 Bad Request</li>
-              <li>Error shown — user retries or cancels</li>
-              <li>Retry with correct code → 201 → course active</li>
-            </ul>
-            <a class="journey-item__link" href="error-invalid-activation-code.html">View journey</a>
+      </div><!-- /journey-list -->
+    </section>
+
+    <!-- ==================== SIGNED OUT ==================== -->
+    <section class="journey-section">
+      <h2 class="journey-section__heading">Signed out <span class="journey-section__count">2 journeys</span></h2>
+      <div class="journey-list">
+
+        <!-- First-Time Visitor (Signed Out) -->
+        <article class="journey-item">
+          <input type="checkbox" id="toggle-7" class="journey-toggle" />
+          <label class="journey-item__label" for="toggle-7">
+            <span class="journey-item__badge">7</span>
+            <h2 class="journey-item__title">First-Time Visitor (Signed Out)</h2>
+            <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </label>
+          <div class="journey-item__body">
+            <div class="journey-item__inner">
+              <p class="journey-item__description">
+                A new visitor lands on the site, sees the hero and the course
+                catalog, clicks "Sign up now" or "Sign in", completes
+                authentication via Clerk, and is redirected to the signed-in home
+                page.
+              </p>
+              <ul class="journey-item__steps">
+                <li>Land on home (signed out) — hero + course catalog</li>
+                <li>Click "Sign up now" or "Sign in"</li>
+                <li>Clerk handles authentication (no app API calls)</li>
+                <li>Redirected to signed-in home</li>
+                <li>See the "Browse courses" grid</li>
+              </ul>
+              <a class="journey-item__link" href="first-time-visitor.html">View journey</a>
+            </div>
           </div>
-        </div>
-      </article>
+        </article>
 
-      <!-- Journey 8: Resume a Video -->
-      <article class="journey-item">
-        <input type="checkbox" id="toggle-8" class="journey-toggle" />
-        <label class="journey-item__label" for="toggle-8">
-          <span class="journey-item__badge">8</span>
-          <h2 class="journey-item__title">Resume a Video</h2>
-          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-        </label>
-        <div class="journey-item__body">
-          <div class="journey-item__inner">
-            <p class="journey-item__description">
-              A signed-in user opens a previously watched video and the player loads
-              with the progress bar at the last position.
-            </p>
-            <ul class="journey-item__steps">
-              <li>See "My Courses" grid on home page</li>
-              <li>Open course → videos page</li>
-              <li>Click video with "In Progress" badge</li>
-              <li>Player loads with progress bar at last position</li>
-              <li>Playback resumes; progress saved every 5 seconds</li>
-            </ul>
-            <a class="journey-item__link" href="resume-a-video.html">View journey</a>
+        <!-- Browse Courses (Signed Out) -->
+        <article class="journey-item">
+          <input type="checkbox" id="toggle-8" class="journey-toggle" />
+          <label class="journey-item__label" for="toggle-8">
+            <span class="journey-item__badge">8</span>
+            <h2 class="journey-item__title">Browse Courses (Signed Out)</h2>
+            <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </label>
+          <div class="journey-item__body">
+            <div class="journey-item__inner">
+              <p class="journey-item__description">
+                A signed-out visitor browses the course catalog on the home page
+                and opens a course's detail page — staying signed out the whole
+                time.
+              </p>
+              <ul class="journey-item__steps">
+                <li>Land on home (signed out) — hero + course catalog</li>
+                <li>Click a course card → course detail page</li>
+                <li>See the course, price, and locked syllabus</li>
+                <li>"Proceed to payment" would prompt sign-in first</li>
+                <li>Still signed out — no account required to browse</li>
+              </ul>
+              <a class="journey-item__link" href="browse-courses-signed-out.html">View journey</a>
+            </div>
           </div>
-        </div>
-      </article>
+        </article>
 
-      <!-- Journey 9: Browse Policies -->
-      <article class="journey-item">
-        <input type="checkbox" id="toggle-9" class="journey-toggle" />
-        <label class="journey-item__label" for="toggle-9">
-          <span class="journey-item__badge">9</span>
-          <h2 class="journey-item__title">Browse Policies</h2>
-          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-        </label>
-        <div class="journey-item__body">
-          <div class="journey-item__inner">
-            <p class="journey-item__description">
-              A user clicks the footer links to read the cookie policy and terms of
-              use pages, then returns to the app.
-            </p>
-            <ul class="journey-item__steps">
-              <li>Click footer link: Cookie policy</li>
-              <li>Read cookie policy — static page, no API calls</li>
-              <li>Click footer link: Terms of use</li>
-              <li>Read terms of use — static page, no API calls</li>
-              <li>Back to home</li>
-            </ul>
-            <a class="journey-item__link" href="browse-policies.html">View journey</a>
+      </div><!-- /journey-list -->
+    </section>
+
+    <!-- ==================== ALL USERS ==================== -->
+    <section class="journey-section">
+      <h2 class="journey-section__heading">All users <span class="journey-section__count">3 journeys</span></h2>
+      <div class="journey-list">
+
+        <!-- Cookie Consent Flow -->
+        <article class="journey-item">
+          <input type="checkbox" id="toggle-9" class="journey-toggle" />
+          <label class="journey-item__label" for="toggle-9">
+            <span class="journey-item__badge">9</span>
+            <h2 class="journey-item__title">Cookie Consent Flow</h2>
+            <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </label>
+          <div class="journey-item__body">
+            <div class="journey-item__inner">
+              <p class="journey-item__description">
+                First visit — cookie modal appears, user accepts or declines, and
+                the site functions accordingly (YouTube embedded only if consented).
+              </p>
+              <ul class="journey-item__steps">
+                <li>First visit — cookie modal blocks all content</li>
+                <li>Click "Continue" (accept) or navigate away (decline)</li>
+                <li>If accepted: YouTube players enabled, no modal on future visits</li>
+                <li>If declined: YouTube players blocked, placeholder shown</li>
+              </ul>
+              <a class="journey-item__link" href="cookie-consent-flow.html">View journey</a>
+            </div>
           </div>
-        </div>
-      </article>
+        </article>
 
-      <!-- Journey 10: Error: Subscription Service Unavailable -->
-      <article class="journey-item">
-        <input type="checkbox" id="toggle-10" class="journey-toggle" />
-        <label class="journey-item__label" for="toggle-10">
-          <span class="journey-item__badge">10</span>
-          <h2 class="journey-item__title">Error: Subscription Service Unavailable</h2>
-          <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-        </label>
-        <div class="journey-item__body">
-          <div class="journey-item__inner">
-            <p class="journey-item__description">
-              A signed-in user tries to activate a course from its detail page
-              while the backend is down — an error is shown and the user can
-              retry.
-            </p>
-            <ul class="journey-item__steps">
-              <li>Open a course's detail page</li>
-              <li>Click "Activate code" → enter code → backend returns 503</li>
-              <li>Error shown — user retries or cancels</li>
-              <li>Retry → 201 → course active</li>
-            </ul>
-            <a class="journey-item__link" href="error-service-unavailable.html">View journey</a>
+        <!-- Error: Unauthorized Access -->
+        <article class="journey-item">
+          <input type="checkbox" id="toggle-10" class="journey-toggle" />
+          <label class="journey-item__label" for="toggle-10">
+            <span class="journey-item__badge">10</span>
+            <h2 class="journey-item__title">Error: Unauthorized Access</h2>
+            <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </label>
+          <div class="journey-item__body">
+            <div class="journey-item__inner">
+              <p class="journey-item__description">
+                User tries to navigate directly to a course or video page without
+                being signed in, or while signed in but without an active
+                subscription to that course.
+              </p>
+              <ul class="journey-item__steps">
+                <li>Try to access /courses/[id]/videos/[videoId]</li>
+                <li>Not signed in OR signed in but not enrolled in that course</li>
+                <li>Redirected to home with ?error=unauthorized</li>
+                <li>Error banner shown explaining the issue</li>
+                <li>Fix: subscribe to the course, then retry URL</li>
+              </ul>
+              <a class="journey-item__link" href="error-unauthorized-access.html">View journey</a>
+            </div>
           </div>
-        </div>
-      </article>
+        </article>
 
-    </div><!-- /journey-list -->
+        <!-- Browse Policies -->
+        <article class="journey-item">
+          <input type="checkbox" id="toggle-11" class="journey-toggle" />
+          <label class="journey-item__label" for="toggle-11">
+            <span class="journey-item__badge">11</span>
+            <h2 class="journey-item__title">Browse Policies</h2>
+            <svg class="journey-item__chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </label>
+          <div class="journey-item__body">
+            <div class="journey-item__inner">
+              <p class="journey-item__description">
+                A user clicks the footer links to read the cookie policy and terms of
+                use pages, then returns to the app.
+              </p>
+              <ul class="journey-item__steps">
+                <li>Click footer link: Cookie policy</li>
+                <li>Read cookie policy — static page, no API calls</li>
+                <li>Click footer link: Terms of use</li>
+                <li>Read terms of use — static page, no API calls</li>
+                <li>Back to home</li>
+              </ul>
+              <a class="journey-item__link" href="browse-policies.html">View journey</a>
+            </div>
+          </div>
+        </article>
+
+      </div><!-- /journey-list -->
+    </section>
 
     <div class="journey-footer">
       <h3>About These Journeys</h3>
