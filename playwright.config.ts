@@ -26,10 +26,24 @@ export default defineConfig({
     actionTimeout: 20_000,
     trace: 'on-first-retry',
   },
+  // The same journeys run on desktop and mobile devices. VRT baselines are
+  // stored per project (e.g. home-signed-out-chromium-darwin.png, …webkit…, …mobile-safari…).
   projects: [
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] },
+    },
+    {
+      name: 'Mobile Safari',
+      use: { ...devices['iPhone 13'] },
+    },
+    {
+      name: 'Mobile Chrome',
+      use: { ...devices['Pixel 7'] },
     },
   ],
   webServer: [
