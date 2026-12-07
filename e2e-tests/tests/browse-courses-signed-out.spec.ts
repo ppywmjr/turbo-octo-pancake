@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test'
+import { HomePage } from '../pages/home-page'
+import { CourseDetailPage } from '../pages/course-detail-page'
+import { ClerkSignInModal } from '../pages/clerk-sign-in-modal'
 
 /**
  * User Journey 8 — Browse Courses (Signed Out)
@@ -35,26 +38,27 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
   test('browses the catalog and opens a course detail page while staying signed out', async ({
     page,
   }) => {
+    const home = new HomePage(page)
+    const courseDetail = new CourseDetailPage(page)
+
     // ── Stage 1: Home (Signed Out) ──────────────────────────────────────────
-    await page.goto('/')
+    await home.goto()
 
     // Compact hero is shown.
-    await expect(
-      page.getByRole('heading', { name: 'Catherine Idalia', level: 1 }),
-    ).toBeVisible()
-    await expect(page.getByText('online dance courses')).toBeVisible()
+    await expect(home.heroHeading).toBeVisible()
+    await expect(home.tagline).toBeVisible()
 
     // The full course catalog is visible to signed-out visitors.
-    await expect(page.getByRole('heading', { name: 'Courses', level: 2 })).toBeVisible()
+    await expect(home.coursesSectionHeading).toBeVisible()
 
     // Every course card shows its price and links to the course detail page.
-    const flutterCard = page.getByRole('link', { name: COURSE_NAME })
+    const flutterCard = home.courseCard(COURSE_NAME)
     await expect(flutterCard).toBeVisible()
     await expect(flutterCard).toContainText(COURSE_PRICE)
     await expect(flutterCard).toHaveAttribute('href', `/courses/${COURSE_ID}`)
 
     // The free plan is also visible — every course is visible to everyone.
-    const freeCard = page.getByRole('link', { name: 'Free Starter Plan' })
+    const freeCard = home.courseCard('Free Starter Plan')
     await expect(freeCard).toBeVisible()
     await expect(freeCard).toContainText('Free')
     await expect(freeCard).toHaveAttribute('href', '/courses/plan-free')
@@ -64,62 +68,56 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
     // rather than the full page, so the header/footer are excluded. The Next.js
     // dev indicator (rendered in nextjs-portal's shadow DOM, dev-only) is hidden
     // first so it can't make the shot flaky.
-    await page.evaluate(() => {
-      const portal = document.querySelector('nextjs-portal')
-      if (portal) portal.style.display = 'none'
-    })
-    await expect(page.locator('main').first()).toHaveScreenshot('home-signed-out.png')
+    await home.hideDevIndicator()
+    await expect(home.mainContent).toHaveScreenshot('home-signed-out.png')
 
     // ── Stage 2: Course Detail (Signed Out) ─────────────────────────────────
     // Click the course card to open its detail page — still signed out.
-    await flutterCard.click()
+    await home.openCourse(COURSE_NAME)
     await page.waitForURL(`**/courses/${COURSE_ID}`)
 
     // Course details (title, description, price) are shown.
-    await expect(
-      page.getByRole('heading', { name: COURSE_NAME, level: 2 }),
-    ).toBeVisible()
-    await expect(page.getByText(COURSE_DESCRIPTION)).toBeVisible()
-    await expect(page.getByText(COURSE_PRICE)).toBeVisible()
-    await expect(page.getByText('Billed per month')).toBeVisible()
+    await expect(courseDetail.courseTitle(COURSE_NAME)).toBeVisible()
+    await expect(courseDetail.description(COURSE_DESCRIPTION)).toBeVisible()
+    await expect(courseDetail.price(COURSE_PRICE)).toBeVisible()
+    await expect(courseDetail.billingInfo('Billed per month')).toBeVisible()
 
     // The subscribe actions are available while signed out.
-    await expect(page.getByRole('button', { name: 'Proceed to payment' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Activate code' })).toBeVisible()
+    await expect(courseDetail.proceedToPaymentButton).toBeVisible()
+    await expect(courseDetail.activateCodeButton).toBeVisible()
 
     // The syllabus is shown as a locked preview (titles only, no links).
     // (Rendered as an h3 on the detail page.)
-    await expect(
-      page.getByRole('heading', { name: "What you'll learn", level: 3 }),
-    ).toBeVisible()
-    const syllabus = page.getByRole('list').filter({ hasText: 'Flutter Basics' })
-    await expect(syllabus.getByText('Flutter Basics — Getting Started')).toBeVisible()
-    await expect(syllabus.getByText('Flutter Basics — Widgets & Layouts')).toBeVisible()
-    await expect(syllabus.getByText('Flutter Basics — State Management')).toBeVisible()
+    await expect(courseDetail.syllabusHeading).toBeVisible()
+    await expect(courseDetail.syllabusItem('Flutter Basics — Getting Started')).toBeVisible()
+    await expect(courseDetail.syllabusItem('Flutter Basics — Widgets & Layouts')).toBeVisible()
+    await expect(courseDetail.syllabusItem('Flutter Basics — State Management')).toBeVisible()
 
     // Locked syllabus items are NOT links — the videos require enrollment.
-    await expect(syllabus.getByRole('link')).toHaveCount(0)
+    await expect(courseDetail.syllabus('Flutter Basics').getByRole('link')).toHaveCount(0)
 
     // Still signed out / not enrolled — the enrolled-only actions are absent.
-    await expect(page.getByRole('link', { name: 'Continue' })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'View all videos' })).toHaveCount(0)
+    await expect(courseDetail.continueLink).toHaveCount(0)
+    await expect(courseDetail.viewAllVideosLink).toHaveCount(0)
 
     // Visual: the signed-out course detail (price, subscribe actions, locked
     // syllabus). Screenshot the <article> for the same dev-indicator reason.
-    await expect(page.locator('article')).toHaveScreenshot('course-detail-signed-out.png')
+    await expect(courseDetail.article).toHaveScreenshot('course-detail-signed-out.png')
   })
 
   test('clicking a subscribe action while signed out prompts sign-in first', async ({ page }) => {
-    await page.goto(`/courses/${COURSE_ID}`)
+    const courseDetail = new CourseDetailPage(page)
+    const signInModal = new ClerkSignInModal(page)
+
+    await courseDetail.goto(COURSE_ID)
 
     // Signed out: "Proceed to payment" prompts the user to sign in first.
-    await page.getByRole('button', { name: 'Proceed to payment' }).click()
+    await courseDetail.clickProceedToPayment()
 
     // Clerk opens its sign-in modal.
-    const dialog = page.getByRole('dialog')
-    await expect(dialog).toBeVisible({ timeout: 15_000 })
+    await signInModal.waitForVisible(15_000)
 
     // Visual: the sign-in prompt shown to a signed-out visitor.
-    await expect(dialog).toHaveScreenshot('clerk-sign-in-modal.png')
+    await expect(signInModal.dialog).toHaveScreenshot('clerk-sign-in-modal.png')
   })
 })
