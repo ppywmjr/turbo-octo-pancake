@@ -30,11 +30,15 @@ const ACTIVATION_PLAN_ID = 'plan-flutter'
 // ── In-memory state (deep-cloned from seed so restarts reset it) ─────────────
 const state: {
   plans: Plan[]
-  courses: Course[]
+  coursesByToken: Map<string, Course[]>
   videosByCourse: Record<string, { id: string; title: string; url: string; thumbnail: string; watched: boolean; progressSecs: number }[]>
 } = {
   plans: structuredClone(seedPlans),
-  courses: [], // starts empty; populated by POST /me/subscriptions
+  // Course subscriptions are keyed by the Clerk session token so each signed-in
+  // session (e.g. each e2e device run) is isolated from the others. A fresh
+  // browser signs in with a fresh session/token, so it always starts with no
+  // courses — no shared-state collisions between parallel runs.
+  coursesByToken: new Map(),
   videosByCourse: structuredClone(seedVideos),
 }
 
@@ -61,16 +65,34 @@ function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   })
 }
 
+/** The Clerk session token from the Authorization header (or 'anonymous'). */
+function getToken(req: IncomingMessage): string {
+  const auth = req.headers.authorization ?? ''
+  return auth.startsWith('Bearer ') ? auth.slice('Bearer '.length) : 'anonymous'
+}
+
+/** The caller's courses (per-token; created on first access). */
+function getCourses(req: IncomingMessage): Course[] {
+  const token = getToken(req)
+  let courses = state.coursesByToken.get(token)
+  if (!courses) {
+    courses = []
+    state.coursesByToken.set(token, courses)
+  }
+  return courses
+}
+
 // ── Handlers ──────────────────────────────────────────────────────────────────
 function handlePlans(res: ServerResponse) {
   sendJson(res, 200, { success: true, data: state.plans })
 }
 
-function handleMyCourses(url: URL, res: ServerResponse) {
+function handleMyCourses(req: IncomingMessage, url: URL, res: ServerResponse) {
   const limit = Number(url.searchParams.get('limit') ?? 20) || 20
   const offset = Number(url.searchParams.get('offset') ?? 0) || 0
-  const total = state.courses.length
-  const page = state.courses.slice(offset, offset + limit)
+  const courses = getCourses(req)
+  const total = courses.length
+  const page = courses.slice(offset, offset + limit)
   sendJson(res, 200, {
     success: true,
     data: page,
@@ -90,19 +112,20 @@ async function handleSubscriptions(req: IncomingMessage, res: ServerResponse) {
     return sendJson(res, 404, { success: false, error: 'No plan available to activate' })
   }
 
-  if (state.courses.some((c) => c.id === targetPlan.id)) {
+  const courses = getCourses(req)
+  if (courses.some((c) => c.id === targetPlan.id)) {
     return sendJson(res, 409, {
       success: false,
       error: 'You already have a subscription to this plan',
     })
   }
 
-  state.courses.push({
+  courses.push({
     id: targetPlan.id,
     title: targetPlan.name,
     description: targetPlan.description,
     thumbnail: targetPlan.thumbnail,
-    sortOrder: state.courses.length,
+    sortOrder: courses.length,
   })
   if (!state.videosByCourse[targetPlan.id]) {
     state.videosByCourse[targetPlan.id] = []
@@ -163,6 +186,13 @@ function handleSignup(_req: IncomingMessage, res: ServerResponse) {
   res.writeHead(202).end()
 }
 
+/** Dev convenience: clear all per-token course state and reset video progress. */
+function handleReset(res: ServerResponse) {
+  state.coursesByToken.clear()
+  state.videosByCourse = structuredClone(seedVideos)
+  sendJson(res, 200, { success: true })
+}
+
 // ── Router ────────────────────────────────────────────────────────────────────
 async function route(req: IncomingMessage, res: ServerResponse) {
   const url = new URL(req.url ?? '/', `http://localhost:${PORT}`)
@@ -173,7 +203,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   console.log(`[mock] ${method} ${path}`)
 
   if (method === 'GET' && segments.join('/') === 'plans') return handlePlans(res)
-  if (method === 'GET' && segments.join('/') === 'me/courses') return handleMyCourses(url, res)
+  if (method === 'GET' && segments.join('/') === 'me/courses') return handleMyCourses(req, url, res)
   if (method === 'POST' && segments.join('/') === 'me/subscriptions')
     return handleSubscriptions(req, res)
 
@@ -199,6 +229,8 @@ async function route(req: IncomingMessage, res: ServerResponse) {
 
   if (method === 'POST' && segments.join('/') === 'signup') return handleSignup(req, res)
 
+  if (method === 'POST' && segments.join('/') === '__reset') return handleReset(res)
+
   sendJson(res, 404, { success: false, error: `No mock route for ${method} ${path}` })
 }
 
@@ -214,6 +246,6 @@ const server = createServer((req, res) => {
 
 server.listen(PORT, () => {
   console.log(`[mock] Subscription-management mock server listening on http://localhost:${PORT}`)
-  console.log(`[mock] Seeded ${state.plans.length} plans, ${state.courses.length} courses.`)
+  console.log(`[mock] Seeded ${state.plans.length} plans (course state is per session token).`)
   console.log(`[mock] Tip: any activation code subscribes to plan "${ACTIVATION_PLAN_ID}".`)
 })
