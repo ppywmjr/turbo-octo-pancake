@@ -31,7 +31,9 @@ import { ActivationCodeModal } from '../pages/activation-code-modal'
  * Seeded mock data (mock-server/data.ts):
  *   - plan-flutter  "Flutters Online Training Programme"  £19.99 / month  (3 videos)
  *   - plan-free     "Free Starter Plan"                   Free            (no videos)
- * Any activation code subscribes to plan-flutter (local-dev simplification).
+ * Any activation code subscribes to plan-flutter (local-dev simplification),
+ * except codes starting with "INVALID", which the mock rejects with a 400
+ * (see the invalid-activation-code journey).
  */
 
 const COURSE_NAME = 'Flutters Online Training Programme'

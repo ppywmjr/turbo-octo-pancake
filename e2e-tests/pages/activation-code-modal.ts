@@ -27,6 +27,11 @@ export class ActivationCodeModal {
     this.cancelButton = page.getByRole('button', { name: 'Cancel', exact: true })
   }
 
+  /** The inline error message shown under the input (e.g. after a 400). */
+  errorText(message: string): Locator {
+    return this.page.getByText(message, { exact: true })
+  }
+
   /** Enter a code and submit it. */
   async activate(code: string): Promise<void> {
     await this.codeInput.fill(code)

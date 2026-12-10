@@ -114,10 +114,9 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
     // Signed out: "Proceed to payment" prompts the user to sign in first.
     await courseDetail.clickProceedToPayment()
 
-    // Clerk opens its sign-in modal.
+    // Clerk opens its sign-in modal. (No screenshot assertion: the modal is
+    // Clerk's hosted UI, which Clerk can change at any time — the app-side
+    // contract is that the sign-in prompt opens.)
     await signInModal.waitForVisible(15_000)
-
-    // Visual: the sign-in prompt shown to a signed-out visitor.
-    await expect(signInModal.dialog).toHaveScreenshot('clerk-sign-in-modal.png')
   })
 })

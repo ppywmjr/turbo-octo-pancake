@@ -14,9 +14,9 @@ import { ClerkSignInIframe } from '../pages/clerk-sign-in-iframe'
  * what marks the address as a test email. (See the e2e setup notes in
  * e2e-tests/tests/activate-a-course.spec.ts.)
  */
-const TEST_EMAIL = 'e2e-activate-course+clerk_test@example.com'
-const TEST_PASSWORD = 'Sup3r-Secret-Pass-2026!'
-const TEST_VERIFICATION_CODE = '424242'
+export const TEST_EMAIL = 'e2e-activate-course+clerk_test@example.com'
+export const TEST_PASSWORD = 'Sup3r-Secret-Pass-2026!'
+export const TEST_VERIFICATION_CODE = '424242'
 
 type SignedInFixtures = {
   /** A page already signed in as the Clerk test user (lands on the home page). */
