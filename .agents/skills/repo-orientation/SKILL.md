@@ -20,6 +20,8 @@ This repo is the Next.js frontend + BFF for the video subscription service. It t
 - `pnpm mock` → `node --experimental-strip-types mock-server/index.ts`
 - `pnpm e2e` → `playwright test`
 - `pnpm e2e:ui` → `playwright test --ui`
+- `pnpm e2e:real` → `E2E_BACKEND=real playwright test --project chromium`
+- `pnpm e2e:real:ui` → `E2E_BACKEND=real playwright test --project chromium --ui`
 - `pnpm e2e:install` → `playwright install`
 - `pnpm build` → `next build`
 - `pnpm start` → `next start`
