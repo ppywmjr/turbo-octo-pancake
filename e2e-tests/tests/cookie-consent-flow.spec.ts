@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../fixtures'
 import { HomePage } from '../pages/home-page'
 import { HomeSignedInPage } from '../pages/home-signed-in-page'
 import { CourseDetailPage } from '../pages/course-detail-page'
@@ -6,7 +6,17 @@ import { ActivationCodeModal } from '../pages/activation-code-modal'
 import { VideoPlayerPage } from '../pages/video-player-page'
 import { ClerkSignInIframe } from '../pages/clerk-sign-in-iframe'
 import { CookieModal } from '../pages/cookie-modal'
-import { TEST_EMAIL, TEST_PASSWORD, TEST_VERIFICATION_CODE } from '../fixtures'
+import {
+  TEST_EMAIL,
+  TEST_PASSWORD,
+  TEST_VERIFICATION_CODE,
+} from '../fixtures'
+import {
+  ACTIVATION_CODE,
+  COURSE_NAME,
+  WATCHED_VIDEO_TITLE,
+  courseIdFromHref,
+} from '../test-data'
 
 /**
  * User Journey 9 — Cookie Consent Flow
@@ -32,15 +42,11 @@ import { TEST_EMAIL, TEST_PASSWORD, TEST_VERIFICATION_CODE } from '../fixtures'
  * IFrame API loading (an iframe is mounted into the player container), so it
  * needs network access to YouTube, like the other e2e journeys.
  *
- * Seeded mock data (mock-server/data.ts): plan-flutter has videos vid-1…vid-3.
+ * Runs against either backend (see playwright.config.ts); both seed the same
+ * videos for the course (see e2e-tests/test-data.ts). The course/video ids are
+ * backend-specific (slugs vs UUIDs), so they are derived from the DOM rather
+ * than hardcoded.
  */
-
-const COURSE_NAME = 'Flutters Online Training Programme'
-const COURSE_ID = 'plan-flutter'
-const ACTIVATION_CODE = 'ANY-CODE-WORKS'
-
-// vid-1 is never played by any test, so its state stays deterministic.
-const VIDEO_ID = 'vid-1'
 
 // The localStorage key the app uses for consent (app/components/molecules/
 // CookieModal.tsx). Inlined in the browser-side callbacks below — Node-side
@@ -106,12 +112,23 @@ test.describe('User Journey 9 — Cookie Consent Flow', () => {
     await new ClerkSignInIframe(page).signIn(TEST_EMAIL, TEST_PASSWORD, TEST_VERIFICATION_CODE)
     await page.waitForURL((url) => url.pathname === '/')
 
+    // The course id is backend-specific (slug vs UUID) — derive it from the
+    // catalog card's href.
+    const courseId = courseIdFromHref(
+      await home.courseCard(COURSE_NAME).getAttribute('href'),
+    )
+
     await home.courseCard(COURSE_NAME).click()
-    await page.waitForURL(`**/courses/${COURSE_ID}`)
+    await page.waitForURL(`**/courses/${courseId}`)
     await courseDetail.activateCodeButton.click()
     await expect(activationModal.dialog).toBeVisible()
     await activationModal.activate(ACTIVATION_CODE)
     await expect(courseDetail.continueLink).toBeVisible()
+
+    // The watched video is never played by any test, so its state stays
+    // deterministic. Its id is backend-specific — derive it from the enrolled
+    // page's syllabus link.
+    const videoId = await courseDetail.syllabusVideoId(WATCHED_VIDEO_TITLE)
 
     // ── Stage 2b: User Declines Cookies ────────────────────────────────────
     // Remove the stored consent — equivalent to having navigated away without
@@ -119,7 +136,7 @@ test.describe('User Journey 9 — Cookie Consent Flow', () => {
     await page.evaluate(() => localStorage.removeItem('cookie_consent_given'))
 
     // Open a video player page: the modal appears again (consent not given)…
-    await player.goto(COURSE_ID, VIDEO_ID)
+    await player.goto(courseId, videoId)
     await cookieModal.waitForVisible()
 
     // …and the YouTube player is blocked: a placeholder explains why, and no

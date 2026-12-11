@@ -15,7 +15,8 @@
 
 # playwright e2e
 e2e-tests/test-results/
-e2e-tests/playwright-report/
+# HTML report (npx playwright show-report) — generated at the project root
+/playwright-report/
 
 # next.js
 /.next/
@@ -39,6 +40,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env
+.env.*
+!.env.example
 
 # vercel
 .vercel

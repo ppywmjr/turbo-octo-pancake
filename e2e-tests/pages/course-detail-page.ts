@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
+import { videoIdFromHref } from '../test-data'
 
 /**
  * Page object for the course detail page (signed-out state).
@@ -65,6 +66,21 @@ export class CourseDetailPage {
   /** A single syllabus item (locked preview: plain text, not a link). */
   syllabusItem(text: string): Locator {
     return this.syllabus(text).getByText(text)
+  }
+
+  /**
+   * The video id of the syllabus link with the given title text (enrolled
+   * state only — in the locked preview the syllabus items are plain text).
+   * The id is derived from the link's href, so this works against both the
+   * mock server's slug ids and the real backend's UUIDs (see test-data.ts).
+   */
+  async syllabusVideoId(videoTitle: string): Promise<string> {
+    const href = await this.page
+      .getByRole('link')
+      .filter({ hasText: videoTitle })
+      .first()
+      .getAttribute('href')
+    return videoIdFromHref(href)
   }
 
   /** Click "Proceed to payment". */
