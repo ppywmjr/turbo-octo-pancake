@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
+import { videoIdFromHref } from '../test-data'
 
 /**
  * Page object for a course's videos page (see app/courses/[id]/videos/page.tsx).
@@ -46,6 +47,25 @@ export class CourseVideosPage {
   /** The status badge text ("Watched" / "In Progress") within a video card. */
   videoCardBadge(courseId: string, videoId: string, text: string): Locator {
     return this.videoCard(courseId, videoId).getByText(text, { exact: true })
+  }
+
+  /**
+   * A video card identified by the title text it contains (the card's link
+   * text embeds the title). Used to derive the (backend-specific) video id
+   * from the card's href — see test-data.ts.
+   */
+  videoCardByTitle(title: string): Locator {
+    return this.page.locator('a[href*="/videos/"]').filter({ hasText: title })
+  }
+
+  /**
+   * The video id of the card containing `title` (derived from its href, so
+   * this works against both the mock server's slug ids and the real backend's
+   * UUIDs).
+   */
+  async videoIdByTitle(title: string): Promise<string> {
+    const href = await this.videoCardByTitle(title).getAttribute('href')
+    return videoIdFromHref(href)
   }
 
   /** Click a video card to open its player page. */

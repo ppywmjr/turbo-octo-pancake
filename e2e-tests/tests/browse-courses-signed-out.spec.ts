@@ -2,6 +2,16 @@ import { test, expect } from '@playwright/test'
 import { HomePage } from '../pages/home-page'
 import { CourseDetailPage } from '../pages/course-detail-page'
 import { ClerkSignInModal } from '../pages/clerk-sign-in-modal'
+import {
+  COURSE_DESCRIPTION,
+  COURSE_NAME,
+  COURSE_PRICE,
+  FREE_PLAN_NAME,
+  IN_PROGRESS_VIDEO_TITLE,
+  UNTOUCHED_VIDEO_TITLE,
+  WATCHED_VIDEO_TITLE,
+  courseIdFromHref,
+} from '../test-data'
 
 /**
  * User Journey 8 — Browse Courses (Signed Out)
@@ -9,21 +19,16 @@ import { ClerkSignInModal } from '../pages/clerk-sign-in-modal'
  * A signed-out visitor browses the course catalog on the home page and opens a
  * course's detail page, staying signed out the whole time.
  *
- * Spec: wireframe/user-journeys/browse-courses-signed-out.html
+ * Runs against either backend (see playwright.config.ts) — this signed-out
+ * journey needs no sign-in. Both seed the same catalog (see
+ * e2e-tests/test-data.ts):
+ *   - "Flutters Online Training Programme"  £19.99 / month  (3 videos)
+ *   - "Free Starter Plan"                   Free            (no videos)
  *
- * Runs against the local mock server (started automatically by Playwright, see
- * playwright.config.ts). No real backend or Clerk account is needed for this
- * signed-out journey.
- *
- * The seeded mock data (mock-server/data.ts) has two plans:
- *   - plan-flutter  "Flutters Online Training Programme"  £19.99 / month  (3 videos)
- *   - plan-free     "Free Starter Plan"                   Free            (no videos)
+ * The course ids are backend-specific (the mock uses slugs like
+ * "plan-flutter", the real backend UUIDs), so they are derived from the
+ * catalog cards' hrefs rather than hardcoded.
  */
-
-const COURSE_NAME = 'Flutters Online Training Programme'
-const COURSE_ID = 'plan-flutter'
-const COURSE_PRICE = '£19.99 / month'
-const COURSE_DESCRIPTION = 'Master Flutter development from scratch with hands-on projects.'
 
 test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
   // Pre-accept cookies so the consent modal (an orthogonal concern) doesn't
@@ -52,16 +57,18 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
     await expect(home.coursesSectionHeading).toBeVisible()
 
     // Every course card shows its price and links to the course detail page.
+    // The course id is backend-specific — derive it from the card's href.
     const flutterCard = home.courseCard(COURSE_NAME)
     await expect(flutterCard).toBeVisible()
     await expect(flutterCard).toContainText(COURSE_PRICE)
-    await expect(flutterCard).toHaveAttribute('href', `/courses/${COURSE_ID}`)
+    await expect(flutterCard).toHaveAttribute('href', /^\/courses\/[^/]+$/)
+    const courseId = courseIdFromHref(await flutterCard.getAttribute('href'))
 
     // The free plan is also visible — every course is visible to everyone.
-    const freeCard = home.courseCard('Free Starter Plan')
+    const freeCard = home.courseCard(FREE_PLAN_NAME)
     await expect(freeCard).toBeVisible()
     await expect(freeCard).toContainText('Free')
-    await expect(freeCard).toHaveAttribute('href', '/courses/plan-free')
+    await expect(freeCard).toHaveAttribute('href', /^\/courses\/[^/]+$/)
 
     // Visual: the signed-out home (compact hero + full catalog). We screenshot
     // the layout's <main> (the outer one — the page renders a nested <main>)
@@ -74,7 +81,7 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
     // ── Stage 2: Course Detail (Signed Out) ─────────────────────────────────
     // Click the course card to open its detail page — still signed out.
     await home.openCourse(COURSE_NAME)
-    await page.waitForURL(`**/courses/${COURSE_ID}`)
+    await page.waitForURL(`**/courses/${courseId}`)
 
     // Course details (title, description, price) are shown.
     await expect(courseDetail.courseTitle(COURSE_NAME)).toBeVisible()
@@ -89,9 +96,9 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
     // The syllabus is shown as a locked preview (titles only, no links).
     // (Rendered as an h3 on the detail page.)
     await expect(courseDetail.syllabusHeading).toBeVisible()
-    await expect(courseDetail.syllabusItem('Flutter Basics — Getting Started')).toBeVisible()
-    await expect(courseDetail.syllabusItem('Flutter Basics — Widgets & Layouts')).toBeVisible()
-    await expect(courseDetail.syllabusItem('Flutter Basics — State Management')).toBeVisible()
+    await expect(courseDetail.syllabusItem(WATCHED_VIDEO_TITLE)).toBeVisible()
+    await expect(courseDetail.syllabusItem(IN_PROGRESS_VIDEO_TITLE)).toBeVisible()
+    await expect(courseDetail.syllabusItem(UNTOUCHED_VIDEO_TITLE)).toBeVisible()
 
     // Locked syllabus items are NOT links — the videos require enrollment.
     await expect(courseDetail.syllabus('Flutter Basics').getByRole('link')).toHaveCount(0)
@@ -106,10 +113,17 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
   })
 
   test('clicking a subscribe action while signed out prompts sign-in first', async ({ page }) => {
+    const home = new HomePage(page)
     const courseDetail = new CourseDetailPage(page)
     const signInModal = new ClerkSignInModal(page)
 
-    await courseDetail.goto(COURSE_ID)
+    // Derive the backend-specific course id from the catalog card.
+    await home.goto()
+    const courseId = courseIdFromHref(
+      await home.courseCard(COURSE_NAME).getAttribute('href'),
+    )
+
+    await courseDetail.goto(courseId)
 
     // Signed out: "Proceed to payment" prompts the user to sign in first.
     await courseDetail.clickProceedToPayment()

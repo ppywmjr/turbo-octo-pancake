@@ -1,6 +1,8 @@
 import { test, expect } from '../fixtures'
+import { HomeSignedInPage } from '../pages/home-signed-in-page'
 import { CourseDetailPage } from '../pages/course-detail-page'
 import { ActivationCodeModal } from '../pages/activation-code-modal'
+import { ACTIVATION_CODE, COURSE_NAME, INVALID_CODE, courseIdFromHref } from '../test-data'
 
 /**
  * User Journey 4 — Error: Invalid Activation Code (Signed In)
@@ -17,16 +19,17 @@ import { ActivationCodeModal } from '../pages/activation-code-modal'
  * with a 400; the BFF forwards the status and the backend's message, and the
  * modal keeps the user on the same screen with the error shown inline.
  *
- * Sign-in uses Clerk "Test mode" (see e2e-tests/fixtures/index.ts). The mock
- * server rejects any code starting with "INVALID" with a 400 (mirroring the
- * real backend) and accepts any other non-empty code, so:
- *   - INVALID_CODE  → 400 → inline error
- *   - ACTIVATION_CODE → 201 → BFF 204 → enrolled
+ * Both backends reject INVALID_CODE (unknown code → 400): the mock rejects any
+ * code starting with "INVALID" (mirroring the real backend), and the real
+ * backend's e2e seed simply doesn't know the code. ACTIVATION_CODE succeeds —
+ * the mock accepts any non-INVALID code, and it is seeded as a real code in
+ * the e2e DB (see e2e-tests/test-data.ts).
+ *
+ * Sign-in uses Clerk "Test mode" (see e2e-tests/fixtures/index.ts). The course
+ * id is backend-specific (slug vs UUID), so it is derived from the home page's
+ * catalog card href.
  */
 
-const COURSE_ID = 'plan-flutter'
-const INVALID_CODE = 'INVALID-CODE-123'
-const ACTIVATION_CODE = 'ANY-CODE-WORKS'
 const INVALID_CODE_ERROR =
   'The activation code you entered is incorrect. Please check and try again.'
 
@@ -34,11 +37,18 @@ test.describe('User Journey 4 — Error: Invalid Activation Code (Signed In)', (
   test('shows an inline error for an invalid code and succeeds on retry', async ({
     signedInPage: page,
   }) => {
+    const home = new HomeSignedInPage(page)
     const courseDetail = new CourseDetailPage(page)
     const modal = new ActivationCodeModal(page)
 
+    // Derive the backend-specific course id from the catalog card.
+    await home.goto()
+    const courseId = courseIdFromHref(
+      await home.courseCard(COURSE_NAME).getAttribute('href'),
+    )
+
     // ── Stage 1: Course detail (not enrolled) → open the activation modal ──
-    await courseDetail.goto(COURSE_ID)
+    await courseDetail.goto(courseId)
     await expect(courseDetail.activateCodeButton).toBeVisible()
     await courseDetail.activateCodeButton.click()
     await expect(modal.dialog).toBeVisible()
@@ -65,11 +75,18 @@ test.describe('User Journey 4 — Error: Invalid Activation Code (Signed In)', (
   test('cancels the activation after an error without enrolling', async ({
     signedInPage: page,
   }) => {
+    const home = new HomeSignedInPage(page)
     const courseDetail = new CourseDetailPage(page)
     const modal = new ActivationCodeModal(page)
 
+    // Derive the backend-specific course id from the catalog card.
+    await home.goto()
+    const courseId = courseIdFromHref(
+      await home.courseCard(COURSE_NAME).getAttribute('href'),
+    )
+
     // Open the modal and trigger the error with an invalid code.
-    await courseDetail.goto(COURSE_ID)
+    await courseDetail.goto(courseId)
     await courseDetail.activateCodeButton.click()
     await expect(modal.dialog).toBeVisible()
     await modal.activate(INVALID_CODE)

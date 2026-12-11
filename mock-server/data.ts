@@ -51,7 +51,7 @@ export const plans: Plan[] = [
     billingInterval: 'monthly',
     pricePence: 1999,
     isActive: true,
-    thumbnail: null,
+    thumbnail: 'https://i.ytimg.com/vi/qnJ6LTcDHqs/hqdefault.jpg',
   },
   {
     id: 'plan-free',
@@ -61,7 +61,7 @@ export const plans: Plan[] = [
     billingInterval: null,
     pricePence: null,
     isActive: true,
-    thumbnail: null,
+    thumbnail: 'https://i.ytimg.com/vi/Zb-nruUTCGo/hqdefault.jpg',
   },
 ]
 
@@ -75,7 +75,7 @@ export const courses: Course[] = [
     id: 'plan-flutter',
     title: 'Flutters Online Training Programme',
     description: 'Master Flutter development from scratch with hands-on projects.',
-    thumbnail: null,
+    thumbnail: 'https://i.ytimg.com/vi/irhT5ktBg-4/hqdefault.jpg',
     sortOrder: 0,
   },
 ]

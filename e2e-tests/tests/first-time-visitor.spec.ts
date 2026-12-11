@@ -1,9 +1,10 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../fixtures'
 import { HomePage } from '../pages/home-page'
 import { HomeSignedInPage } from '../pages/home-signed-in-page'
 import { ClerkSignInIframe } from '../pages/clerk-sign-in-iframe'
 import { ClerkSignUpIframe } from '../pages/clerk-sign-up-iframe'
 import { TEST_EMAIL, TEST_PASSWORD, TEST_VERIFICATION_CODE } from '../fixtures'
+import { COURSE_NAME, COURSE_PRICE, FREE_PLAN_NAME } from '../test-data'
 
 /**
  * User Journey 7 — First-Time Visitor (Signed Out)
@@ -15,8 +16,9 @@ import { TEST_EMAIL, TEST_PASSWORD, TEST_VERIFICATION_CODE } from '../fixtures'
  *
  * Spec: wireframe/user-journeys/first-time-visitor.html
  *
- * Runs against the local mock server (started automatically by Playwright, see
- * playwright.config.ts). No real backend is needed for this journey.
+ * Runs against either backend (see playwright.config.ts) — both seed the same
+ * catalog (see e2e-tests/test-data.ts), and the course ids are backend-
+ * specific (slug vs UUID), so they are derived from the cards' hrefs.
  *
  * Clerk notes (see e2e-tests/fixtures/index.ts):
  *   - Sign-in uses Clerk "Test mode": the test email + the fixed verification
@@ -31,15 +33,7 @@ import { TEST_EMAIL, TEST_PASSWORD, TEST_VERIFICATION_CODE } from '../fixtures'
  * Visual states: the signed-out home and the signed-in home (no courses) are
  * the same screens baselined by the browse-courses-signed-out and
  * activate-a-course journeys, so this spec adds no new screenshots.
- *
- * Seeded mock data (mock-server/data.ts):
- *   - plan-flutter  "Flutters Online Training Programme"  £19.99 / month  (3 videos)
- *   - plan-free     "Free Starter Plan"                   Free            (no videos)
  */
-
-const COURSE_NAME = 'Flutters Online Training Programme'
-const COURSE_ID = 'plan-flutter'
-const COURSE_PRICE = '£19.99 / month'
 
 test.describe('User Journey 7 — First-Time Visitor (Signed Out)', () => {
   // Pre-accept cookies so the consent modal (an orthogonal concern) doesn't
@@ -70,16 +64,17 @@ test.describe('User Journey 7 — First-Time Visitor (Signed Out)', () => {
     await expect(home.coursesSectionHeading).toBeVisible()
 
     // Every course card shows its price and links to the course detail page
-    // (the place to subscribe).
+    // (the place to subscribe). The course ids are backend-specific — assert
+    // the link shape rather than a hardcoded id.
     const flutterCard = home.courseCard(COURSE_NAME)
     await expect(flutterCard).toBeVisible()
     await expect(flutterCard).toContainText(COURSE_PRICE)
-    await expect(flutterCard).toHaveAttribute('href', `/courses/${COURSE_ID}`)
+    await expect(flutterCard).toHaveAttribute('href', /^\/courses\/[^/]+$/)
 
-    const freeCard = home.courseCard('Free Starter Plan')
+    const freeCard = home.courseCard(FREE_PLAN_NAME)
     await expect(freeCard).toBeVisible()
     await expect(freeCard).toContainText('Free')
-    await expect(freeCard).toHaveAttribute('href', '/courses/plan-free')
+    await expect(freeCard).toHaveAttribute('href', /^\/courses\/[^/]+$/)
   })
 
   test('clicking "Sign up now" opens the Clerk sign-up flow', async ({ page }) => {
@@ -121,11 +116,12 @@ test.describe('User Journey 7 — First-Time Visitor (Signed Out)', () => {
     await expect(signedInHome.myCoursesHeading).toHaveCount(0)
 
     // Every course is listed, each linking to its detail page (the place to
-    // subscribe) — ready for the user to subscribe to their first course.
+    // subscribe) — ready for the user to subscribe to their first course. The
+    // course id is backend-specific — derive it from the card's href.
     const flutterCard = signedInHome.courseCard(COURSE_NAME)
     await expect(flutterCard).toBeVisible()
     await expect(flutterCard).toContainText(COURSE_PRICE)
-    await expect(flutterCard).toHaveAttribute('href', `/courses/${COURSE_ID}`)
-    await expect(signedInHome.courseCard('Free Starter Plan')).toBeVisible()
+    await expect(flutterCard).toHaveAttribute('href', /^\/courses\/[^/]+$/)
+    await expect(signedInHome.courseCard(FREE_PLAN_NAME)).toBeVisible()
   })
 })

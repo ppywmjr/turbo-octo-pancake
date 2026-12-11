@@ -1,0 +1,64 @@
+/**
+ * Backend-agnostic test data shared by the e2e journeys.
+ *
+ * The suite runs against two interchangeable backends (see playwright.config.ts):
+ *  - the local mock server (`pnpm e2e` — mock-server/data.ts), or
+ *  - the real subscription-management backend + a seeded test-container DB
+ *    (`pnpm e2e:real` — reimagined-garbanzo/scripts/e2e/start-server.ts).
+ *
+ * Both seed the same user-visible values (course/plan names, price, video
+ * titles, activation codes), which is what the journeys assert. The ids,
+ * however, are backend-specific: the mock uses slugs ("plan-flutter", "vid-1")
+ * while the real backend uses UUIDs. Tests therefore never hardcode ids —
+ * they derive them from the DOM (card hrefs) with the helpers below.
+ */
+
+/** Names/prices/descriptions seeded identically by both backends. */
+export const COURSE_NAME = 'Flutters Online Training Programme'
+export const FREE_PLAN_NAME = 'Free Starter Plan'
+export const COURSE_DESCRIPTION = 'Master Flutter development from scratch with hands-on projects.'
+export const COURSE_PRICE = '£19.99 / month'
+
+/**
+ * Activation codes. The mock accepts any code except ones starting with
+ * "INVALID" (400); the real backend rejects unknown codes with 400 — so
+ * ANY-CODE-WORKS is seeded as a real code in the e2e DB, and INVALID-CODE-123
+ * is unknown to both.
+ */
+export const ACTIVATION_CODE = 'ANY-CODE-WORKS'
+export const INVALID_CODE = 'INVALID-CODE-123'
+
+/** The three seeded course videos (order = position in the course). */
+export const WATCHED_VIDEO_TITLE = 'Flutter Basics — Getting Started'
+export const IN_PROGRESS_VIDEO_TITLE = 'Flutter Basics — Widgets & Layouts'
+export const UNTOUCHED_VIDEO_TITLE = 'Flutter Basics — State Management'
+
+/**
+ * The seeded saved position for the in-progress video (81s), rendered by
+ * formatTime() as "01:21" (zero-padded minutes).
+ */
+export const SAVED_PROGRESS_SECS = 81
+export const SAVED_PROGRESS_TIME = '01:21'
+
+/**
+ * Extracts the trailing id segment from an href after `marker`.
+ * e.g. courseIdFromHref('/courses/plan-flutter') → 'plan-flutter'
+ */
+function idAfter(href: string | null, marker: string, what: string): string {
+  if (!href) throw new Error(`Could not derive ${what}: href is null`)
+  const index = href.indexOf(marker)
+  if (index === -1) throw new Error(`Could not derive ${what} from href "${href}"`)
+  const id = href.slice(index + marker.length).replace(/\/$/, '')
+  if (!id) throw new Error(`Could not derive ${what} from href "${href}"`)
+  return id
+}
+
+/** The course id from a catalog/detail href like `/courses/{id}`. */
+export function courseIdFromHref(href: string | null): string {
+  return idAfter(href, '/courses/', 'course id')
+}
+
+/** The video id from a player href like `/courses/{id}/videos/{videoId}`. */
+export function videoIdFromHref(href: string | null): string {
+  return idAfter(href, '/videos/', 'video id')
+}

@@ -44,8 +44,8 @@ pnpm mock
 pnpm dev
 ```
 
-The app reads `SUBSCRIPTION_MANAGEMENT_URL=http://localhost:3011` from `.env`, so no
-configuration changes are needed.
+The app reads `SUBSCRIPTION_MANAGEMENT_URL=http://localhost:3011` from
+`.env.development`, so no configuration changes are needed.
 
 #### What the Mock Supports
 | Upstream endpoint | Behavior |

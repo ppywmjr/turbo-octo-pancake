@@ -1,8 +1,15 @@
 import { test, expect } from '../fixtures'
+import { HomePage } from '../pages/home-page'
 import { HomeSignedInPage } from '../pages/home-signed-in-page'
 import { CourseDetailPage } from '../pages/course-detail-page'
 import { ActivationCodeModal } from '../pages/activation-code-modal'
 import { CourseVideosPage } from '../pages/course-videos-page'
+import {
+  ACTIVATION_CODE,
+  COURSE_NAME,
+  WATCHED_VIDEO_TITLE,
+  courseIdFromHref,
+} from '../test-data'
 
 /**
  * User Journey 10 — Error: Unauthorized Access
@@ -25,20 +32,25 @@ import { CourseVideosPage } from '../pages/course-videos-page'
  *     401 from the backend and the app redirects to '/?error=unauthorized';
  *     the ErrorNotification component shows the banner.
  *
- * The mock server mirrors the 401: its /me/courses/[id]/videos routes return
- * 401 for sessions without a subscription to the course (see
- * mock-server/index.ts).
+ * Both backends mirror the 401: the mock's /me/courses/[id]/videos routes
+ * return 401 for sessions without a subscription (see mock-server/index.ts),
+ * and the real backend does the same per user (its state is reset between
+ * tests — see e2e-tests/fixtures/index.ts).
  *
- * Seeded mock data (mock-server/data.ts): plan-flutter has videos vid-1…vid-3.
+ * The course id is backend-specific (slug vs UUID), so it is derived from the
+ * home page's catalog card href (see e2e-tests/test-data.ts).
  */
-
-const COURSE_NAME = 'Flutters Online Training Programme'
-const COURSE_ID = 'plan-flutter'
-const ACTIVATION_CODE = 'ANY-CODE-WORKS'
-const VIDEO_ID = 'vid-1'
 
 const ERROR_MESSAGE =
   'You do not have permission to see that page. Please check that you are signed in and enrolled in the course for that page.'
+
+/**
+ * Scenario A only needs *a* video URL: the Clerk middleware redirects to
+ * sign-in before the page (and thus the video id) is ever resolved, so the
+ * value is never looked up by either backend. The signed-out locked syllabus
+ * doesn't expose video ids, so there is nothing backend-neutral to derive.
+ */
+const ANY_VIDEO_ID = 'video-1'
 
 test.describe('User Journey 10 — Error: Unauthorized Access', () => {
   // Pre-accept cookies so the consent modal (an orthogonal concern) doesn't
@@ -52,8 +64,15 @@ test.describe('User Journey 10 — Error: Unauthorized Access', () => {
 
   test('signed out: a direct video URL redirects to sign-in', async ({ page }) => {
     // ── Scenario A: Not Signed In ──────────────────────────────────────────
-    // Navigate directly to a video's player page (e.g. via a shared link).
-    await page.goto(`/courses/${COURSE_ID}/videos/${VIDEO_ID}`)
+    // Derive the backend-specific course id from the signed-out catalog, then
+    // navigate directly to a video's player page (e.g. via a shared link).
+    const home = new HomePage(page)
+    await home.goto()
+    const courseId = courseIdFromHref(
+      await home.courseCard(COURSE_NAME).getAttribute('href'),
+    )
+    const videoUrl = `/courses/${courseId}/videos/${ANY_VIDEO_ID}`
+    await page.goto(videoUrl)
 
     // The Clerk middleware protects the videos routes: a signed-out visitor is
     // redirected to Clerk's sign-in page.
@@ -63,7 +82,7 @@ test.describe('User Journey 10 — Error: Unauthorized Access', () => {
 
     // After signing in, the visitor is sent back to the video they requested.
     const redirectUrl = new URL(page.url()).searchParams.get('redirect_url') ?? ''
-    expect(new URL(redirectUrl).pathname).toBe(`/courses/${COURSE_ID}/videos/${VIDEO_ID}`)
+    expect(new URL(redirectUrl).pathname).toBe(videoUrl)
   })
 
   test('signed in without a subscription: the 401 redirects home with an error banner', async ({
@@ -74,8 +93,11 @@ test.describe('User Journey 10 — Error: Unauthorized Access', () => {
     // ── Scenario B: Signed In, No Subscription ─────────────────────────────
     // The user is signed in (has a JWT) but has no subscription to the
     // course: the backend responds 401 and the app redirects home with the
-    // error.
-    await page.goto(`/courses/${COURSE_ID}/videos`)
+    // error. The course id is backend-specific — derive it from the card.
+    const courseId = courseIdFromHref(
+      await home.courseCard(COURSE_NAME).getAttribute('href'),
+    )
+    await page.goto(`/courses/${courseId}/videos`)
     await page.waitForURL('**/?error=unauthorized')
 
     // The error banner is shown… (scoped by name — Next.js also renders a
@@ -106,7 +128,11 @@ test.describe('User Journey 10 — Error: Unauthorized Access', () => {
     const modal = new ActivationCodeModal(page)
     const videos = new CourseVideosPage(page)
 
-    const videosUrl = `/courses/${COURSE_ID}/videos`
+    // The course id is backend-specific — derive it from the catalog card.
+    const courseId = courseIdFromHref(
+      await home.courseCard(COURSE_NAME).getAttribute('href'),
+    )
+    const videosUrl = `/courses/${courseId}/videos`
 
     // ── Setup: the original URL fails (signed in, no subscription) ─────────
     await page.goto(videosUrl)
@@ -120,17 +146,17 @@ test.describe('User Journey 10 — Error: Unauthorized Access', () => {
 
     // …activate the course…
     await home.courseCard(COURSE_NAME).click()
-    await page.waitForURL(`**/courses/${COURSE_ID}`)
+    await page.waitForURL(`**/courses/${courseId}`)
     await courseDetail.activateCodeButton.click()
     await expect(modal.dialog).toBeVisible()
     await modal.activate(ACTIVATION_CODE)
     await expect(courseDetail.continueLink).toBeVisible()
 
     // …and retry the original URL — the backend now confirms access (200) and
-    // the videos page loads.
+    // the videos page loads (the first video card is present).
     await page.goto(videosUrl)
     await expect(videos.backToHomeLink).toBeVisible()
     await expect(videos.courseTitle(COURSE_NAME)).toBeVisible()
-    await expect(videos.videoCard(COURSE_ID, VIDEO_ID)).toBeVisible()
+    await expect(videos.videoCardByTitle(WATCHED_VIDEO_TITLE)).toBeVisible()
   })
 })
