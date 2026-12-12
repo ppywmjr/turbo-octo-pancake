@@ -6,6 +6,8 @@ This document provides a detailed overview of the core data models and type defi
 
 The application's data model is centered around three primary entities: `Plan`, `Course`, and `Video`.
 
+> **Plans and courses are separate entities with independent ids** (never correlate them by value). A plan grants access to every course it is linked to (many-to-many); the API attaches the linked, active plans to each course as `plans[]` (`PlanSummary` below).
+
 ### 1. Plan
 A `Plan` represents a subscription tier offered by the service. It defines access levels and pricing.
 
@@ -15,7 +17,7 @@ A `Plan` represents a subscription tier offered by the service. It defines acces
 | `name` | `string` | The display name of the subscription plan. |
 | `description` | `string` | A brief description of what the plan includes. |
 | `isFree` | `boolean` | Indicates if the plan is a free tier. |
-| `billingInterval` | `'monthly' \| 'yearly'` | The billing cycle of the plan. |
+| `billingInterval` | `'daily' \| 'weekly' \| 'monthly' \| 'yearly'` | The billing cycle of the plan. |
 | `pricePence` | `number` | The price of the plan in pence (to avoid floating-point issues). |
 | `isActive` | `boolean` | Indicates if the plan is currently available for subscription. |
 
@@ -35,15 +37,18 @@ const myPlan: Plan = {
 ```
 
 ### 2. Course
-A `Course` is a collection of educational content (videos) organized under a specific topic. A course id that matches a plan id is treated as "subscribed" by the home page (it compares course ids against plan ids).
+A `Course` is a collection of educational content (videos) organized under a specific topic. Subscription state is derived solely from `GET /me/courses` (the courses the signed-in user can access) — never by comparing course ids against plan ids.
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
-| `id` | `string` | A unique identifier for the course. |
+| `id` | `string` | A unique identifier for the course (independent of any plan id). |
 | `title` | `string` | The title of the course. |
 | `description` | `string \| null` | A detailed description of the course content. |
 | `thumbnail` | `string \| null` | A URL to the course's thumbnail image. |
 | `sortOrder` | `number` | The display order of the course. |
+| `plans` | `PlanSummary[]` | The **active** plans linked to this course (`[]` when none) — the commercial info attached by `GET /courses` and `GET /courses/:id`. |
+
+**PlanSummary** (in `app/types/course.ts`) — the slice of plan data a course needs to render its price line and offer checkout: `id`, `name`, `pricePence`, `billingInterval`, `isFree`, `isActive`. When a course has several plans, the one displayed/used for checkout is chosen by `pickCoursePlan` (`app/lib/plans.ts`): the cheapest paid plan, or a free plan when none is paid; `null` (no price, no subscribe actions) when `plans` is empty.
 
 **Derived types** (in `app/types/course.ts`):
 
@@ -93,9 +98,9 @@ const myVideo: Video = {
 
 ## Type Relationships & Hierarchy
 
-The data model is hierarchical: **Plan $\rightarrow$ Course $\rightarrow$ Video**.
+The data model links **Plans $\leftrightarrow$ Courses** (many-to-many) and nests **Course $\rightarrow$ Video**.
 
-*   **Subscription Access**: A user's subscription to a `Plan` typically grants them access to one or more `Courses`.
+*   **Subscription Access**: A user is always subscribed to a `Plan`; a `Plan` grants access to every `Course` linked to it. The user's accessible courses come from `GET /me/courses`.
 *   **Content Consumption**: A user accesses content through the `Course` structure, which contains multiple `Videos`.
 
 ### Type Safety Best Practices

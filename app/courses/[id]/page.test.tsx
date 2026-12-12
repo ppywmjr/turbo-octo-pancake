@@ -27,14 +27,8 @@ vi.mock('next/link', () => ({
   ),
 }))
 
-vi.mock('@/app/lib/plans', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/app/lib/plans')>()
-  return {
-    ...actual,
-    fetchPlanById: vi.fn(),
-  }
-})
 vi.mock('@/app/lib/courses', () => ({
+  fetchCourse: vi.fn(),
   fetchCourses: vi.fn(),
 }))
 vi.mock('@/app/lib/courseVideos', () => ({
@@ -48,42 +42,38 @@ vi.mock('@/app/components/molecules/SubscribeActions', () => ({
 }))
 
 import { auth } from '@clerk/nextjs/server'
-import { fetchPlanById } from '@/app/lib/plans'
-import { fetchCourses } from '@/app/lib/courses'
+import { fetchCourse, fetchCourses } from '@/app/lib/courses'
 import { fetchCourseVideos, fetchCourseSyllabus } from '@/app/lib/courseVideos'
 import CourseDetailPage from '@/app/courses/[id]/page'
-import type { Plan } from '@/app/types/plan'
-import type { Course } from '@/app/types/course'
+import type { Course, PlanSummary } from '@/app/types/course'
 import type { Video } from '@/app/types/video'
 
-const MOCK_PLAN: Plan = {
-  id: 'plan-ballet',
-  name: 'Ballet Foundations',
-  description: 'Build your classical technique from the ground up.',
-  isFree: false,
-  billingInterval: 'monthly',
+const MOCK_PLAN: PlanSummary = {
+  id: 'plan-uuid-ballet',
+  name: 'Ballet Monthly Plan',
   pricePence: 1999,
+  billingInterval: 'monthly',
+  isFree: false,
   isActive: true,
-  thumbnail: null,
 }
 
-const MOCK_FREE_PLAN: Plan = {
-  id: 'plan-free',
+const MOCK_FREE_PLAN: PlanSummary = {
+  id: 'plan-uuid-free',
   name: 'Free Starter Plan',
-  description: 'A free plan to explore the platform.',
-  isFree: true,
-  billingInterval: null,
   pricePence: null,
+  billingInterval: null,
+  isFree: true,
   isActive: true,
-  thumbnail: null,
 }
 
+/** The course id is deliberately different from any plan id. */
 const MOCK_COURSE: Course = {
-  id: 'plan-ballet',
+  id: 'course-uuid-ballet',
   title: 'Ballet Foundations',
   description: 'Build your classical technique from the ground up.',
   thumbnail: null,
   sortOrder: 0,
+  plans: [MOCK_PLAN],
 }
 
 const MOCK_VIDEOS: Video[] = [
@@ -113,14 +103,14 @@ const MOCK_VIDEOS: Video[] = [
   },
 ]
 
-function makeParams(id = 'plan-ballet') {
+function makeParams(id = 'course-uuid-ballet') {
   return { params: Promise.resolve({ id }) }
 }
 
 describe('Course detail page', () => {
   beforeEach(() => {
     vi.mocked(auth).mockResolvedValue({ userId: null } as never)
-    vi.mocked(fetchPlanById).mockResolvedValue(MOCK_PLAN)
+    vi.mocked(fetchCourse).mockResolvedValue(MOCK_COURSE)
     vi.mocked(fetchCourses).mockResolvedValue({
       courses: [],
       hasMore: false,
@@ -137,14 +127,27 @@ describe('Course detail page', () => {
     vi.clearAllMocks()
   })
 
-  // ── Plan lookup ────────────────────────────────────────────────────────────
+  // ── Course lookup ───────────────────────────────────────────────────────────
 
-  describe('plan lookup', () => {
-    it('redirects to home with plan_not_found when the plan does not exist', async () => {
-      vi.mocked(fetchPlanById).mockResolvedValue(null)
+  describe('course lookup', () => {
+    it('fetches the course by its course id from GET /courses/:id', async () => {
+      render(await CourseDetailPage(makeParams()))
+
+      expect(fetchCourse).toHaveBeenCalledWith('course-uuid-ballet')
+    })
+
+    it('redirects to home with course_not_found when the course does not exist', async () => {
+      vi.mocked(fetchCourse).mockResolvedValue(null)
 
       await expect(CourseDetailPage(makeParams('nope'))).rejects.toThrow('NEXT_REDIRECT')
-      expect(mockRedirect).toHaveBeenCalledWith('/?error=plan_not_found')
+      expect(mockRedirect).toHaveBeenCalledWith('/?error=course_not_found')
+    })
+
+    it('redirects to home with course_not_found when the course fetch fails', async () => {
+      vi.mocked(fetchCourse).mockRejectedValue(new Error('Course API responded with 503'))
+
+      await expect(CourseDetailPage(makeParams('nope'))).rejects.toThrow('NEXT_REDIRECT')
+      expect(mockRedirect).toHaveBeenCalledWith('/?error=course_not_found')
     })
   })
 
@@ -154,8 +157,8 @@ describe('Course detail page', () => {
     it('renders the course name and description', async () => {
       render(await CourseDetailPage(makeParams()))
 
-      expect(screen.getByRole('heading', { name: MOCK_PLAN.name })).toBeTruthy()
-      expect(screen.getByText(MOCK_PLAN.description!)).toBeTruthy()
+      expect(screen.getByRole('heading', { name: MOCK_COURSE.title })).toBeTruthy()
+      expect(screen.getByText(MOCK_COURSE.description!)).toBeTruthy()
     })
 
     it('renders the "Course" page label', async () => {
@@ -164,7 +167,7 @@ describe('Course detail page', () => {
       expect(screen.getByText('Course')).toBeTruthy()
     })
 
-    it('renders the formatted price', async () => {
+    it('renders the formatted price from the course plans', async () => {
       render(await CourseDetailPage(makeParams()))
 
       expect(screen.getByText('£19.99 / month')).toBeTruthy()
@@ -176,11 +179,11 @@ describe('Course detail page', () => {
       expect(screen.getByText('Billed per month')).toBeTruthy()
     })
 
-    it('renders the subscribe actions as signed out', async () => {
+    it('renders the subscribe actions with the chosen plan id, as signed out', async () => {
       render(await CourseDetailPage(makeParams()))
 
       const actions = screen.getByTestId('subscribe-actions')
-      expect(actions.getAttribute('data-plan-id')).toBe('plan-ballet')
+      expect(actions.getAttribute('data-plan-id')).toBe('plan-uuid-ballet')
       expect(actions.getAttribute('data-signed-in')).toBe('false')
     })
 
@@ -193,7 +196,7 @@ describe('Course detail page', () => {
       expect(screen.queryByRole('link', { name: /week 1/i })).toBeNull()
     })
 
-    it('does not fetch the user\'s courses when signed out', async () => {
+    it("does not fetch the user's courses when signed out", async () => {
       render(await CourseDetailPage(makeParams()))
 
       expect(fetchCourses).not.toHaveBeenCalled()
@@ -223,11 +226,40 @@ describe('Course detail page', () => {
     })
 
     it('renders "Free" and no billing info for a free plan', async () => {
-      vi.mocked(fetchPlanById).mockResolvedValue(MOCK_FREE_PLAN)
+      vi.mocked(fetchCourse).mockResolvedValue({
+        ...MOCK_COURSE,
+        plans: [MOCK_FREE_PLAN],
+      })
 
-      render(await CourseDetailPage(makeParams('plan-free')))
+      render(await CourseDetailPage(makeParams()))
 
       expect(screen.getByText('Free')).toBeTruthy()
+      expect(screen.queryByText(/billed per/i)).toBeNull()
+    })
+
+    it('uses the cheapest paid plan when the course has several plans', async () => {
+      vi.mocked(fetchCourse).mockResolvedValue({
+        ...MOCK_COURSE,
+        plans: [
+          MOCK_PLAN,
+          { id: 'plan-uuid-cheap', name: 'Budget Plan', pricePence: 999, billingInterval: 'monthly', isFree: false, isActive: true },
+          { id: 'plan-uuid-pricey', name: 'Premium Plan', pricePence: 4999, billingInterval: 'yearly', isFree: false, isActive: true },
+        ],
+      })
+
+      render(await CourseDetailPage(makeParams()))
+
+      expect(screen.getByText('£9.99 / month')).toBeTruthy()
+      expect(screen.getByTestId('subscribe-actions').getAttribute('data-plan-id')).toBe('plan-uuid-cheap')
+    })
+
+    it('hides the price and subscribe actions when the course has no plans', async () => {
+      vi.mocked(fetchCourse).mockResolvedValue({ ...MOCK_COURSE, plans: [] })
+
+      render(await CourseDetailPage(makeParams()))
+
+      expect(screen.queryByText('£19.99 / month')).toBeNull()
+      expect(screen.queryByTestId('subscribe-actions')).toBeNull()
       expect(screen.queryByText(/billed per/i)).toBeNull()
     })
   })
@@ -237,19 +269,12 @@ describe('Course detail page', () => {
   describe('when signed in but not enrolled', () => {
     beforeEach(() => {
       vi.mocked(auth).mockResolvedValue({ userId: 'user-1' } as never)
-      vi.mocked(fetchCourses).mockResolvedValue({
-        courses: [MOCK_COURSE],
-        hasMore: false,
-        total: 1,
-        offset: 0,
-        limit: 20,
-      })
     })
 
     it('renders the subscribe actions as signed in when the course is not enrolled', async () => {
       // User is enrolled in a different course
       vi.mocked(fetchCourses).mockResolvedValue({
-        courses: [{ ...MOCK_COURSE, id: 'plan-other' }],
+        courses: [{ ...MOCK_COURSE, id: 'course-uuid-other' }],
         hasMore: false,
         total: 1,
         offset: 0,
@@ -264,7 +289,7 @@ describe('Course detail page', () => {
 
     it('renders a locked syllabus', async () => {
       vi.mocked(fetchCourses).mockResolvedValue({
-        courses: [{ ...MOCK_COURSE, id: 'plan-other' }],
+        courses: [{ ...MOCK_COURSE, id: 'course-uuid-other' }],
         hasMore: false,
         total: 1,
         offset: 0,
@@ -301,9 +326,10 @@ describe('Course detail page', () => {
       })
     })
 
-    it('does not render the subscribe actions', async () => {
+    it('detects enrolment by matching the course id from GET /me/courses', async () => {
       render(await CourseDetailPage(makeParams()))
 
+      expect(fetchCourses).toHaveBeenCalled()
       expect(screen.queryByTestId('subscribe-actions')).toBeNull()
     })
 
@@ -317,14 +343,14 @@ describe('Course detail page', () => {
       render(await CourseDetailPage(makeParams()))
 
       const continueLink = screen.getByRole('link', { name: /continue/i })
-      expect(continueLink.getAttribute('href')).toBe('/courses/plan-ballet/videos/vid-2')
+      expect(continueLink.getAttribute('href')).toBe('/courses/course-uuid-ballet/videos/vid-2')
     })
 
     it('renders a "View all videos" link to the videos page', async () => {
       render(await CourseDetailPage(makeParams()))
 
       const link = screen.getByRole('link', { name: /view all videos/i })
-      expect(link.getAttribute('href')).toBe('/courses/plan-ballet/videos')
+      expect(link.getAttribute('href')).toBe('/courses/course-uuid-ballet/videos')
     })
 
     it('links "Continue" to the first video when all videos are watched', async () => {
@@ -335,7 +361,7 @@ describe('Course detail page', () => {
       render(await CourseDetailPage(makeParams()))
 
       const continueLink = screen.getByRole('link', { name: /continue/i })
-      expect(continueLink.getAttribute('href')).toBe('/courses/plan-ballet/videos/vid-1')
+      expect(continueLink.getAttribute('href')).toBe('/courses/course-uuid-ballet/videos/vid-1')
     })
 
     it('renders the full syllabus with links to each video', async () => {
@@ -343,7 +369,7 @@ describe('Course detail page', () => {
 
       expect(screen.getByRole('heading', { name: /what you'll learn/i })).toBeTruthy()
       const link = screen.getByRole('link', { name: /week 2/i })
-      expect(link.getAttribute('href')).toBe('/courses/plan-ballet/videos/vid-2')
+      expect(link.getAttribute('href')).toBe('/courses/course-uuid-ballet/videos/vid-2')
     })
 
     it('shows Watched and In Progress badges in the syllabus', async () => {

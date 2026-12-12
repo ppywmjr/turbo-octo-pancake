@@ -50,10 +50,11 @@ The app reads `SUBSCRIPTION_MANAGEMENT_URL=http://localhost:3011` from
 #### What the Mock Supports
 | Upstream endpoint | Behavior |
 |---|---|
-| `GET /plans` | Returns 2 seeded plans (one free, one paid) |
-| `GET /me/courses` | Starts empty; populated when you activate a subscription |
+| `GET /plans` | Returns 2 seeded plans (one free, one paid) with ids independent of the course ids |
+| `GET /courses` | Public paginated catalog: every seeded course with its linked active plans attached as `plans[]` |
+| `GET /me/courses` | Starts empty; derived from the session's plan subscriptions $\rightarrow$ linked courses (populated when you activate a subscription) |
 | `POST /me/subscriptions` | Any activation code subscribes to the "Flutters Online Training Programme" plan; returns 409 on duplicate |
-| `GET /courses/:id` | Returns the course if it exists in `/me/courses`, otherwise 404 |
+| `GET /courses/:id` | Public: returns the course with its `plans[]`, otherwise 404 |
 | `GET /courses/:id/videos` | Public syllabus endpoint — returns the seeded video list for that course id (no auth) |
 | `GET /me/courses/:id/videos` | Returns the seeded video list for that course id |
 | `GET /me/courses/:id/videos/:videoId` | Returns a single video by id |

@@ -30,7 +30,7 @@ This is the primary conversion path for users to gain access to content. The **c
 
 ### The Flow
 1.  **Course Selection**: A user browses the course catalog on the home page (visible to everyone) and opens a course's detail page.
-2.  **Initiate Checkout**: The user clicks "Proceed to payment" (`SubscribeButton`). Signed-out users are prompted to sign in first (Clerk modal); the page then re-renders with the signed-in actions.
+2.  **Initiate Checkout**: The user clicks "Proceed to payment" (`SubscribeButton`), which uses the **plan id** chosen from the course's `plans[]` (never the course id). Signed-out users are prompted to sign in first (Clerk modal); the page then re-renders with the signed-in actions.
 3.  **BFF Checkout Request**: 
     *   The client sends a `POST` request to `/api/plans/[planId]/checkout`.
     *   The API route validates the user's session via Clerk.
@@ -58,8 +58,8 @@ This is the primary conversion path for users to gain access to content. The **c
 The course detail page adapts to the user's enrollment state:
 
 ### The Flow
-1.  **Plan Lookup**: The page fetches the plan by id server-side (`fetchPlanById`, public `GET /plans`). Unknown ids redirect to the home page with `?error=plan_not_found`.
-2.  **Enrollment Check**: If the user is signed in, the page fetches their courses (`fetchCourses`) and checks whether the course id matches an enrolled course.
+1.  **Course Lookup**: The page fetches the course by its **course id** server-side (`fetchCourse`, public `GET /courses/:id`) — the payload carries the course's commercial info in `plans[]` (active plans linked to the course), so no `GET /plans` is needed. Unknown ids redirect to the home page with `?error=course_not_found`. The plan shown for pricing/checkout is chosen from `plans[]` by `pickCoursePlan` (cheapest paid plan when several are linked; subscribe actions are hidden when `plans` is empty).
+2.  **Enrollment Check**: If the user is signed in, the page fetches their courses (`fetchCourses`, `GET /me/courses`) and checks whether the course id matches an enrolled course — course ids are only ever compared against course ids.
 3.  **Syllabus**:
     *   **Enrolled**: the full video list with per-video progress (`fetchCourseVideos`, authenticated) — rendered by `SyllabusList` with Watched / In Progress badges, plus "Continue" (next unwatched video) and "View all videos" actions.
     *   **Not enrolled** (signed out or in): a locked syllabus preview from the public upstream endpoint `GET /courses/:id/videos` (`fetchCourseSyllabus`) — video titles are public, but the videos themselves require enrollment.

@@ -75,8 +75,10 @@ export async function POST(req: NextRequest) {
     }
   }
   // Stryker restore all
-  // Known error: user already has a subscription to this plan
-  if (backendError?.includes('already have a subscription')) {
+  // Known error: user already has a subscription to this plan. The backend
+  // signals this with 409; the message check is kept as a fallback for
+  // backends that report duplicates with a different status.
+  if (res.status === 409 || backendError?.includes('already have a subscription')) {
     return NextResponse.json(
       { error: 'You already have a subscription to this plan. Try refreshing the page.' },
       { status: 409 },

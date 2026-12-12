@@ -8,11 +8,10 @@ import SubscribeButton from '@/app/components/molecules/SubscribeButton'
 import ActivateCodeButton from '@/app/components/molecules/ActivateCodeButton'
 
 /**
- * Temporary toggle: hide the subscribe ("Proceed to payment") action so only
- * "Activate code" is visible. Set back to `true` to restore the subscribe
- * button.
+ * Toggle for the subscribe ("Proceed to payment") action. Set to `false` to
+ * show only "Activate code".
  */
-const SHOW_SUBSCRIBE_BUTTON = false
+const SHOW_SUBSCRIBE_BUTTON = true
 
 /**
  * The subscribe actions on the course detail page — "Proceed to payment" and
@@ -27,6 +26,7 @@ export default function SubscribeActions({
   planId,
   isSignedIn,
 }: {
+  /** The plan id chosen from the course's `plans[]` — never a course id. */
   planId: string
   isSignedIn: boolean
 }) {

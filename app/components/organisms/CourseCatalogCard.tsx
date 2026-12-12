@@ -1,18 +1,23 @@
 import Image from 'next/image'
-import type { Plan } from '@/app/types/plan'
-import { formatPlanPrice } from '@/app/lib/plans'
+import type { Course } from '@/app/types/course'
+import { pickCoursePlan, formatPlanPrice } from '@/app/lib/plans'
 import Card from '@/app/components/atoms/Card'
 import { CardTitle, BodyText, PriceText } from '@/app/components/atoms/text'
 
 /**
- * A course catalog card: thumbnail, title, description and price.
- * The whole card links to the course detail page — the place to subscribe.
+ * A course catalog card: thumbnail, title, description and price. Built from
+ * the public GET /courses payload — the price line uses the course's linked
+ * plans (see pickCoursePlan for the multi-plan rule). Courses with no active
+ * plan render without a price. The whole card links to the course detail
+ * page (keyed by course id) — the place to subscribe.
  */
-export default function CourseCatalogCard({ plan }: { plan: Plan }) {
-  const imageSection = plan.thumbnail ? (
+export default function CourseCatalogCard({ course }: { course: Course }) {
+  const plan = pickCoursePlan(course.plans)
+
+  const imageSection = course.thumbnail ? (
     <Image
-      src={plan.thumbnail}
-      alt={plan.name}
+      src={course.thumbnail}
+      alt={course.title}
       fill
       className="object-cover"
       unoptimized
@@ -22,18 +27,18 @@ export default function CourseCatalogCard({ plan }: { plan: Plan }) {
   )
 
   return (
-    <Card href={`/courses/${plan.id}`} aspectRatio="aspect-[4/3]" ariaLabel={plan.name}>
+    <Card href={`/courses/${course.id}`} aspectRatio="aspect-[4/3]" ariaLabel={course.title}>
       <div className="relative w-full flex-[3] overflow-hidden bg-[var(--color-surface)]">
         {imageSection}
       </div>
       <div className="flex flex-col flex-[1] gap-2 p-4 bg-[var(--color-surface-text)]">
-        <CardTitle as="h3">{plan.name}</CardTitle>
-        {plan.description && (
+        <CardTitle as="h3">{course.title}</CardTitle>
+        {course.description && (
           <BodyText muted lineClamp={3}>
-            {plan.description}
+            {course.description}
           </BodyText>
         )}
-        <PriceText>{formatPlanPrice(plan)}</PriceText>
+        {plan && <PriceText>{formatPlanPrice(plan)}</PriceText>}
       </div>
     </Card>
   )

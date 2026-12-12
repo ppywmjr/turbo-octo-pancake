@@ -3,9 +3,11 @@
 import { SignUpButton, SignInButton } from '@clerk/nextjs'
 import Button from '@/app/components/atoms/Button'
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- planId is part of the component's public API (kept for future plan-aware sign-up redirects)
-export default function HeroCTA({ planId }: { planId: string | null }) {
-
+/**
+ * The hero call-to-actions: Clerk sign-up / sign-in buttons, both redirecting
+ * home after authentication.
+ */
+export default function HeroCTA() {
   return (
     <div className="flex flex-col gap-3 sm:flex-row">
       <SignUpButton forceRedirectUrl="/">

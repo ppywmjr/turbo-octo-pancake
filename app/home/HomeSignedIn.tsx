@@ -3,25 +3,26 @@ import ErrorNotification from '@/app/components/molecules/ErrorNotification'
 import CenterLayout from '@/app/components/templates/CenterLayout'
 import CourseCard from '@/app/components/organisms/CourseCard'
 import CourseCatalogCard from '@/app/components/organisms/CourseCatalogCard'
-import type { CourseWithProgress } from '@/app/types/course'
-import type { Plan } from '@/app/types/plan'
+import type { Course, CourseWithProgress } from '@/app/types/course'
 
 /**
  * Home, signed in.
  *
- * - No courses: a "Browse courses" grid — every course, each linking to its
- *   detail page (the place to subscribe).
+ * Subscription state comes solely from GET /me/courses (the enrolled list):
+ * - No courses: a "Browse courses" grid — the public catalog minus nothing,
+ *   each card linking to its detail page (the place to subscribe).
  * - With courses: "My Courses" (enrolled, with progress — cards link to the
- *   videos) plus "More courses" (not enrolled — cards link to the detail page).
+ *   videos) plus "More courses" (catalog courses the user is not enrolled in —
+ *   cards link to the detail page). Enrolment is matched by course id.
  */
 export default function HomeSignedIn({
     errorCode,
     courses,
-    availablePlans,
+    moreCourses,
 }: {
     errorCode: string | undefined
     courses: CourseWithProgress[]
-    availablePlans: Plan[]
+    moreCourses: Course[]
 }) {
     // State: Signed in, no active courses - show "Browse courses"
     if (courses.length === 0) {
@@ -30,8 +31,8 @@ export default function HomeSignedIn({
                 <ErrorNotification error={errorCode} />
                 <CardsSection
                     title="Browse courses"
-                    cards={availablePlans.map((plan) => (
-                        <CourseCatalogCard key={plan.id} plan={plan} />
+                    cards={moreCourses.map((course) => (
+                        <CourseCatalogCard key={course.id} course={course} />
                     ))}
                 />
             </CenterLayout>
@@ -52,11 +53,11 @@ export default function HomeSignedIn({
             />
 
             {/* Courses the user has not enrolled in yet */}
-            {availablePlans.length > 0 && (
+            {moreCourses.length > 0 && (
                 <CardsSection
                     title="More courses"
-                    cards={availablePlans.map((plan) => (
-                        <CourseCatalogCard key={plan.id} plan={plan} />
+                    cards={moreCourses.map((course) => (
+                        <CourseCatalogCard key={course.id} course={course} />
                     ))}
                 />
             )}

@@ -4,23 +4,22 @@ import CardsSection from '@/app/components/templates/CardsSection'
 import CourseCatalogCard from '@/app/components/organisms/CourseCatalogCard'
 import { PageHeading, BodyText } from '@/app/components/atoms/text'
 import BrandDivider from '@/app/components/atoms/BrandDivider'
-import type { Plan } from '@/app/types/plan'
+import type { Course } from '@/app/types/course'
 
 /**
  * Home, signed out.
  *
  * A compact hero (brand name, tagline, Sign up / Sign in) plus the full course
- * catalog. Every course is visible to signed-out visitors — each card links to
- * the course detail page, which is the place to subscribe.
+ * catalog from the public GET /courses endpoint. Every course is visible to
+ * signed-out visitors — each card links to the course detail page, which is
+ * the place to subscribe.
  */
 export default function HomeSignedOut({
     errorCode,
-    featuredPlanId,
-    plans,
+    courses,
 }: {
     errorCode: string | undefined
-    featuredPlanId: string | null
-    plans: Plan[]
+    courses: Course[]
 }) {
     return (
         <main className="flex flex-1 flex-col bg-[var(--color-surface)]">
@@ -34,17 +33,17 @@ export default function HomeSignedOut({
                 <BodyText className="max-w-lg text-lg text-[var(--color-text-muted)]">
                     online dance courses
                 </BodyText>
-                <HeroCTA planId={featuredPlanId} />
+                <HeroCTA />
             </section>
 
             {/* Course catalog */}
-            {plans.length > 0 && (
+            {courses.length > 0 && (
                 <section className="flex flex-1 flex-col items-center px-8 pb-16">
                     <div className="w-full max-w-5xl flex flex-col gap-6">
                         <CardsSection
                             title="Courses"
-                            cards={plans.map((plan) => (
-                                <CourseCatalogCard key={plan.id} plan={plan} />
+                            cards={courses.map((course) => (
+                                <CourseCatalogCard key={course.id} course={course} />
                             ))}
                         />
                     </div>

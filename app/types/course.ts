@@ -1,9 +1,31 @@
+import type { BillingInterval } from '@/app/types/plan'
+
+/**
+ * The commercial info attached to a course by the subscription-management
+ * back end: the *active* plans linked to this course (a plan grants access to
+ * every course it is linked to). Empty when no active plan grants the course.
+ *
+ * A PlanSummary is NOT a Plan — it is the slice of plan data a course needs to
+ * render its price line and offer checkout. Plan ids are independent of course
+ * ids; never correlate the two by value.
+ */
+export interface PlanSummary {
+  id: string
+  name: string
+  pricePence: number | null
+  billingInterval: BillingInterval | null
+  isFree: boolean
+  isActive: boolean
+}
+
 export interface Course {
   id: string
   title: string
   description: string | null
   thumbnail: string | null
   sortOrder: number
+  /** Active plans linked to this course ([] when none). */
+  plans: PlanSummary[]
 }
 
 export interface CoursesResponse {

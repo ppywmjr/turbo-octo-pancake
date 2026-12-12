@@ -8,26 +8,22 @@ vi.mock('@clerk/nextjs/server', () => ({
 }))
 vi.mock('@/app/lib/courses', () => ({
   fetchCourses: vi.fn(),
-}))
-vi.mock('@/app/lib/plans', () => ({
-  fetchAllPlans: vi.fn(),
+  fetchCatalog: vi.fn(),
 }))
 vi.mock('@/app/lib/courseVideos', () => ({
   fetchCourseVideos: vi.fn(),
   fetchCourseProgress: vi.fn(),
 }))
 vi.mock('@/app/components/molecules/HeroCTA', () => ({
-  default: ({ planId }: { planId: string | null }) => (
-    <div data-testid="hero-cta" data-plan-id={planId ?? 'null'} />
-  ),
+  default: () => <div data-testid="hero-cta" />,
 }))
 vi.mock('@/app/components/molecules/ErrorNotification', () => ({
   default: () => null,
 }))
 vi.mock('@/app/components/organisms/CourseCatalogCard', () => ({
-  default: ({ plan }: { plan: { id: string; name: string } }) => (
-    <div data-testid="catalog-card" data-plan-id={plan.id}>
-      <span>{plan.name}</span>
+  default: ({ course }: { course: { id: string; title: string } }) => (
+    <div data-testid="catalog-card" data-course-id={course.id}>
+      <span>{course.title}</span>
     </div>
   ),
 }))
@@ -50,46 +46,42 @@ vi.mock('next/navigation', () => ({
 }))
 
 import { auth } from '@clerk/nextjs/server'
-import { fetchCourses } from '@/app/lib/courses'
-import { fetchAllPlans } from '@/app/lib/plans'
+import { fetchCourses, fetchCatalog } from '@/app/lib/courses'
 import { fetchCourseVideos, fetchCourseProgress } from '@/app/lib/courseVideos'
-import type { Course } from '@/app/types/course'
-import type { Plan } from '@/app/types/plan'
+import type { Course, PlanSummary } from '@/app/types/course'
 import type { Video } from '@/app/types/video'
 import Home from '@/app/page'
 
-const MOCK_PLAN_FLUTTER: Plan = {
-  id: 'plan-flutter',
+const MOCK_PLAN_FLUTTER: PlanSummary = {
+  id: 'plan-uuid-flutter',
   name: 'Flutters Online Training Programme',
-  description: 'Master Flutter development',
-  isFree: false,
-  billingInterval: 'monthly',
   pricePence: 1999,
-  isActive: true,
-  thumbnail: null,
-}
-
-const MOCK_PLAN_EXTRA: Plan = {
-  id: 'plan-extra',
-  name: 'Advanced React Course',
-  description: 'Deep dive into React',
+  billingInterval: 'monthly',
   isFree: false,
-  billingInterval: 'yearly',
-  pricePence: 9900,
   isActive: true,
-  thumbnail: null,
 }
 
+/** A course id that is deliberately NOT the plan id — ids are independent. */
 const MOCK_COURSE: Course = {
-  id: 'plan-flutter',
+  id: 'course-uuid-flutter',
   title: 'Flutters Online Training Programme',
   description: 'Master Flutter development',
   thumbnail: null,
   sortOrder: 0,
+  plans: [MOCK_PLAN_FLUTTER],
 }
 
-const EMPTY_COURSES = {
-  courses: [],
+const MOCK_COURSE_EXTRA: Course = {
+  id: 'course-uuid-extra',
+  title: 'Advanced React Course',
+  description: 'Deep dive into React',
+  thumbnail: null,
+  sortOrder: 1,
+  plans: [],
+}
+
+const EMPTY_CATALOG = {
+  courses: [] as Course[],
   hasMore: false,
   total: 0,
   offset: 0,
@@ -103,8 +95,12 @@ function makeSearchParams(params: Record<string, string> = {}) {
 describe('Home page', () => {
   beforeEach(() => {
     vi.mocked(auth).mockResolvedValue({ userId: null } as never)
-    vi.mocked(fetchAllPlans).mockResolvedValue([MOCK_PLAN_FLUTTER])
-    vi.mocked(fetchCourses).mockResolvedValue(EMPTY_COURSES)
+    vi.mocked(fetchCatalog).mockResolvedValue({
+      ...EMPTY_CATALOG,
+      courses: [MOCK_COURSE],
+      total: 1,
+    })
+    vi.mocked(fetchCourses).mockResolvedValue(EMPTY_CATALOG)
     vi.mocked(fetchCourseVideos as (courseId: string) => Promise<Video[]>).mockResolvedValue([])
     vi.mocked(fetchCourseProgress).mockResolvedValue(null)
   })
@@ -129,55 +125,36 @@ describe('Home page', () => {
       expect(screen.getByTestId('hero-cta')).toBeTruthy()
     })
 
-    it('passes the featured plan id to HeroCTA', async () => {
-      render(await Home(makeSearchParams()))
-
-      expect(screen.getByTestId('hero-cta').getAttribute('data-plan-id')).toBe('plan-flutter')
-    })
-
-    it('passes null to HeroCTA when there are no plans', async () => {
-      vi.mocked(fetchAllPlans).mockResolvedValue([])
-
-      render(await Home(makeSearchParams()))
-
-      expect(screen.getByTestId('hero-cta').getAttribute('data-plan-id')).toBe('null')
-    })
-
-    it('prefers the plan named "Flutters Online Training Programme" as featured', async () => {
-      vi.mocked(fetchAllPlans).mockResolvedValue([MOCK_PLAN_EXTRA, MOCK_PLAN_FLUTTER])
-
-      render(await Home(makeSearchParams()))
-
-      expect(screen.getByTestId('hero-cta').getAttribute('data-plan-id')).toBe('plan-flutter')
-    })
-
-    it('falls back to the first plan when the featured plan is not in the list', async () => {
-      vi.mocked(fetchAllPlans).mockResolvedValue([MOCK_PLAN_EXTRA])
-
-      render(await Home(makeSearchParams()))
-
-      expect(screen.getByTestId('hero-cta').getAttribute('data-plan-id')).toBe('plan-extra')
-    })
-
     it('shows the "Courses" catalog heading', async () => {
       render(await Home(makeSearchParams()))
 
       expect(screen.getByRole('heading', { name: /courses/i })).toBeTruthy()
     })
 
-    it('renders a catalog card for every plan (all courses visible to everyone)', async () => {
-      vi.mocked(fetchAllPlans).mockResolvedValue([MOCK_PLAN_FLUTTER, MOCK_PLAN_EXTRA])
+    it('builds the catalog from GET /courses (never GET /plans or /me/courses)', async () => {
+      render(await Home(makeSearchParams()))
+
+      expect(fetchCatalog).toHaveBeenCalled()
+      expect(fetchCourses).not.toHaveBeenCalled()
+    })
+
+    it('renders a catalog card for every course (all courses visible to everyone)', async () => {
+      vi.mocked(fetchCatalog).mockResolvedValue({
+        ...EMPTY_CATALOG,
+        courses: [MOCK_COURSE, MOCK_COURSE_EXTRA],
+        total: 2,
+      })
 
       render(await Home(makeSearchParams()))
 
       const cards = screen.getAllByTestId('catalog-card')
       expect(cards).toHaveLength(2)
-      expect(cards[0].getAttribute('data-plan-id')).toBe('plan-flutter')
-      expect(cards[1].getAttribute('data-plan-id')).toBe('plan-extra')
+      expect(cards[0].getAttribute('data-course-id')).toBe('course-uuid-flutter')
+      expect(cards[1].getAttribute('data-course-id')).toBe('course-uuid-extra')
     })
 
-    it('does not show a "Courses" section when there are no plans', async () => {
-      vi.mocked(fetchAllPlans).mockResolvedValue([])
+    it('does not show a "Courses" section when the catalog is empty', async () => {
+      vi.mocked(fetchCatalog).mockResolvedValue(EMPTY_CATALOG)
 
       render(await Home(makeSearchParams()))
 
@@ -188,12 +165,6 @@ describe('Home page', () => {
       render(await Home(makeSearchParams()))
 
       expect(screen.queryByText('My Courses')).toBeNull()
-    })
-
-    it('does not call fetchCourses', async () => {
-      render(await Home(makeSearchParams()))
-
-      expect(fetchCourses).not.toHaveBeenCalled()
     })
 
     it('displays the brand name in the hero', async () => {
@@ -208,8 +179,12 @@ describe('Home page', () => {
   describe('when the user is signed in with no active subscriptions', () => {
     beforeEach(() => {
       vi.mocked(auth).mockResolvedValue({ userId: 'user-abc' } as never)
-      vi.mocked(fetchCourses).mockResolvedValue(EMPTY_COURSES)
-      vi.mocked(fetchAllPlans).mockResolvedValue([MOCK_PLAN_FLUTTER, MOCK_PLAN_EXTRA])
+      vi.mocked(fetchCourses).mockResolvedValue(EMPTY_CATALOG)
+      vi.mocked(fetchCatalog).mockResolvedValue({
+        ...EMPTY_CATALOG,
+        courses: [MOCK_COURSE, MOCK_COURSE_EXTRA],
+        total: 2,
+      })
     })
 
     it('shows the "Browse courses" heading', async () => {
@@ -218,12 +193,19 @@ describe('Home page', () => {
       expect(await screen.findByRole('heading', { name: /browse courses/i })).toBeTruthy()
     })
 
-    it('renders a catalog card for each available plan', async () => {
+    it('renders a catalog card for each catalog course', async () => {
       render(await Home(makeSearchParams()))
 
       const cards = await screen.findAllByTestId('catalog-card')
       expect(cards).toHaveLength(2)
-      expect(cards[0].getAttribute('data-plan-id')).toBe('plan-flutter')
+      expect(cards[0].getAttribute('data-course-id')).toBe('course-uuid-flutter')
+    })
+
+    it('derives subscription state from GET /me/courses', async () => {
+      render(await Home(makeSearchParams()))
+
+      await screen.findByRole('heading', { name: /browse courses/i })
+      expect(fetchCourses).toHaveBeenCalled()
     })
 
     it('does not render "Activate code" buttons on the home page', async () => {
@@ -233,8 +215,8 @@ describe('Home page', () => {
       expect(screen.queryAllByText('Activate code')).toHaveLength(0)
     })
 
-    it('renders only the heading when the plan list is empty', async () => {
-      vi.mocked(fetchAllPlans).mockResolvedValue([])
+    it('renders only the heading when the catalog is empty', async () => {
+      vi.mocked(fetchCatalog).mockResolvedValue(EMPTY_CATALOG)
 
       render(await Home(makeSearchParams()))
 
@@ -263,7 +245,11 @@ describe('Home page', () => {
         offset: 0,
         limit: 20,
       })
-      vi.mocked(fetchAllPlans).mockResolvedValue([MOCK_PLAN_FLUTTER, MOCK_PLAN_EXTRA])
+      vi.mocked(fetchCatalog).mockResolvedValue({
+        ...EMPTY_CATALOG,
+        courses: [MOCK_COURSE, MOCK_COURSE_EXTRA],
+        total: 2,
+      })
     })
 
     it('shows the "My Courses" heading', async () => {
@@ -275,28 +261,34 @@ describe('Home page', () => {
     it('renders the subscribed course title', async () => {
       render(await Home(makeSearchParams()))
 
-      expect(await screen.findByText(MOCK_COURSE.title)).toBeTruthy()
+      expect(await screen.findByText(MOCK_COURSE.title))
     })
 
-    it('shows "More courses" with catalog cards for plans the user is not subscribed to', async () => {
+    it('shows "More courses" with catalog cards for courses the user is not subscribed to', async () => {
       render(await Home(makeSearchParams()))
 
       expect(await screen.findByRole('heading', { name: /more courses/i })).toBeTruthy()
       const cards = await screen.findAllByTestId('catalog-card')
-      // Only plan-extra is available (plan-flutter is subscribed)
+      // Only course-extra is available (the flutter course is subscribed)
       expect(cards).toHaveLength(1)
-      expect(cards[0].getAttribute('data-plan-id')).toBe('plan-extra')
+      expect(cards[0].getAttribute('data-course-id')).toBe('course-uuid-extra')
     })
 
-    it('does not show the already-subscribed plan in "More courses"', async () => {
+    it('does not show the already-subscribed course in "More courses"', async () => {
       render(await Home(makeSearchParams()))
 
       const cards = await screen.findAllByTestId('catalog-card')
-      expect(cards.every((c) => c.getAttribute('data-plan-id') !== 'plan-flutter')).toBe(true)
+      expect(cards.every((c) => c.getAttribute('data-course-id') !== 'course-uuid-flutter')).toBe(true)
     })
 
-    it('does not show "More courses" when all plans are subscribed', async () => {
-      vi.mocked(fetchAllPlans).mockResolvedValue([MOCK_PLAN_FLUTTER])
+    it('does not show "More courses" when the user is subscribed to every catalog course', async () => {
+      vi.mocked(fetchCourses).mockResolvedValue({
+        courses: [MOCK_COURSE, MOCK_COURSE_EXTRA],
+        hasMore: false,
+        total: 2,
+        offset: 0,
+        limit: 20,
+      })
 
       render(await Home(makeSearchParams()))
 
@@ -312,10 +304,14 @@ describe('Home page', () => {
     beforeEach(() => {
       vi.mocked(auth).mockResolvedValue({ userId: 'user-abc' } as never)
       vi.mocked(fetchCourses).mockRejectedValue(new Error('Service unavailable'))
-      vi.mocked(fetchAllPlans).mockResolvedValue([MOCK_PLAN_FLUTTER])
+      vi.mocked(fetchCatalog).mockResolvedValue({
+        ...EMPTY_CATALOG,
+        courses: [MOCK_COURSE],
+        total: 1,
+      })
     })
 
-    it('falls back to the "no active courses" state and shows available plans', async () => {
+    it('falls back to the "no active courses" state and shows the catalog', async () => {
       render(await Home(makeSearchParams()))
 
       expect(await screen.findByRole('heading', { name: /browse courses/i })).toBeTruthy()
