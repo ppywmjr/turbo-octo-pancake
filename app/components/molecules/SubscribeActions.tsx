@@ -11,7 +11,7 @@ import ActivateCodeButton from '@/app/components/molecules/ActivateCodeButton'
  * Toggle for the subscribe ("Proceed to payment") action. Set to `false` to
  * show only "Activate code".
  */
-const SHOW_SUBSCRIBE_BUTTON = true
+const SHOW_SUBSCRIBE_BUTTON = false
 
 /**
  * The subscribe actions on the course detail page — "Proceed to payment" and

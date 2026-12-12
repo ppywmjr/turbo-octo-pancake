@@ -89,8 +89,9 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
     await expect(courseDetail.price(COURSE_PRICE)).toBeVisible()
     await expect(courseDetail.billingInfo('Billed per month')).toBeVisible()
 
-    // The subscribe actions are available while signed out.
-    await expect(courseDetail.proceedToPaymentButton).toBeVisible()
+    // The subscribe actions are available while signed out. ("Proceed to
+    // payment" is temporarily hidden — see SHOW_SUBSCRIBE_BUTTON in
+    // SubscribeActions.tsx — so only "Activate code" is asserted.)
     await expect(courseDetail.activateCodeButton).toBeVisible()
 
     // The syllabus is shown as a locked preview (titles only, no links).
@@ -125,8 +126,10 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
 
     await courseDetail.goto(courseId)
 
-    // Signed out: "Proceed to payment" prompts the user to sign in first.
-    await courseDetail.clickProceedToPayment()
+    // Signed out: the subscribe action prompts the user to sign in first.
+    // ("Activate code" — "Proceed to payment" is temporarily hidden, see
+    // SHOW_SUBSCRIBE_BUTTON in SubscribeActions.tsx.)
+    await courseDetail.activateCodeButton.click()
 
     // Clerk opens its sign-in modal. (No screenshot assertion: the modal is
     // Clerk's hosted UI, which Clerk can change at any time — the app-side
