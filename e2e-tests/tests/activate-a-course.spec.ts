@@ -92,7 +92,7 @@ test.describe('User Journey 1 — Activate a Course (Signed In)', () => {
 
     // Course details (title, price) and the subscribe actions are shown.
     // ("Proceed to payment" is temporarily hidden — see SHOW_SUBSCRIBE_BUTTON
-    // in SubscribeActions.tsx — so only "Activate code" is asserted.)
+    // in SubscribeActions.tsx — so only "Have a code?" is asserted.)
     await expect(courseDetail.courseTitle(COURSE_NAME)).toBeVisible()
     await expect(courseDetail.price(COURSE_PRICE)).toBeVisible()
     await expect(courseDetail.activateCodeButton).toBeVisible()

@@ -44,7 +44,7 @@ describe('ActivationCodeModal', () => {
 
     it('renders the title', () => {
       renderComponent()
-      expect(screen.getByText('Activate Code')).toBeTruthy()
+      expect(screen.getByText('Enter your code')).toBeTruthy()
     })
 
     it('renders the input field', () => {
@@ -68,10 +68,10 @@ describe('ActivationCodeModal', () => {
       expect(dialog.getAttribute('aria-modal')).toBe('true')
     })
 
-    it('renders with the correct title id on input', () => {
+    it('associates the input with the "Code" label', () => {
       renderComponent()
       const input = screen.getByRole('textbox') as HTMLElement
-      expect(input.getAttribute('aria-labelledby')).toBe('activation-code-modal-title')
+      expect(screen.getByLabelText('Code')).toBe(input)
     })
   })
 
@@ -449,7 +449,7 @@ describe('ActivationCodeModal', () => {
 
     it('renders the gradient backdrop', () => {
       renderComponent()
-      expect(screen.getByText('Activate Code')).toBeTruthy()
+      expect(screen.getByText('Enter your code')).toBeTruthy()
     })
 
     it('has proper z-index for overlay', () => {
@@ -483,10 +483,10 @@ describe('ActivationCodeModal', () => {
   })
 
   describe('input attributes', () => {
-    it('has correct placeholder text', () => {
+    it('has no placeholder text', () => {
       renderComponent()
       const input = screen.getByRole('textbox') as HTMLInputElement
-      expect(input.placeholder).toBe('Enter your activation code')
+      expect(input.placeholder).toBe('')
     })
 
     it('has type text', () => {

@@ -16,7 +16,7 @@ This wireframe reflects the next iteration of the app:
   sign up for any course. There is no "restricted" course concept.
 - **The course detail page is the place to subscribe** — it shows the course,
   its price, its syllabus, and the subscribe actions ("Proceed to payment" and
-  "Activate code").
+  "Have a code?").
 - **The home page adapts to the user's state** — signed out (hero + catalog),
   signed in with no courses (catalog), and signed in with courses ("My Courses"
   + "More courses"). "My Courses" lives on the home page.
@@ -40,7 +40,7 @@ python3 -m http.server 8080
 | [`index.html`](index.html) | Home, **signed out** — compact hero (name, tagline, Sign up / Sign in) **plus the full course catalog**. Every course is visible; each card links to the course detail page. (Header is hidden here, as in the app.) |
 | [`home-signed-in.html`](home-signed-in.html) | Home, **signed in, no courses** — "Browse courses" grid. Each card links to the course detail page. |
 | [`home-courses.html`](home-courses.html) | Home, **signed in, with courses** — "My Courses" (enrolled, with progress, → videos) + "More courses" (not enrolled, → course detail). |
-| [`course-detail.html`](course-detail.html) | **Course detail — the place to subscribe.** Course banner, description, price, "Proceed to payment" + "Activate code" (opens the activation modal), and a locked syllabus. Shows the not-enrolled state. |
+| [`course-detail.html`](course-detail.html) | **Course detail — the place to subscribe.** Course banner, description, price, "Proceed to payment" + "Have a code?" (opens the activation modal), and a locked syllabus. Shows the not-enrolled state. |
 | [`course-videos.html`](course-videos.html) | Course videos — grid of video cards with **Watched** / **In Progress** badges. |
 | [`video-player.html`](video-player.html) | Video player page — stand-in for the YouTube player (cookie-consented state) with a progress bar. |
 | [`terms-of-use.html`](terms-of-use.html) | Terms of use policy page. |

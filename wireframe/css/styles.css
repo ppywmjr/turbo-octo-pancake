@@ -660,7 +660,7 @@ a.card:hover .play-overlay__btn {
   font-variant-numeric: tabular-nums;
 }
 
-/* --- Activation modal (pure CSS, toggled by the "Activate code" labels) -- */
+/* --- Activation modal (pure CSS, toggled by the "Have a code?" labels) -- */
 .modal-toggle {
   position: absolute;
   opacity: 0;
@@ -706,6 +706,14 @@ a.card:hover .play-overlay__btn {
 
 .modal__form {
   margin-top: 1rem;
+}
+
+.modal__label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-primary);
 }
 
 .modal__input {

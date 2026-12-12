@@ -91,7 +91,7 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
 
     // The subscribe actions are available while signed out. ("Proceed to
     // payment" is temporarily hidden — see SHOW_SUBSCRIBE_BUTTON in
-    // SubscribeActions.tsx — so only "Activate code" is asserted.)
+    // SubscribeActions.tsx — so only "Have a code?" is asserted.)
     await expect(courseDetail.activateCodeButton).toBeVisible()
 
     // The syllabus is shown as a locked preview (titles only, no links).
@@ -127,7 +127,7 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
     await courseDetail.goto(courseId)
 
     // Signed out: the subscribe action prompts the user to sign in first.
-    // ("Activate code" — "Proceed to payment" is temporarily hidden, see
+    // ("Have a code?" — "Proceed to payment" is temporarily hidden, see
     // SHOW_SUBSCRIBE_BUTTON in SubscribeActions.tsx.)
     await courseDetail.activateCodeButton.click()
 

@@ -61,7 +61,7 @@
 
           <div class="course-detail__actions">
             <a class="button button--primary button--block" href="#">Proceed to payment</a>
-            <label class="button button--secondary button--block" for="modal-toggle">Activate code</label>
+            <label class="button button--secondary button--block" for="modal-toggle">Have a code?</label>
           </div>
 
           <!-- Syllabus (locked until enrolled) -->
@@ -109,9 +109,10 @@
   <!-- Activation code modal -->
   <div class="modal-backdrop">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="activation-title">
-      <h2 class="modal__title" id="activation-title">Activate Code</h2>
+      <h2 class="modal__title" id="activation-title">Enter your code</h2>
       <form class="modal__form" onsubmit="return false">
-        <input class="modal__input" type="text" placeholder="Enter your activation code" aria-labelledby="activation-title" />
+        <label class="modal__label" for="activation-code-input">Code</label>
+        <input class="modal__input" id="activation-code-input" type="text" />
         <div class="modal__actions">
           <label class="button button--secondary" for="modal-toggle">Cancel</label>
           <button class="button button--primary" type="submit">Activate</button>

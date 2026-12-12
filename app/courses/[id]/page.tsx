@@ -27,7 +27,7 @@ import type { Video } from '@/app/types/video'
  * adapts to the user's state:
  *
  * - Not enrolled (signed out or signed in): price (from the chosen plan — see
- *   pickCoursePlan) + "Proceed to payment" + "Activate code", and a locked
+ *   pickCoursePlan) + "Proceed to payment" + "Have a code?", and a locked
  *   syllabus preview (titles only). Both subscribe actions are hidden when the
  *   course has no active plans.
  * - Enrolled (detected via GET /me/courses): "Continue" (next unwatched

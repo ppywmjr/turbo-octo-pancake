@@ -12,7 +12,7 @@ These journeys reflect the next iteration of the app:
   sign up for any course. There is no "restricted" course concept.
 - **The course detail page is the place to subscribe** — it shows the course,
   its price, its syllabus, and the subscribe actions ("Proceed to payment" and
-  "Activate code").
+  "Have a code?").
 - **The home page adapts to the user's state** — signed out (hero + catalog),
   signed in with no courses (catalog), and signed in with courses ("My Courses"
   + "More courses"). "My Courses" lives on the home page.

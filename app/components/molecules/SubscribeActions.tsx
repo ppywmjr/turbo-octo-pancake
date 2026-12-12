@@ -9,13 +9,13 @@ import ActivateCodeButton from '@/app/components/molecules/ActivateCodeButton'
 
 /**
  * Toggle for the subscribe ("Proceed to payment") action. Set to `false` to
- * show only "Activate code".
+ * show only "Have a code?".
  */
 const SHOW_SUBSCRIBE_BUTTON = false
 
 /**
  * The subscribe actions on the course detail page — "Proceed to payment" and
- * "Activate code".
+ * "Have a code?".
  *
  * - Signed in: the real actions (Stripe checkout / activation modal).
  * - Signed out: both actions prompt the user to sign in first (Clerk modal).
@@ -58,7 +58,7 @@ export default function SubscribeActions({
         </Button>
       )}
       <Button variant="secondary" size="md" onClick={() => clerk.openSignIn()}>
-        Activate code
+        Have a code?
       </Button>
     </div>
   )

@@ -78,15 +78,21 @@ function ActivationCodeModalContent({ isOpen, onClose, onSubmit, error: propErro
           id="activation-code-modal-title"
           className="text-lg font-semibold text-[var(--color-text-primary)]"
         >
-          Activate Code
+          Enter your code
         </h2>
 
         <form onSubmit={handleSubmit} className="mt-4">
           <div>
+            <label
+              htmlFor="activation-code-input"
+              id="activation-code-input-label"
+              className="mb-1 block text-sm font-medium text-[var(--color-text-primary)]"
+            >
+              Code
+            </label>
             <input
               ref={inputRef}
               id="activation-code-input"
-              aria-labelledby='activation-code-modal-title'
               type="text"
               value={code}
               onChange={(e) => {
@@ -96,7 +102,6 @@ function ActivationCodeModalContent({ isOpen, onClose, onSubmit, error: propErro
                 }
                 setHasUserTyped(true)
               }}
-              placeholder="Enter your activation code"
               disabled={isSubmitting}
               className={`w-full rounded-lg border px-3 py-2 text-sm transition-colors focus:outline-none focus:ring-2 ${
                 validationError || effectivePropError

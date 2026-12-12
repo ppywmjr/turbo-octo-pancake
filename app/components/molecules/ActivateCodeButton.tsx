@@ -6,7 +6,7 @@ import Button from '@/app/components/atoms/Button'
 import ActivationCodeModal from '@/app/components/molecules/ActivationCodeModal'
 
 /**
- * "Activate code" button + activation modal.
+ * "Have a code?" button + activation modal.
  *
  * Submits the code to the BFF route POST /api/me/subscriptions. On success the
  * page is refreshed so the server re-fetches the user's courses.
@@ -58,7 +58,7 @@ export default function ActivateCodeButton() {
   return (
     <>
       <Button variant="secondary" size="md" onClick={() => setIsOpen(true)}>
-        Activate code
+        Have a code?
       </Button>
       {message && (
         <p role="status" className="text-center text-sm font-semibold text-[var(--color-success)]">
