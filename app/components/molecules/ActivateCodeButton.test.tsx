@@ -34,16 +34,16 @@ describe('ActivateCodeButton', () => {
     process.off('unhandledRejection', unhandledRejectionHandler)
   })
 
-  it('renders the "Activate code" button', () => {
+  it('renders the "Have a code?" button', () => {
     render(<ActivateCodeButton />)
 
-    expect(screen.getByRole('button', { name: /activate code/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /have a code/i })).toBeTruthy()
   })
 
   it('opens the activation modal when clicked', async () => {
     render(<ActivateCodeButton />)
 
-    fireEvent.click(screen.getByRole('button', { name: /activate code/i }))
+    fireEvent.click(screen.getByRole('button', { name: /have a code/i }))
 
     expect(await screen.findByRole('dialog')).toBeTruthy()
   })
@@ -53,9 +53,9 @@ describe('ActivateCodeButton', () => {
     vi.stubGlobal('fetch', mockFetch)
 
     render(<ActivateCodeButton />)
-    fireEvent.click(screen.getByRole('button', { name: /activate code/i }))
+    fireEvent.click(screen.getByRole('button', { name: /have a code/i }))
 
-    const input = await screen.findByPlaceholderText('Enter your activation code')
+    const input = await screen.findByLabelText('Code')
     fireEvent.change(input, { target: { value: 'CODE-123' } })
     fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
 
@@ -74,9 +74,9 @@ describe('ActivateCodeButton', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mockFetchResponse(204)))
 
     render(<ActivateCodeButton />)
-    fireEvent.click(screen.getByRole('button', { name: /activate code/i }))
+    fireEvent.click(screen.getByRole('button', { name: /have a code/i }))
 
-    const input = await screen.findByPlaceholderText('Enter your activation code')
+    const input = await screen.findByLabelText('Code')
     fireEvent.change(input, { target: { value: 'CODE-123' } })
     fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
 
@@ -89,9 +89,9 @@ describe('ActivateCodeButton', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mockFetchResponse(409)))
 
     render(<ActivateCodeButton />)
-    fireEvent.click(screen.getByRole('button', { name: /activate code/i }))
+    fireEvent.click(screen.getByRole('button', { name: /have a code/i }))
 
-    const input = await screen.findByPlaceholderText('Enter your activation code')
+    const input = await screen.findByLabelText('Code')
     fireEvent.change(input, { target: { value: 'CODE-123' } })
     fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
 
@@ -108,9 +108,9 @@ describe('ActivateCodeButton', () => {
     )
 
     render(<ActivateCodeButton />)
-    fireEvent.click(screen.getByRole('button', { name: /activate code/i }))
+    fireEvent.click(screen.getByRole('button', { name: /have a code/i }))
 
-    const input = await screen.findByPlaceholderText('Enter your activation code')
+    const input = await screen.findByLabelText('Code')
     fireEvent.change(input, { target: { value: 'WRONG' } })
     fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
 
@@ -127,9 +127,9 @@ describe('ActivateCodeButton', () => {
     )
 
     render(<ActivateCodeButton />)
-    fireEvent.click(screen.getByRole('button', { name: /activate code/i }))
+    fireEvent.click(screen.getByRole('button', { name: /have a code/i }))
 
-    const input = await screen.findByPlaceholderText('Enter your activation code')
+    const input = await screen.findByLabelText('Code')
     fireEvent.change(input, { target: { value: 'CODE-123' } })
     fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
 

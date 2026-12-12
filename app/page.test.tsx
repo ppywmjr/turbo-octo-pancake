@@ -208,11 +208,11 @@ describe('Home page', () => {
       expect(fetchCourses).toHaveBeenCalled()
     })
 
-    it('does not render "Activate code" buttons on the home page', async () => {
+    it('does not render "Have a code?" buttons on the home page', async () => {
       render(await Home(makeSearchParams()))
 
       await screen.findByRole('heading', { name: /browse courses/i })
-      expect(screen.queryAllByText('Activate code')).toHaveLength(0)
+      expect(screen.queryAllByText('Have a code?')).toHaveLength(0)
     })
 
     it('renders only the heading when the catalog is empty', async () => {

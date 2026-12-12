@@ -19,7 +19,7 @@ The application follows a modular component structure, primarily organized withi
     *   **Signed in, no courses** (`HomeSignedIn`): a "Browse courses" grid.
     *   **Signed in, with courses** (`HomeSignedIn`): "My Courses" (enrolled courses with progress, linking to the videos) plus "More courses" (not enrolled, linking to the course detail page).
     *   `HomeSkeleton` is the Suspense fallback.
-*   **`app/courses/[id]/page.tsx`**: The course detail page — **the place to subscribe**. It shows the course banner, description, price, and the subscribe actions ("Proceed to payment" + "Activate code"), plus a locked syllabus preview. Enrolled users instead see "Continue" (next unwatched video) + "View all videos" and the full syllabus with per-video progress. The page is public (reachable while signed out); the subscribe actions prompt sign-in first.
+*   **`app/courses/[id]/page.tsx`**: The course detail page — **the place to subscribe**. It shows the course banner, description, price, and the subscribe actions ("Proceed to payment" + "Have a code?"), plus a locked syllabus preview. Enrolled users instead see "Continue" (next unwatched video) + "View all videos" and the full syllabus with per-video progress. The page is public (reachable while signed out); the subscribe actions prompt sign-in first.
 *   **`app/courses/[id]/videos/`**: The course videos grid and the video player page (protected — requires enrollment).
 *   **`app/policies/`**: Static policy pages (terms of use, cookie policy).
 
@@ -29,7 +29,7 @@ The application follows a modular component structure, primarily organized withi
 
 1.  A visitor (signed out or in) browses the catalog on the home page; each `CourseCatalogCard` links to `/courses/[id]`.
 2.  The course detail page fetches the course server-side via `fetchCourse` (`GET /courses/:id`, keyed by **course id**) and renders the price from the course's `plans[]` (`pickCoursePlan` + `formatPlanPrice`), and:
-    *   **Not enrolled**: `SubscribeActions` — "Proceed to payment" (`SubscribeButton` → `POST /api/plans/[planId]/checkout`, using the chosen plan's id from `plans[]`) and "Activate code" (`ActivateCodeButton` → `ActivationCodeModal` → `POST /api/me/subscriptions`, code-only — the back end resolves the plan). Both actions are hidden when the course has no active plans. While signed out, both actions open the Clerk sign-in modal first.
+    *   **Not enrolled**: `SubscribeActions` — "Proceed to payment" (`SubscribeButton` → `POST /api/plans/[planId]/checkout`, using the chosen plan's id from `plans[]`) and "Have a code?" (`ActivateCodeButton` → `ActivationCodeModal` → `POST /api/me/subscriptions`, code-only — the back end resolves the plan). Both actions are hidden when the course has no active plans. While signed out, both actions open the Clerk sign-in modal first.
     *   **Enrolled**: "Continue" / "View all videos" links plus the full `SyllabusList` with Watched / In Progress badges.
 3.  The locked syllabus preview for non-enrolled users comes from the public upstream endpoint `GET /courses/:id/videos` (`fetchCourseSyllabus`) — video titles are public, watching requires enrollment.
 
@@ -68,7 +68,7 @@ The application takes a proactive approach to error handling and user feedback.
 | `HeroCTA` | Client | Drives user engagement with Sign up / Sign in actions. |
 | `SubscribeButton` | Client | Initiates the checkout process via the BFF API route. |
 | `SubscribeActions` | Client | The course detail page's subscribe actions; prompts sign-in first when signed out. |
-| `ActivateCodeButton` | Client | "Activate code" button + modal; submits codes to the BFF. |
+| `ActivateCodeButton` | Client | "Have a code?" button + modal; submits codes to the BFF. |
 | `ActivationCodeModal` | Client | The activation code dialog (validation, error display). |
 | `AuthSync` | Client | Synchronizes user identity with the subscription service. |
 | `ErrorNotification` | Client | Displays error messages from the `?error=` query parameter. |

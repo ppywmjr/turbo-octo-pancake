@@ -63,7 +63,7 @@ The course detail page adapts to the user's enrollment state:
 3.  **Syllabus**:
     *   **Enrolled**: the full video list with per-video progress (`fetchCourseVideos`, authenticated) — rendered by `SyllabusList` with Watched / In Progress badges, plus "Continue" (next unwatched video) and "View all videos" actions.
     *   **Not enrolled** (signed out or in): a locked syllabus preview from the public upstream endpoint `GET /courses/:id/videos` (`fetchCourseSyllabus`) — video titles are public, but the videos themselves require enrollment.
-4.  **Subscribe Actions**: `SubscribeActions` renders "Proceed to payment" + "Activate code" (or the Clerk sign-in prompt while signed out).
+4.  **Subscribe Actions**: `SubscribeActions` renders "Proceed to payment" + "Have a code?" (or the Clerk sign-in prompt while signed out).
 
 **Key Components Involved:**
 *   `app/courses/[id]/page.tsx`: The course detail page (server component).

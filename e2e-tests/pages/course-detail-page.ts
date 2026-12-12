@@ -14,7 +14,7 @@ export class CourseDetailPage {
   readonly article: Locator
   /** "Proceed to payment" button. */
   readonly proceedToPaymentButton: Locator
-  /** "Activate code" button. */
+  /** "Have a code?" button. */
   readonly activateCodeButton: Locator
   /** "What you'll learn" syllabus heading (h3). */
   readonly syllabusHeading: Locator
@@ -27,7 +27,7 @@ export class CourseDetailPage {
     this.page = page
     this.article = page.locator('article')
     this.proceedToPaymentButton = page.getByRole('button', { name: 'Proceed to payment' })
-    this.activateCodeButton = page.getByRole('button', { name: 'Activate code' })
+    this.activateCodeButton = page.getByRole('button', { name: 'Have a code?' })
     this.syllabusHeading = page.getByRole('heading', { name: "What you'll learn", level: 3 })
     this.continueLink = page.getByRole('link', { name: 'Continue' })
     this.viewAllVideosLink = page.getByRole('link', { name: 'View all videos' })

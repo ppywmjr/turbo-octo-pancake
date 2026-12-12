@@ -59,7 +59,7 @@ Keep the current single-home structure. The home page adapts to the user's state
 - "Browse courses" heading (replaces today's "Sign up").
 - **One grid containing all courses** (open + restricted):
   - Open course card → price + **"Sign up"** button (→ payment).
-  - Restricted course card → **"Activate code"** button (→ modal), as today.
+  - Restricted course card → **"Have a code?"** button (→ modal), as today.
 - No "My Courses" section (nothing enrolled yet).
 
 ### Home — signed in, with courses
@@ -124,7 +124,7 @@ Split discovery and "my stuff" into two dedicated pages behind a persistent head
 - **Signed in:** all courses (open + restricted), each card in one of three states:
   - **Enrolled** → "Enrolled ✓" badge, progress, "Continue" button.
   - **Open, not enrolled** → price + "Sign up" button.
-  - **Restricted** → "Activate code" button.
+  - **Restricted** → "Have a code?" button.
 - Optional: split into "Open courses" / "Code-only courses" sections, or one mixed grid with badges.
 
 ### My Courses (`/my-courses`)
@@ -189,7 +189,7 @@ Same as Plan B (Courses, My Courses, Sign in / avatar).
 - **Signed in + open, not enrolled**
   - Same as above; "Sign up" goes straight to payment.
 - **Signed in + restricted, not enrolled**
-  - Details + locked syllabus + an **"Activate code"** form (inline or modal).
+  - Details + locked syllabus + a **"Have a code?"** form (inline or modal).
 - **Signed in + enrolled**
   - Details + full syllabus with per-video progress (Watched / In Progress badges) + a **"Continue"** button (jumps to the next unwatched video) + "View all videos".
 
