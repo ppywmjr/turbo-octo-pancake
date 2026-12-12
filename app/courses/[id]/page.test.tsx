@@ -253,6 +253,25 @@ describe('Course detail page', () => {
       expect(screen.getByTestId('subscribe-actions').getAttribute('data-plan-id')).toBe('plan-uuid-cheap')
     })
 
+    it('shows the price as "Contact us" and the subscribe actions for unpriced (non-free) plans', async () => {
+      // Mirrors the production "Safra" course: active, non-free plans with
+      // pricePence null — subscribable, so the actions must not be hidden.
+      vi.mocked(fetchCourse).mockResolvedValue({
+        ...MOCK_COURSE,
+        plans: [
+          { id: 'plan-uuid-a', name: 'Safra', pricePence: null, billingInterval: null, isFree: false, isActive: true },
+          { id: 'plan-uuid-b', name: '', pricePence: null, billingInterval: null, isFree: false, isActive: true },
+        ],
+      })
+
+      render(await CourseDetailPage(makeParams()))
+
+      expect(screen.getByText('Contact us')).toBeTruthy()
+      expect(screen.queryByText(/billed per/i)).toBeNull()
+      const actions = screen.getByTestId('subscribe-actions')
+      expect(actions.getAttribute('data-plan-id')).toBe('plan-uuid-a')
+    })
+
     it('hides the price and subscribe actions when the course has no plans', async () => {
       vi.mocked(fetchCourse).mockResolvedValue({ ...MOCK_COURSE, plans: [] })
 

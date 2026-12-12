@@ -15,8 +15,11 @@ const INTERVAL_LABELS: Record<BillingInterval, string> = {
  *  - only active plans count (the API already filters these out);
  *  - with no plans (or none active) there is nothing to buy → null;
  *  - with exactly one plan, use it;
- *  - with several plans, use the cheapest *paid* plan (lowest `pricePence`);
- *    if every plan is free, use the first free plan.
+ *  - with several plans, prefer the cheapest plan with a set price
+ *    (lowest `pricePence`); if no plan has a price, prefer a free plan;
+ *    failing both, use the first plan whose price is unknown (rendered as
+ *    "Contact us" by formatPlanPrice) rather than hiding the subscribe
+ *    actions — such plans are still subscribable (e.g. activation codes).
  *
  * Plan ids and course ids are independent — this never looks at course ids.
  */
@@ -25,12 +28,17 @@ export function pickCoursePlan(plans: PlanSummary[] | undefined | null): PlanSum
   if (active.length === 0) return null
   if (active.length === 1) return active[0]
 
-  const paid = active
+  const priced = active
     .filter((p) => !p.isFree && typeof p.pricePence === 'number')
     .sort((a, b) => (a.pricePence as number) - (b.pricePence as number))
-  if (paid.length > 0) return paid[0]
+  if (priced.length > 0) return priced[0]
 
-  return active.find((p) => p.isFree) ?? null
+  const free = active.find((p) => p.isFree)
+  if (free) return free
+
+  // No priced and no free plan: fall back to the first plan with an unknown
+  // price ("Contact us") instead of reporting the course as unpurchasable.
+  return active.find((p) => !p.isFree) ?? null
 }
 
 /**

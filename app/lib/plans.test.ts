@@ -70,6 +70,22 @@ describe('pickCoursePlan', () => {
 
     expect(pickCoursePlan([unknownPrice, MOCK_PLAN_ACTIVE])).toEqual(MOCK_PLAN_ACTIVE)
   })
+
+  it('falls back to an unpriced ("Contact us") plan when no plan has a price and none is free', () => {
+    // Mirrors the production "Safra" course: two active, non-free plans with
+    // pricePence null — subscribable via activation code, so a plan must be
+    // chosen rather than hiding the subscribe actions.
+    const unpricedA: PlanSummary = { ...MOCK_PLAN_ACTIVE, id: 'plan-8', pricePence: null, billingInterval: null }
+    const unpricedB: PlanSummary = { ...MOCK_PLAN_ACTIVE, id: 'plan-9', pricePence: null, billingInterval: null, name: '' }
+
+    expect(pickCoursePlan([unpricedA, unpricedB])).toEqual(unpricedA)
+  })
+
+  it('prefers a free plan over unpriced ("Contact us") plans', () => {
+    const unpriced: PlanSummary = { ...MOCK_PLAN_ACTIVE, id: 'plan-10', pricePence: null, billingInterval: null }
+
+    expect(pickCoursePlan([unpriced, MOCK_PLAN_FREE])).toEqual(MOCK_PLAN_FREE)
+  })
 })
 
 describe('formatPlanPrice', () => {
