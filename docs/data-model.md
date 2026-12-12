@@ -48,7 +48,7 @@ A `Course` is a collection of educational content (videos) organized under a spe
 | `sortOrder` | `number` | The display order of the course. |
 | `plans` | `PlanSummary[]` | The **active** plans linked to this course (`[]` when none) — the commercial info attached by `GET /courses` and `GET /courses/:id`. |
 
-**PlanSummary** (in `app/types/course.ts`) — the slice of plan data a course needs to render its price line and offer checkout: `id`, `name`, `pricePence`, `billingInterval`, `isFree`, `isActive`. When a course has several plans, the one displayed/used for checkout is chosen by `pickCoursePlan` (`app/lib/plans.ts`): the cheapest paid plan, or a free plan when none is paid; `null` (no price, no subscribe actions) when `plans` is empty.
+**PlanSummary** (in `app/types/course.ts`) — the slice of plan data a course needs to render its price line and offer checkout: `id`, `name`, `pricePence`, `billingInterval`, `isFree`, `isActive`. When a course has several plans, the one displayed/used for checkout is chosen by `pickCoursePlan` (`app/lib/plans.ts`): the cheapest plan with a set price, else a free plan, else the first unpriced ("Contact us") plan; `null` (no price, no subscribe actions) only when `plans` is empty (or nothing is active).
 
 **Derived types** (in `app/types/course.ts`):
 
