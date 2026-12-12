@@ -5,6 +5,11 @@ import { serverFetch } from '@/app/lib/serverFetch'
 
 const LIMIT = 20
 
+/**
+ * Fetch one course (GET /courses/:id — public). The response carries the
+ * course's commercial info in `plans[]` (active plans linked to the course).
+ * The id is a *course* id — never a plan id.
+ */
 export async function fetchCourse(courseId: string): Promise<Course | null> {
   const baseUrl = process.env.SUBSCRIPTION_MANAGEMENT_URL
 
@@ -14,16 +19,9 @@ export async function fetchCourse(courseId: string): Promise<Course | null> {
 
   const url = new URL(`/courses/${courseId}`, baseUrl)
 
-  const { getToken } = await auth()
-  const token = await getToken()
-  if (!token) {
-    throw new Error('User is not authenticated')
-  }
-
   const res = await serverFetch(url.toString(), {
     headers: {
       Accept: 'application/json',
-      Authorization: `Bearer ${token}`,
     },
     cache: 'no-store',
   })
@@ -38,6 +36,53 @@ export async function fetchCourse(courseId: string): Promise<Course | null> {
   return courseData as Course
 }
 
+/**
+ * Fetch the public course catalogue (GET /courses — paginated). Every
+ * published course with its commercial info attached (`plans[]`) — everything
+ * a catalogue card needs, with no separate GET /plans required.
+ */
+export async function fetchCatalog(offset = 0): Promise<CoursesResponse> {
+  const baseUrl = process.env.SUBSCRIPTION_MANAGEMENT_URL
+
+  if (!baseUrl) {
+    return { courses: [], hasMore: false, total: 0, offset, limit: LIMIT }
+  }
+
+  const url = new URL('/courses', baseUrl)
+  url.searchParams.set('limit', String(LIMIT))
+  url.searchParams.set('offset', String(offset))
+
+  const res = await serverFetch(url.toString(), {
+    headers: {
+      Accept: 'application/json',
+    },
+    cache: 'no-store',
+  })
+
+  if (!res.ok) {
+    throw new Error(`Courses API responded with ${res.status}`)
+  }
+
+  const json = await res.json()
+  const data = (Array.isArray(json) ? json : (json.data ?? [])) as Course[]
+  const pagination = json.pagination as
+    | { total: number; limit: number; offset: number; hasMore: boolean }
+    | undefined
+
+  return {
+    courses: data,
+    hasMore: pagination?.hasMore ?? false,
+    total: pagination?.total ?? data.length,
+    offset: pagination?.offset ?? offset,
+    limit: pagination?.limit ?? LIMIT,
+  }
+}
+
+/**
+ * The signed-in user's courses (GET /me/courses). This is the only correct
+ * source of subscription state: a course listed here means the user has an
+ * active subscription to a plan that grants access to it.
+ */
 export async function fetchCourses(offset = 0): Promise<CoursesResponse> {
   const baseUrl = process.env.SUBSCRIPTION_MANAGEMENT_URL
 

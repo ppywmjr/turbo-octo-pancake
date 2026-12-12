@@ -16,75 +16,110 @@ vi.mock('next/link', () => ({
 }))
 
 import CourseCatalogCard from '@/app/components/organisms/CourseCatalogCard'
-import type { Plan } from '@/app/types/plan'
+import type { Course, PlanSummary } from '@/app/types/course'
 
-const BASE_PLAN: Plan = {
-  id: 'plan-ballet',
-  name: 'Ballet Foundations',
-  description: 'Build your classical technique from the ground up.',
-  isFree: false,
-  billingInterval: 'monthly',
+const BASE_PLAN: PlanSummary = {
+  id: 'plan-uuid-ballet',
+  name: 'Ballet Monthly Plan',
   pricePence: 1999,
+  billingInterval: 'monthly',
+  isFree: false,
   isActive: true,
+}
+
+const BASE_COURSE: Course = {
+  id: 'course-uuid-ballet',
+  title: 'Ballet Foundations',
+  description: 'Build your classical technique from the ground up.',
   thumbnail: 'https://example.com/thumb.jpg',
+  sortOrder: 0,
+  plans: [BASE_PLAN],
 }
 
 describe('CourseCatalogCard', () => {
   afterEach(cleanup)
 
-  it('renders the plan name', () => {
-    render(<CourseCatalogCard plan={BASE_PLAN} />)
+  it('renders the course title', () => {
+    render(<CourseCatalogCard course={BASE_COURSE} />)
 
-    expect(screen.getByText(BASE_PLAN.name)).toBeTruthy()
+    expect(screen.getByText(BASE_COURSE.title)).toBeTruthy()
   })
 
-  it('renders the plan description', () => {
-    render(<CourseCatalogCard plan={BASE_PLAN} />)
+  it('renders the course description', () => {
+    render(<CourseCatalogCard course={BASE_COURSE} />)
 
-    expect(screen.getByText(BASE_PLAN.description!)).toBeTruthy()
+    expect(screen.getByText(BASE_COURSE.description!)).toBeTruthy()
   })
 
-  it('renders the formatted price', () => {
-    render(<CourseCatalogCard plan={BASE_PLAN} />)
+  it('renders the formatted price from the single linked plan', () => {
+    render(<CourseCatalogCard course={BASE_COURSE} />)
 
     expect(screen.getByText('£19.99 / month')).toBeTruthy()
   })
 
-  it('renders "Free" for a free plan', () => {
+  it('renders "Free" for a course whose only plan is free', () => {
     render(
       <CourseCatalogCard
-        plan={{ ...BASE_PLAN, isFree: true, pricePence: null, billingInterval: null }}
+        course={{
+          ...BASE_COURSE,
+          plans: [{ ...BASE_PLAN, isFree: true, pricePence: null, billingInterval: null }],
+        }}
       />,
     )
 
     expect(screen.getByText('Free')).toBeTruthy()
   })
 
-  it('links to the course detail page', () => {
-    render(<CourseCatalogCard plan={BASE_PLAN} />)
+  it('uses the cheapest paid plan when the course has several plans', () => {
+    render(
+      <CourseCatalogCard
+        course={{
+          ...BASE_COURSE,
+          plans: [
+            BASE_PLAN,
+            { id: 'plan-uuid-cheap', name: 'Budget', pricePence: 999, billingInterval: 'monthly', isFree: false, isActive: true },
+            { id: 'plan-uuid-pricey', name: 'Premium', pricePence: 4999, billingInterval: 'yearly', isFree: false, isActive: true },
+          ],
+        }}
+      />,
+    )
+
+    expect(screen.getByText('£9.99 / month')).toBeTruthy()
+  })
+
+  it('renders no price when the course has no plans', () => {
+    render(<CourseCatalogCard course={{ ...BASE_COURSE, plans: [] }} />)
+
+    expect(screen.queryByText('£19.99 / month')).toBeNull()
+    expect(screen.queryByText('Free')).toBeNull()
+    expect(screen.getByText(BASE_COURSE.title)).toBeTruthy()
+  })
+
+  it('links to the course detail page by course id', () => {
+    render(<CourseCatalogCard course={BASE_COURSE} />)
 
     const link = screen.getByRole('link')
-    expect(link.getAttribute('href')).toBe('/courses/plan-ballet')
+    expect(link.getAttribute('href')).toBe('/courses/course-uuid-ballet')
   })
 
   it('renders the thumbnail image when thumbnail is set', () => {
-    render(<CourseCatalogCard plan={BASE_PLAN} />)
+    render(<CourseCatalogCard course={BASE_COURSE} />)
 
     const img = screen.getByRole('img')
-    expect(img.getAttribute('src')).toBe(BASE_PLAN.thumbnail)
-    expect(img.getAttribute('alt')).toBe(BASE_PLAN.name)
+    expect(img.getAttribute('src')).toBe(BASE_COURSE.thumbnail)
+    expect(img.getAttribute('alt')).toBe(BASE_COURSE.title)
   })
 
   it('renders the fallback emoji when thumbnail is null', () => {
-    render(<CourseCatalogCard plan={{ ...BASE_PLAN, thumbnail: null }} />)
+    render(<CourseCatalogCard course={{ ...BASE_COURSE, thumbnail: null }} />)
 
     expect(screen.queryByRole('img')).toBeNull()
     expect(screen.getByText('🎓')).toBeTruthy()
   })
 
   it('omits the description when it is null', () => {
-    render(<CourseCatalogCard plan={{ ...BASE_PLAN, description: null }} />)
+    render(<CourseCatalogCard course={{ ...BASE_COURSE, description: null }} />)
 
-    expect(screen.getByText(BASE_PLAN.name)).toBeTruthy()
+    expect(screen.getByText(BASE_COURSE.title)).toBeTruthy()
   })
 })

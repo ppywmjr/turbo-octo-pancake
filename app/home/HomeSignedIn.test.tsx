@@ -24,9 +24,9 @@ vi.mock('@/app/components/organisms/CourseCard', () => ({
 }))
 
 vi.mock('@/app/components/organisms/CourseCatalogCard', () => ({
-  default: ({ plan }: { plan: { id: string; name: string } }) => (
-    <div data-testid="catalog-card" data-plan-id={plan.id}>
-      <span>{plan.name}</span>
+  default: ({ course }: { course: { id: string; title: string } }) => (
+    <div data-testid="catalog-card" data-course-id={course.id}>
+      <span>{course.title}</span>
     </div>
   ),
 }))
@@ -51,36 +51,32 @@ vi.mock('@/app/components/templates/CenterLayout', () => ({
 
 import HomeSignedIn from '@/app/home/HomeSignedIn'
 import type { Course, CourseWithProgress } from '@/app/types/course'
-import type { Plan } from '@/app/types/plan'
-
-const MOCK_PLAN: Plan = {
-  id: 'plan-flutter',
-  name: 'Flutter Development',
-  description: 'Master Flutter',
-  isFree: false,
-  billingInterval: 'monthly',
-  pricePence: 1999,
-  isActive: true,
-  thumbnail: null,
-}
-
-const MOCK_PLAN_EXTRA: Plan = {
-  id: 'plan-react',
-  name: 'React Advanced',
-  description: 'Advanced React',
-  isFree: false,
-  billingInterval: 'yearly',
-  pricePence: 9900,
-  isActive: true,
-  thumbnail: null,
-}
 
 const MOCK_COURSE: Course = {
-  id: 'plan-flutter',
+  id: 'course-uuid-flutter',
   title: 'Flutter Development',
   description: 'Master Flutter',
   thumbnail: null,
   sortOrder: 0,
+  plans: [
+    {
+      id: 'plan-uuid-flutter',
+      name: 'Flutter Development',
+      pricePence: 1999,
+      billingInterval: 'monthly',
+      isFree: false,
+      isActive: true,
+    },
+  ],
+}
+
+const MOCK_COURSE_EXTRA: Course = {
+  id: 'course-uuid-react',
+  title: 'React Advanced',
+  description: 'Advanced React',
+  thumbnail: null,
+  sortOrder: 1,
+  plans: [],
 }
 
 const EMPTY_COURSES: CourseWithProgress[] = []
@@ -100,35 +96,35 @@ describe('HomeSignedIn', () => {
 
   describe('when the user has no active courses', () => {
     it('renders the "Browse courses" heading', () => {
-      render(<HomeSignedIn courses={EMPTY_COURSES} availablePlans={[MOCK_PLAN]} errorCode={undefined} />)
+      render(<HomeSignedIn courses={EMPTY_COURSES} moreCourses={[MOCK_COURSE]} errorCode={undefined} />)
       expect(screen.getByRole('heading', { name: /browse courses/i })).toBeTruthy()
     })
 
-    it('renders a catalog card for each available plan', () => {
-      render(<HomeSignedIn courses={EMPTY_COURSES} availablePlans={[MOCK_PLAN, MOCK_PLAN_EXTRA]} errorCode={undefined} />)
+    it('renders a catalog card for each catalog course', () => {
+      render(<HomeSignedIn courses={EMPTY_COURSES} moreCourses={[MOCK_COURSE, MOCK_COURSE_EXTRA]} errorCode={undefined} />)
       const cards = screen.getAllByTestId('catalog-card')
       expect(cards).toHaveLength(2)
-      expect(cards[0].getAttribute('data-plan-id')).toBe('plan-flutter')
-      expect(cards[1].getAttribute('data-plan-id')).toBe('plan-react')
+      expect(cards[0].getAttribute('data-course-id')).toBe('course-uuid-flutter')
+      expect(cards[1].getAttribute('data-course-id')).toBe('course-uuid-react')
     })
 
     it('does not show a "My Courses" heading', () => {
-      render(<HomeSignedIn courses={EMPTY_COURSES} availablePlans={[MOCK_PLAN]} errorCode={undefined} />)
+      render(<HomeSignedIn courses={EMPTY_COURSES} moreCourses={[MOCK_COURSE]} errorCode={undefined} />)
       expect(screen.queryByRole('heading', { name: /my courses/i })).toBeNull()
     })
 
     it('does not show a "More courses" heading', () => {
-      render(<HomeSignedIn courses={EMPTY_COURSES} availablePlans={[MOCK_PLAN]} errorCode={undefined} />)
+      render(<HomeSignedIn courses={EMPTY_COURSES} moreCourses={[MOCK_COURSE]} errorCode={undefined} />)
       expect(screen.queryByRole('heading', { name: /more courses/i })).toBeNull()
     })
 
     it('renders the error notification when an error code is present', () => {
-      render(<HomeSignedIn courses={EMPTY_COURSES} availablePlans={[MOCK_PLAN]} errorCode="unauthorized" />)
+      render(<HomeSignedIn courses={EMPTY_COURSES} moreCourses={[MOCK_COURSE]} errorCode="unauthorized" />)
       expect(screen.getByTestId('error-notification')).toBeTruthy()
     })
 
     it('wraps content in CenterLayout', () => {
-      render(<HomeSignedIn courses={EMPTY_COURSES} availablePlans={[MOCK_PLAN]} errorCode={undefined} />)
+      render(<HomeSignedIn courses={EMPTY_COURSES} moreCourses={[MOCK_COURSE]} errorCode={undefined} />)
       expect(screen.getByTestId('center-layout')).toBeTruthy()
     })
   })
@@ -137,19 +133,19 @@ describe('HomeSignedIn', () => {
 
   describe('when the user has active courses', () => {
     it('renders the "My Courses" heading', () => {
-      render(<HomeSignedIn courses={[MOCK_COURSE_WITH_PROGRESS]} availablePlans={[MOCK_PLAN_EXTRA]} errorCode={undefined} />)
+      render(<HomeSignedIn courses={[MOCK_COURSE_WITH_PROGRESS]} moreCourses={[MOCK_COURSE_EXTRA]} errorCode={undefined} />)
       expect(screen.getByRole('heading', { name: /my courses/i })).toBeTruthy()
     })
 
     it('renders a course card for each enrolled course', () => {
-      render(<HomeSignedIn courses={[MOCK_COURSE_WITH_PROGRESS]} availablePlans={[MOCK_PLAN_EXTRA]} errorCode={undefined} />)
+      render(<HomeSignedIn courses={[MOCK_COURSE_WITH_PROGRESS]} moreCourses={[MOCK_COURSE_EXTRA]} errorCode={undefined} />)
       const cards = screen.getAllByTestId('course-card')
       expect(cards).toHaveLength(1)
-      expect(cards[0].getAttribute('data-course-id')).toBe('plan-flutter')
+      expect(cards[0].getAttribute('data-course-id')).toBe('course-uuid-flutter')
     })
 
     it('passes video progress to the course card', () => {
-      render(<HomeSignedIn courses={[MOCK_COURSE_WITH_PROGRESS]} availablePlans={[MOCK_PLAN_EXTRA]} errorCode={undefined} />)
+      render(<HomeSignedIn courses={[MOCK_COURSE_WITH_PROGRESS]} moreCourses={[MOCK_COURSE_EXTRA]} errorCode={undefined} />)
       const card = screen.getByTestId('course-card')
       expect(card.getAttribute('data-progress')).toBe('1/3')
     })
@@ -158,7 +154,7 @@ describe('HomeSignedIn', () => {
       render(
         <HomeSignedIn
           courses={[{ course: MOCK_COURSE, progress: null }]}
-          availablePlans={[]}
+          moreCourses={[]}
           errorCode={undefined}
         />,
       )
@@ -166,21 +162,21 @@ describe('HomeSignedIn', () => {
       expect(card.getAttribute('data-progress')).toBe('none')
     })
 
-    it('renders the "More courses" heading with available plans', () => {
-      render(<HomeSignedIn courses={[MOCK_COURSE_WITH_PROGRESS]} availablePlans={[MOCK_PLAN_EXTRA]} errorCode={undefined} />)
+    it('renders the "More courses" heading with the not-enrolled catalog courses', () => {
+      render(<HomeSignedIn courses={[MOCK_COURSE_WITH_PROGRESS]} moreCourses={[MOCK_COURSE_EXTRA]} errorCode={undefined} />)
       expect(screen.getByRole('heading', { name: /more courses/i })).toBeTruthy()
       const catalogCards = screen.getAllByTestId('catalog-card')
       expect(catalogCards).toHaveLength(1)
-      expect(catalogCards[0].getAttribute('data-plan-id')).toBe('plan-react')
+      expect(catalogCards[0].getAttribute('data-course-id')).toBe('course-uuid-react')
     })
 
-    it('does not show "More courses" when there are no available plans', () => {
-      render(<HomeSignedIn courses={[MOCK_COURSE_WITH_PROGRESS]} availablePlans={[]} errorCode={undefined} />)
+    it('does not show "More courses" when there are no other courses', () => {
+      render(<HomeSignedIn courses={[MOCK_COURSE_WITH_PROGRESS]} moreCourses={[]} errorCode={undefined} />)
       expect(screen.queryByRole('heading', { name: /more courses/i })).toBeNull()
     })
 
     it('renders the error notification when an error code is present', () => {
-      render(<HomeSignedIn courses={[MOCK_COURSE_WITH_PROGRESS]} availablePlans={[]} errorCode="unauthorized" />)
+      render(<HomeSignedIn courses={[MOCK_COURSE_WITH_PROGRESS]} moreCourses={[]} errorCode="unauthorized" />)
       expect(screen.getByTestId('error-notification')).toBeTruthy()
     })
   })

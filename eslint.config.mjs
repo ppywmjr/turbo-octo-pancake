@@ -15,6 +15,9 @@ const eslintConfig = defineConfig([
     ".stryker-tmp/**",
     "coverage/**",
     "scripts/**",
+    // Generated test artifacts (Playwright HTML report + traces, test output)
+    "playwright-report/**",
+    "e2e-tests/test-results/**",
     // Mock files for development
     "**/*.mock.ts"
   ]),

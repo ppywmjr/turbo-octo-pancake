@@ -38,11 +38,11 @@ describe('SubscribeActions', () => {
   })
 
   describe('when signed in', () => {
-    it('hides the SubscribeButton (temporarily) and renders ActivateCodeButton', () => {
+    it('renders the SubscribeButton with the plan id and the ActivateCodeButton', () => {
       render(<SubscribeActions planId="plan-1" isSignedIn />)
 
-      // Temporary: subscribe button hidden, only activate is visible
-      expect(screen.queryByTestId('subscribe-button')).toBeNull()
+      const button = screen.getByTestId('subscribe-button')
+      expect(button.getAttribute('data-plan-id')).toBe('plan-1')
       expect(screen.getByTestId('activate-code-button')).toBeTruthy()
     })
 
@@ -55,11 +55,10 @@ describe('SubscribeActions', () => {
   })
 
   describe('when signed out', () => {
-    it('hides "Proceed to payment" (temporarily) and renders "Activate code"', () => {
+    it('renders "Proceed to payment" and "Activate code" prompts', () => {
       render(<SubscribeActions planId="plan-1" isSignedIn={false} />)
 
-      // Temporary: subscribe button hidden, only activate is visible
-      expect(screen.queryByRole('button', { name: /proceed to payment/i })).toBeNull()
+      expect(screen.getByRole('button', { name: /proceed to payment/i })).toBeTruthy()
       expect(screen.getByRole('button', { name: /activate code/i })).toBeTruthy()
     })
 
@@ -68,6 +67,14 @@ describe('SubscribeActions', () => {
 
       expect(screen.queryByTestId('subscribe-button')).toBeNull()
       expect(screen.queryByTestId('activate-code-button')).toBeNull()
+    })
+
+    it('opens the Clerk sign-in modal when "Proceed to payment" is clicked', () => {
+      render(<SubscribeActions planId="plan-1" isSignedIn={false} />)
+
+      fireEvent.click(screen.getByRole('button', { name: /proceed to payment/i }))
+
+      expect(mockOpenSignIn).toHaveBeenCalled()
     })
 
     it('opens the Clerk sign-in modal when "Activate code" is clicked', () => {

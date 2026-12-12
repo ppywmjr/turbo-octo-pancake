@@ -1,8 +1,8 @@
 import Image from 'next/image'
 import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
-import { fetchPlanById, formatPlanPrice, formatBillingInterval } from '@/app/lib/plans'
-import { fetchCourses } from '@/app/lib/courses'
+import { fetchCourse, fetchCourses } from '@/app/lib/courses'
+import { pickCoursePlan, formatPlanPrice, formatBillingInterval } from '@/app/lib/plans'
 import { fetchCourseVideos, fetchCourseSyllabus } from '@/app/lib/courseVideos'
 import CenterLayout from '@/app/components/templates/CenterLayout'
 import ButtonBack from '@/app/components/atoms/ButtonBack'
@@ -19,27 +19,38 @@ import {
 import type { Video } from '@/app/types/video'
 
 /**
- * Course detail page — the place to subscribe to a course.
+ * Course detail page — the place to subscribe to a course. Keyed by *course*
+ * id (GET /courses/:id); the course payload carries its commercial info in
+ * `plans[]` (active plans linked to the course), so no GET /plans is needed.
  *
  * Every course is visible to everyone (signed out and signed in). The page
  * adapts to the user's state:
  *
- * - Not enrolled (signed out or signed in): price + "Proceed to payment" +
- *   "Activate code", and a locked syllabus preview (titles only).
- * - Enrolled: "Continue" (next unwatched video) + "View all videos", and the
- *   full syllabus with per-video progress.
+ * - Not enrolled (signed out or signed in): price (from the chosen plan — see
+ *   pickCoursePlan) + "Proceed to payment" + "Activate code", and a locked
+ *   syllabus preview (titles only). Both subscribe actions are hidden when the
+ *   course has no active plans.
+ * - Enrolled (detected via GET /me/courses): "Continue" (next unwatched
+ *   video) + "View all videos", and the full syllabus with per-video progress.
  */
 export default async function CourseDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>
 }) {
-  const { id: planId } = await params
+  const { id: courseId } = await params
 
-  const plan = await fetchPlanById(planId)
-  if (!plan) {
-    redirect('/?error=plan_not_found')
+  let course = null
+  try {
+    course = await fetchCourse(courseId)
+  } catch {
+    course = null
   }
+  if (!course) {
+    redirect('/?error=course_not_found')
+  }
+
+  const plan = pickCoursePlan(course.plans)
 
   const { userId } = await auth()
 
@@ -47,7 +58,7 @@ export default async function CourseDetailPage({
   if (userId) {
     try {
       const { courses } = await fetchCourses()
-      isEnrolled = courses.some((c) => c.id === planId)
+      isEnrolled = courses.some((c) => c.id === courseId)
     } catch {
       // If we can't fetch the user's courses, treat them as not enrolled
     }
@@ -58,13 +69,13 @@ export default async function CourseDetailPage({
 
   if (isEnrolled) {
     try {
-      enrolledVideos = await fetchCourseVideos(planId)
+      enrolledVideos = await fetchCourseVideos(courseId)
     } catch {
       enrolledVideos = null
     }
   } else {
     try {
-      syllabus = await fetchCourseSyllabus(planId)
+      syllabus = await fetchCourseSyllabus(courseId)
     } catch {
       syllabus = []
     }
@@ -79,10 +90,10 @@ export default async function CourseDetailPage({
       <article className="w-full max-w-3xl">
         {/* Course banner */}
         <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-[var(--color-surface)]">
-          {plan.thumbnail ? (
+          {course.thumbnail ? (
             <Image
-              src={plan.thumbnail}
-              alt={plan.name}
+              src={course.thumbnail}
+              alt={course.title}
               fill
               className="object-cover"
               unoptimized
@@ -96,34 +107,36 @@ export default async function CourseDetailPage({
 
         <div className="mt-6 flex flex-col gap-4">
           <PageLabel>Course</PageLabel>
-          <SectionHeading>{plan.name}</SectionHeading>
-          {plan.description && <BodyText>{plan.description}</BodyText>}
+          <SectionHeading>{course.title}</SectionHeading>
+          {course.description && <BodyText>{course.description}</BodyText>}
 
           {isEnrolled ? (
             <div className="flex flex-col gap-3">
               {nextVideo && (
                 <ButtonLink
-                  href={`/courses/${planId}/videos/${nextVideo.id}`}
+                  href={`/courses/${courseId}/videos/${nextVideo.id}`}
                   variant="primary"
                 >
                   Continue
                 </ButtonLink>
               )}
-              <ButtonLink href={`/courses/${planId}/videos`} variant="secondary">
+              <ButtonLink href={`/courses/${courseId}/videos`} variant="secondary">
                 View all videos
               </ButtonLink>
             </div>
           ) : (
             <>
-              <div className="rounded-xl bg-[var(--color-surface)] px-5 py-4">
-                <PriceText size="large">{formatPlanPrice(plan)}</PriceText>
-                {plan.billingInterval && !plan.isFree && (
-                  <BillingInfo>
-                    Billed per {formatBillingInterval(plan.billingInterval)}
-                  </BillingInfo>
-                )}
-              </div>
-              <SubscribeActions planId={planId} isSignedIn={Boolean(userId)} />
+              {plan && (
+                <div className="rounded-xl bg-[var(--color-surface)] px-5 py-4">
+                  <PriceText size="large">{formatPlanPrice(plan)}</PriceText>
+                  {plan.billingInterval && !plan.isFree && (
+                    <BillingInfo>
+                      Billed per {formatBillingInterval(plan.billingInterval)}
+                    </BillingInfo>
+                  )}
+                </div>
+              )}
+              {plan && <SubscribeActions planId={plan.id} isSignedIn={Boolean(userId)} />}
             </>
           )}
 
@@ -132,7 +145,7 @@ export default async function CourseDetailPage({
             enrolledVideos && enrolledVideos.length > 0 ? (
               <section className="mt-4 flex flex-col gap-4">
                 <SectionHeading as="h3">What you&apos;ll learn</SectionHeading>
-                <SyllabusList videos={enrolledVideos} courseId={planId} />
+                <SyllabusList videos={enrolledVideos} courseId={courseId} />
               </section>
             ) : (
               <BodyText muted className="mt-4">
@@ -142,7 +155,7 @@ export default async function CourseDetailPage({
           ) : syllabus.length > 0 ? (
             <section className="mt-4 flex flex-col gap-4">
               <SectionHeading as="h3">What you&apos;ll learn</SectionHeading>
-              <SyllabusList videos={syllabus} courseId={planId} locked />
+              <SyllabusList videos={syllabus} courseId={courseId} locked />
             </section>
           ) : null}
         </div>

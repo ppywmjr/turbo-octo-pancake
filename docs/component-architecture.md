@@ -28,8 +28,8 @@ The application follows a modular component structure, primarily organized withi
 ### Browsing & subscribing (course detail page)
 
 1.  A visitor (signed out or in) browses the catalog on the home page; each `CourseCatalogCard` links to `/courses/[id]`.
-2.  The course detail page renders the plan (fetched server-side via `fetchPlanById`), the price (`formatPlanPrice`), and:
-    *   **Not enrolled**: `SubscribeActions` — "Proceed to payment" (`SubscribeButton` → `POST /api/plans/[planId]/checkout`) and "Activate code" (`ActivateCodeButton` → `ActivationCodeModal` → `POST /api/me/subscriptions`). While signed out, both actions open the Clerk sign-in modal first.
+2.  The course detail page fetches the course server-side via `fetchCourse` (`GET /courses/:id`, keyed by **course id**) and renders the price from the course's `plans[]` (`pickCoursePlan` + `formatPlanPrice`), and:
+    *   **Not enrolled**: `SubscribeActions` — "Proceed to payment" (`SubscribeButton` → `POST /api/plans/[planId]/checkout`, using the chosen plan's id from `plans[]`) and "Activate code" (`ActivateCodeButton` → `ActivationCodeModal` → `POST /api/me/subscriptions`, code-only — the back end resolves the plan). Both actions are hidden when the course has no active plans. While signed out, both actions open the Clerk sign-in modal first.
     *   **Enrolled**: "Continue" / "View all videos" links plus the full `SyllabusList` with Watched / In Progress badges.
 3.  The locked syllabus preview for non-enrolled users comes from the public upstream endpoint `GET /courses/:id/videos` (`fetchCourseSyllabus`) — video titles are public, watching requires enrollment.
 
@@ -48,7 +48,7 @@ The application maintains a clear separation between UI components and business 
 
 ### 2. Client vs. Server Components (Next.js)
 The application makes strategic use of Next.js's component models:
-*   **Server Components**: Used for data-heavy tasks such as fetching plans, courses, and videos from the backend (e.g., `HomeContent`, `HomeSignedIn`, the course detail page, `CourseCatalogCard`, `SyllabusList`).
+*   **Server Components**: Used for data-heavy tasks such as fetching the course catalog, the user's courses, and videos from the backend (e.g., `HomeContent`, `HomeSignedIn`, the course detail page, `CourseCatalogCard`, `SyllabusList`).
 *   **Client Components**: Used for interactive elements that require browser-side state or effects (e.g., `AuthSync`, `SubscribeButton`, `ActivateCodeButton`, `SubscribeActions`, `ActivationCodeModal`). These are marked with the `'use client'` directive.
 
 ### 3. Responsive Design

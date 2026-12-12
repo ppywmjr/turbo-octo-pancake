@@ -8,15 +8,25 @@
  * It implements every upstream endpoint the app calls (see docs/api-reference.md
  * and app/lib/*), backed by in-memory state seeded from ./data.ts. State is
  * mutated as you use the app (progress updates, activations), and resets on a
- * fresh `pnpm mock`. Course subscriptions and video progress are keyed by the
- * Clerk session id, so each signed-in session (e.g. each e2e device run) is
- * isolated from the others — no shared-state collisions between parallel runs.
+ * fresh `pnpm mock`.
+ *
+ * Plans and courses are separate entities with independent ids, linked
+ * many-to-many via `planLinks` in ./data.ts:
+ *  - GET /courses and GET /courses/:id attach the linked, active plans to
+ *    each course as `plans[]`;
+ *  - subscriptions are always to a PLAN; GET /me/courses derives the caller's
+ *    courses from their plan subscriptions through the links;
+ *  - the /me/… access checks are keyed off that derivation.
+ *
+ * Subscriptions and video progress are keyed by the Clerk session id, so each
+ * signed-in session (e.g. each e2e device run) is isolated from the others —
+ * no shared-state collisions between parallel runs.
  *
  * This is intentionally dependency-free (node:http only) and accepts any request
  * without validating the Clerk Bearer token / internal API key — it's a local
  * dev stub, not a security boundary. The one exception: the /me/ video routes
  * enforce the subscription check and respond 401 when the session has no
- * course, mirroring the backend's access control so the unauthorized-access
+ * access, mirroring the backend's access control so the unauthorized-access
  * e2e journey can exercise the app's redirect-to-error flow.
  */
 
@@ -24,7 +34,9 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import {
   courses as seedCourses,
   plans as seedPlans,
+  planLinks as seedPlanLinks,
   videosByCourse as seedVideos,
+  FLUTTER_PLAN_ID,
   type Course,
   type Plan,
   type Video,
@@ -32,23 +44,42 @@ import {
 
 const PORT = Number(process.env.MOCK_PORT ?? 3011)
 /** Plan that any activation code subscribes to (local-dev simplification). */
-const ACTIVATION_PLAN_ID = 'plan-flutter'
+const ACTIVATION_PLAN_ID = FLUTTER_PLAN_ID
+
+/** The commercial slice of a plan attached to courses as `plans[]`. */
+interface PlanSummary {
+  id: string
+  name: string
+  pricePence: number | null
+  billingInterval: Plan['billingInterval']
+  isFree: boolean
+  isActive: boolean
+}
+
+/** A course as returned by the API: course fields + its linked active plans. */
+interface CourseWithPlans extends Course {
+  plans: PlanSummary[]
+}
 
 // ── In-memory state (deep-cloned from seed so restarts reset it) ─────────────
 const state: {
   plans: Plan[]
   courses: Course[]
-  coursesBySession: Map<string, Course[]>
+  planLinks: { planId: string; courseId: string }[]
+  /** Plan subscriptions per Clerk session id. */
+  subscribedPlansBySession: Map<string, string[]>
   videosBySession: Map<string, Record<string, Video[]>>
 } = {
   plans: structuredClone(seedPlans),
-  // The course catalog (id -> title/description), used by GET /courses/[id].
+  // The course catalog (id -> title/description), served by GET /courses.
   courses: structuredClone(seedCourses),
-  // Course subscriptions are keyed by the Clerk session id so each signed-in
+  // The many-to-many plan↔course links.
+  planLinks: structuredClone(seedPlanLinks),
+  // Plan subscriptions are keyed by the Clerk session id so each signed-in
   // session (e.g. each e2e device run) is isolated from the others. A fresh
-  // browser signs in with a fresh session, so it always starts with no courses
-  // — no shared-state collisions between parallel runs.
-  coursesBySession: new Map(),
+  // browser signs in with a fresh session, so it always starts with no
+  // subscriptions — no shared-state collisions between parallel runs.
+  subscribedPlansBySession: new Map(),
   // Video progress is keyed the same way: each session gets its own deep clone
   // of the seeded videos, so one session's playback never leaks into another's
   // (e.g. parallel e2e device runs of the same journey).
@@ -103,27 +134,77 @@ function getSessionId(req: IncomingMessage): string {
   }
 }
 
-/** The caller's courses (per session; created on first access). */
-function getCourses(req: IncomingMessage): Course[] {
+/** The linked, active plans of a course, in its `plans[]` shape. */
+function plansForCourse(courseId: string): PlanSummary[] {
+  const linkedPlanIds = state.planLinks
+    .filter((link) => link.courseId === courseId)
+    .map((link) => link.planId)
+  return state.plans
+    .filter((plan) => plan.isActive && linkedPlanIds.includes(plan.id))
+    .map((plan) => ({
+      id: plan.id,
+      name: plan.name,
+      pricePence: plan.pricePence,
+      billingInterval: plan.billingInterval,
+      isFree: plan.isFree,
+      isActive: plan.isActive,
+    }))
+}
+
+/** A course with its commercial info attached. */
+function courseWithPlans(course: Course): CourseWithPlans {
+  return { ...course, plans: plansForCourse(course.id) }
+}
+
+/** The catalog sorted by sortOrder (the order courses are published). */
+function catalogSorted(): Course[] {
+  return [...state.courses].sort((a, b) => a.sortOrder - b.sortOrder)
+}
+
+/** The caller's plan subscriptions (per session; created on first access). */
+function getSubscribedPlans(req: IncomingMessage): string[] {
   const sessionId = getSessionId(req)
-  let courses = state.coursesBySession.get(sessionId)
-  if (!courses) {
-    courses = []
-    state.coursesBySession.set(sessionId, courses)
+  let plans = state.subscribedPlansBySession.get(sessionId)
+  if (!plans) {
+    plans = []
+    state.subscribedPlansBySession.set(sessionId, plans)
   }
-  return courses
+  return plans
 }
 
 /**
- * Access check for the /me/ video routes: the session must have a
- * subscription to the course, mirroring the real backend's access control.
- * The unauthorized-access journey (wireframe/user-journeys/
+ * The courses the caller can access: every catalog course linked (via
+ * planLinks) to one of their subscribed plans. This is the only source of
+ * subscription state — never a comparison of course ids against plan ids.
+ */
+function getCoursesForSession(req: IncomingMessage): Course[] {
+  const subscribed = getSubscribedPlans(req)
+  const grantedCourseIds = new Set(
+    state.planLinks
+      .filter((link) => subscribed.includes(link.planId))
+      .map((link) => link.courseId),
+  )
+  return catalogSorted().filter((course) => grantedCourseIds.has(course.id))
+}
+
+/**
+ * Access check for the /me/ video routes: the caller must have a subscription
+ * to a plan that grants the course, mirroring the real backend's access
+ * control. The unauthorized-access journey (wireframe/user-journeys/
  * error-unauthorized-access.html) models the denial as a 401, which is what
  * the app's BFF redirects on (see app/courses/[id]/videos/page.tsx).
  */
 function requireCourseAccess(req: IncomingMessage, courseId: string, res: ServerResponse): boolean {
-  const courses = getCourses(req)
-  if (!courses.some((c) => c.id === courseId)) {
+  const course = state.courses.find((c) => c.id === courseId)
+  if (!course) {
+    sendJson(res, 404, { success: false, error: 'Course not found' })
+    return false
+  }
+  const subscribed = getSubscribedPlans(req)
+  const granted = state.planLinks.some(
+    (link) => link.courseId === courseId && subscribed.includes(link.planId),
+  )
+  if (!granted) {
     sendJson(res, 401, { success: false, error: 'Unauthorized' })
     return false
   }
@@ -134,7 +215,7 @@ function requireCourseAccess(req: IncomingMessage, courseId: string, res: Server
  * The caller's videos (per session; seeded on first access). Each session
  * gets its own deep clone of the seed, so progress updates from one session
  * (e.g. one e2e device run) never affect another — the same isolation as
- * coursesBySession.
+ * subscribedPlansBySession.
  */
 function getVideos(req: IncomingMessage, courseId: string): Video[] {
   const sessionId = getSessionId(req)
@@ -151,10 +232,31 @@ function handlePlans(res: ServerResponse) {
   sendJson(res, 200, { success: true, data: state.plans })
 }
 
+function handleCatalog(url: URL, res: ServerResponse) {
+  const limit = Number(url.searchParams.get('limit') ?? 20) || 20
+  const offset = Number(url.searchParams.get('offset') ?? 0) || 0
+  const all = catalogSorted().map(courseWithPlans)
+  const total = all.length
+  const page = all.slice(offset, offset + limit)
+  sendJson(res, 200, {
+    success: true,
+    data: page,
+    pagination: { total, limit, offset, hasMore: offset + limit < total },
+  })
+}
+
+function handleCourse(courseId: string, res: ServerResponse) {
+  const course = state.courses.find((c) => c.id === courseId)
+  if (!course) {
+    return sendJson(res, 404, { success: false, error: 'Course not found' })
+  }
+  sendJson(res, 200, { success: true, data: courseWithPlans(course) })
+}
+
 function handleMyCourses(req: IncomingMessage, url: URL, res: ServerResponse) {
   const limit = Number(url.searchParams.get('limit') ?? 20) || 20
   const offset = Number(url.searchParams.get('offset') ?? 0) || 0
-  const courses = getCourses(req)
+  const courses = getCoursesForSession(req).map(courseWithPlans)
   const total = courses.length
   const page = courses.slice(offset, offset + limit)
   sendJson(res, 200, {
@@ -177,36 +279,24 @@ async function handleSubscriptions(req: IncomingMessage, res: ServerResponse) {
     return sendJson(res, 400, { success: false, error: 'Invalid code' })
   }
 
+  // The back end resolves which plan the code belongs to; the mock maps every
+  // valid code to the Flutter plan (local-dev simplification).
   const targetPlan = state.plans.find((p) => p.id === ACTIVATION_PLAN_ID) ?? state.plans[0]
   if (!targetPlan) {
     return sendJson(res, 404, { success: false, error: 'No plan available to activate' })
   }
 
-  const courses = getCourses(req)
-  if (courses.some((c) => c.id === targetPlan.id)) {
+  const subscribed = getSubscribedPlans(req)
+  if (subscribed.includes(targetPlan.id)) {
     return sendJson(res, 409, {
       success: false,
       error: 'You already have a subscription to this plan',
     })
   }
 
-  courses.push({
-    id: targetPlan.id,
-    title: targetPlan.name,
-    description: targetPlan.description,
-    thumbnail: targetPlan.thumbnail,
-    sortOrder: courses.length,
-  })
+  subscribed.push(targetPlan.id)
 
   sendJson(res, 201, { success: true })
-}
-
-function handleCourse(courseId: string, res: ServerResponse) {
-  const course = state.courses.find((c) => c.id === courseId)
-  if (!course) {
-    return sendJson(res, 404, { success: false, error: 'Course not found' })
-  }
-  sendJson(res, 200, { success: true, data: course })
 }
 
 /**
@@ -263,9 +353,9 @@ function handleSignup(_req: IncomingMessage, res: ServerResponse) {
   res.writeHead(202).end()
 }
 
-/** Dev convenience: clear all per-session state (courses + video progress). */
+/** Dev convenience: clear all per-session state (subscriptions + video progress). */
 function handleReset(res: ServerResponse) {
-  state.coursesBySession.clear()
+  state.subscribedPlansBySession.clear()
   state.videosBySession.clear()
   sendJson(res, 200, { success: true })
 }
@@ -280,6 +370,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   console.log(`[mock] ${method} ${path}`)
 
   if (method === 'GET' && segments.join('/') === 'plans') return handlePlans(res)
+  if (method === 'GET' && segments.join('/') === 'courses') return handleCatalog(url, res)
   if (method === 'GET' && segments.join('/') === 'me/courses') return handleMyCourses(req, url, res)
   if (method === 'POST' && segments.join('/') === 'me/subscriptions')
     return handleSubscriptions(req, res)
@@ -315,7 +406,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   sendJson(res, 404, { success: false, error: `No mock route for ${method} ${path}` })
 }
 
-// ── Server ────────────────────────────────────────────────────────────────────
+// ── Server ────────────────────────────────────────────────────────────────────────────
 const server = createServer((req, res) => {
   route(req, res).catch((err) => {
     console.error('[mock] error handling request:', err)
@@ -327,7 +418,7 @@ const server = createServer((req, res) => {
 
 server.listen(PORT, () => {
   console.log(`[mock] Subscription-management mock server listening on http://localhost:${PORT}`)
-  console.log(`[mock] Seeded ${state.plans.length} plans (course + video state is per session).`)
+  console.log(`[mock] Seeded ${state.plans.length} plans and ${state.courses.length} courses (subscription/video state is per session).`)
   console.log(
     `[mock] Tip: any activation code subscribes to plan "${ACTIVATION_PLAN_ID}" (codes starting with "INVALID" are rejected with 400).`,
   )

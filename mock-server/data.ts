@@ -3,8 +3,14 @@
  *
  * Shapes mirror the real upstream service responses consumed by this app:
  *  - Plan   -> app/types/plan.ts
- *  - Course -> app/types/course.ts
+ *  - Course -> app/types/course.ts (with `plans[]` attached by the server)
  *  - Video  -> app/types/video.ts
+ *
+ * Plans and courses are SEPARATE entities with independent ids (UUID-ish here,
+ * UUIDs on the real backend) — a course id never equals a plan id. The
+ * plan↔course relationship is many-to-many and expressed via `planLinks`
+ * below; a plan grants access to every course it is linked to. The server
+ * attaches the linked (active) plans to each course as `plans[]`.
  *
  * The mock server deep-clones this on startup and mutates it in memory, so a
  * fresh `pnpm mock` always starts from this baseline.
@@ -38,13 +44,18 @@ export interface Video {
   progressSecs: number
 }
 
+export const FLUTTER_PLAN_ID = 'c0a8a1b2-3d4e-4f5a-9b7c-1e2d3f4a5b60'
+export const FREE_PLAN_ID = 'd1b9b2c3-4e5f-4a6b-8c7d-2f3e4a5b6c71'
+export const FLUTTER_COURSE_ID = 'e2c0c3d4-5f6a-4b7c-9d8e-3a4f5b6c7d82'
+export const FREE_COURSE_ID = 'f3d1d4e5-6a7b-4c8d-ae9f-4b5a6c7d8e93'
+
 /**
- * Plans. The home page features the plan named exactly
- * "Flutters Online Training Programme" when present, so we keep that name.
+ * Plans. The e2e journeys feature the course named exactly
+ * "Flutters Online Training Programme" (via its plan), so we keep that name.
  */
 export const plans: Plan[] = [
   {
-    id: 'plan-flutter',
+    id: FLUTTER_PLAN_ID,
     name: 'Flutters Online Training Programme',
     description: 'Master Flutter development from scratch with hands-on projects.',
     isFree: false,
@@ -54,7 +65,7 @@ export const plans: Plan[] = [
     thumbnail: 'https://i.ytimg.com/vi/qnJ6LTcDHqs/hqdefault.jpg',
   },
   {
-    id: 'plan-free',
+    id: FREE_PLAN_ID,
     name: 'Free Starter Plan',
     description: 'A free plan to explore the platform.',
     isFree: true,
@@ -66,26 +77,44 @@ export const plans: Plan[] = [
 ]
 
 /**
- * Courses. A course id that matches a plan id is treated as "subscribed" by the
- * home page (it compares course ids against plan ids), so `plan-flutter` doubles
- * as the subscribed course for that plan.
+ * Courses. Each course's id is independent of any plan id; the commercial
+ * side comes from the linked plans (see planLinks). Thumbnails mirror the
+ * plans' so the rendered catalog matches the historical screenshots.
  */
 export const courses: Course[] = [
   {
-    id: 'plan-flutter',
+    id: FLUTTER_COURSE_ID,
     title: 'Flutters Online Training Programme',
     description: 'Master Flutter development from scratch with hands-on projects.',
-    thumbnail: 'https://i.ytimg.com/vi/irhT5ktBg-4/hqdefault.jpg',
+    thumbnail: 'https://i.ytimg.com/vi/qnJ6LTcDHqs/hqdefault.jpg',
     sortOrder: 0,
+  },
+  {
+    id: FREE_COURSE_ID,
+    title: 'Free Starter Plan',
+    description: 'A free plan to explore the platform.',
+    thumbnail: 'https://i.ytimg.com/vi/Zb-nruUTCGo/hqdefault.jpg',
+    sortOrder: 1,
   },
 ]
 
 /**
- * Videos grouped by course id. A mix of watched / in-progress / untouched so the
- * status badges render meaningfully.
+ * The many-to-many plan↔course links. A plan grants access to every course it
+ * is linked to; GET /courses and GET /courses/:id attach the linked, active
+ * plans to each course as `plans[]`, and /me/courses derives a session's
+ * courses from its plan subscriptions through these links.
+ */
+export const planLinks: { planId: string; courseId: string }[] = [
+  { planId: FLUTTER_PLAN_ID, courseId: FLUTTER_COURSE_ID },
+  { planId: FREE_PLAN_ID, courseId: FREE_COURSE_ID },
+]
+
+/**
+ * Videos grouped by COURSE id. A mix of watched / in-progress / untouched so
+ * the status badges render meaningfully.
  */
 export const videosByCourse: Record<string, Video[]> = {
-  'plan-flutter': [
+  [FLUTTER_COURSE_ID]: [
     {
       id: 'vid-1',
       title: 'Flutter Basics — Getting Started',

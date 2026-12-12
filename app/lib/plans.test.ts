@@ -1,226 +1,74 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import type { Plan } from '@/app/types/plan'
+import { describe, it, expect } from 'vitest'
 
-vi.mock('server-only', () => ({}))
+import { pickCoursePlan, formatPlanPrice, formatBillingInterval } from '@/app/lib/plans'
+import type { PlanSummary } from '@/app/types/course'
 
-import { fetchAllPlans, fetchPlanById, formatPlanPrice, formatBillingInterval } from '@/app/lib/plans'
-
-const MOCK_PLAN_ACTIVE: Plan = {
+const MOCK_PLAN_ACTIVE: PlanSummary = {
   id: 'plan-1',
   name: 'Flutters Online Training Programme',
-  description: 'Learn Flutter from scratch',
-  isFree: false,
-  billingInterval: 'monthly',
   pricePence: 1999,
+  billingInterval: 'monthly',
+  isFree: false,
   isActive: true,
-  thumbnail: null,
 }
 
-const MOCK_PLAN_INACTIVE: Plan = {
+const MOCK_PLAN_INACTIVE: PlanSummary = {
   id: 'plan-2',
   name: 'Old Plan',
-  description: null,
-  isFree: false,
-  billingInterval: null,
   pricePence: null,
+  billingInterval: null,
+  isFree: false,
   isActive: false,
-  thumbnail: null,
 }
 
-describe('fetchAllPlans', () => {
-  const originalEnv = process.env.SUBSCRIPTION_MANAGEMENT_URL
-  const originalSecret = process.env.INTERNAL_API_SECRET
+const MOCK_PLAN_FREE: PlanSummary = {
+  id: 'plan-3',
+  name: 'Free Starter Plan',
+  pricePence: null,
+  billingInterval: null,
+  isFree: true,
+  isActive: true,
+}
 
-  beforeEach(() => {
-    vi.stubGlobal('fetch', vi.fn())
-    vi.spyOn(console, 'error').mockImplementation(() => { })
-    process.env.INTERNAL_API_SECRET = 'test-internal-secret'
+describe('pickCoursePlan', () => {
+  it('returns null for an empty plan list', () => {
+    expect(pickCoursePlan([])).toBeNull()
   })
 
-  afterEach(() => {
-    vi.unstubAllGlobals()
-    vi.restoreAllMocks()
-    if (originalEnv === undefined) {
-      delete process.env.SUBSCRIPTION_MANAGEMENT_URL
-    } else {
-      process.env.SUBSCRIPTION_MANAGEMENT_URL = originalEnv
-    }
-    if (originalSecret === undefined) {
-      delete process.env.INTERNAL_API_SECRET
-    } else {
-      process.env.INTERNAL_API_SECRET = originalSecret
-    }
+  it('returns null for null/undefined input', () => {
+    expect(pickCoursePlan(null)).toBeNull()
+    expect(pickCoursePlan(undefined)).toBeNull()
   })
 
-  it('returns empty array when SUBSCRIPTION_MANAGEMENT_URL is not set', async () => {
-    delete process.env.SUBSCRIPTION_MANAGEMENT_URL
-
-    const result = await fetchAllPlans()
-
-    expect(fetch).not.toHaveBeenCalled()
-    expect(result).toEqual([])
+  it('returns null when every linked plan is inactive', () => {
+    expect(pickCoursePlan([MOCK_PLAN_INACTIVE])).toBeNull()
   })
 
-  it('fetches from /plans with the correct URL and internal API key header', async () => {
-    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
-    vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(JSON.stringify([MOCK_PLAN_ACTIVE]), { status: 200 }),
-    )
-
-    await fetchAllPlans()
-
-    expect(fetch).toHaveBeenCalledOnce()
-    const [calledUrl, calledInit] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
-    expect(calledUrl).toBe('http://localhost:3011/plans')
-    expect((calledInit.headers as Record<string, string>)['x-internal-api-key']).toBe(
-      'test-internal-secret',
-    )
-    expect((calledInit.headers as Record<string, string>)['Accept']).toBe('application/json')
-    expect(calledInit.cache).toBe('no-store')
+  it('returns the only plan when the course has exactly one plan', () => {
+    expect(pickCoursePlan([MOCK_PLAN_ACTIVE])).toEqual(MOCK_PLAN_ACTIVE)
   })
 
-  it('accepts a top-level array response', async () => {
-    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
-    vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(JSON.stringify([MOCK_PLAN_ACTIVE, MOCK_PLAN_INACTIVE]), { status: 200 }),
-    )
+  it('picks the cheapest paid plan when the course has several plans', () => {
+    const pricey: PlanSummary = { ...MOCK_PLAN_ACTIVE, id: 'plan-4', pricePence: 4999 }
+    const cheap: PlanSummary = { ...MOCK_PLAN_ACTIVE, id: 'plan-5', pricePence: 999 }
 
-    const result = await fetchAllPlans()
-
-    // Only active plans returned
-    expect(result).toHaveLength(1)
-    expect(result[0].id).toBe('plan-1')
+    expect(pickCoursePlan([pricey, MOCK_PLAN_ACTIVE, cheap])).toEqual(cheap)
   })
 
-  it('accepts a response with a data key', async () => {
-    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
-    vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(JSON.stringify({ data: [MOCK_PLAN_ACTIVE] }), { status: 200 }),
-    )
+  it('ignores inactive plans when picking the cheapest paid plan', () => {
+    const cheapButInactive: PlanSummary = { ...MOCK_PLAN_ACTIVE, id: 'plan-6', pricePence: 1, isActive: false }
 
-    const result = await fetchAllPlans()
-
-    expect(result).toHaveLength(1)
-    expect(result[0].id).toBe('plan-1')
+    expect(pickCoursePlan([cheapButInactive, MOCK_PLAN_ACTIVE])).toEqual(MOCK_PLAN_ACTIVE)
   })
 
-  it('returns empty array when the response has neither a data key nor is an array', async () => {
-    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
-    vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(JSON.stringify({}), { status: 200 }),
-    )
-
-    const result = await fetchAllPlans()
-
-    expect(result).toEqual([])
+  it('falls back to a free plan when no paid plan is linked', () => {
+    expect(pickCoursePlan([MOCK_PLAN_INACTIVE, MOCK_PLAN_FREE])).toEqual(MOCK_PLAN_FREE)
   })
 
-  it('returns empty array when json.data is null', async () => {
-    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
-    vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(JSON.stringify({ data: null }), { status: 200 }),
-    )
+  it('ignores plans with an unknown price when picking the cheapest paid plan', () => {
+    const unknownPrice: PlanSummary = { ...MOCK_PLAN_ACTIVE, id: 'plan-7', pricePence: null }
 
-    const result = await fetchAllPlans()
-
-    expect(result).toEqual([])
-    expect(Array.isArray(result)).toBe(true)
-  })
-
-  it('filters out plans where isActive is falsy including null', async () => {
-    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
-    const mockPlanNullActive = {
-      id: 'plan-null',
-      name: 'Null Active Plan',
-      description: null,
-      isFree: false,
-      isActive: null as boolean | null,
-      billingInterval: null,
-      pricePence: null,
-      thumbnail: null,
-    } as Plan
-    vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(JSON.stringify([MOCK_PLAN_ACTIVE, mockPlanNullActive]), { status: 200 }),
-    )
-
-    const result = await fetchAllPlans()
-
-    expect(result).toHaveLength(1)
-    expect(result[0].id).toBe('plan-1')
-  })
-
-  it('filters out inactive plans', async () => {
-    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
-    vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(
-        JSON.stringify([MOCK_PLAN_ACTIVE, MOCK_PLAN_INACTIVE]),
-        { status: 200 },
-      ),
-    )
-
-    const result = await fetchAllPlans()
-
-    expect(result.every((p) => p.isActive)).toBe(true)
-    expect(result.find((p) => p.id === 'plan-2')).toBeUndefined()
-  })
-
-  it('returns empty array and logs error when the API returns non-ok status', async () => {
-    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
-    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 500 }))
-
-    const result = await fetchAllPlans()
-
-    expect(result).toEqual([])
-    expect(console.error).toHaveBeenCalledWith(
-      '[fetchAllPlans] Plans API responded with 500',
-    )
-  })
-})
-
-describe('fetchPlanById', () => {
-  const originalEnv = process.env.SUBSCRIPTION_MANAGEMENT_URL
-  const originalSecret = process.env.INTERNAL_API_SECRET
-
-  beforeEach(() => {
-    vi.stubGlobal('fetch', vi.fn())
-    vi.spyOn(console, 'error').mockImplementation(() => { })
-    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
-    process.env.INTERNAL_API_SECRET = 'test-internal-secret'
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-    vi.restoreAllMocks()
-    if (originalEnv === undefined) {
-      delete process.env.SUBSCRIPTION_MANAGEMENT_URL
-    } else {
-      process.env.SUBSCRIPTION_MANAGEMENT_URL = originalEnv
-    }
-    if (originalSecret === undefined) {
-      delete process.env.INTERNAL_API_SECRET
-    } else {
-      process.env.INTERNAL_API_SECRET = originalSecret
-    }
-  })
-
-  it('returns the matching plan by id', async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(JSON.stringify([MOCK_PLAN_ACTIVE]), { status: 200 }),
-    )
-
-    const result = await fetchPlanById('plan-1')
-
-    expect(result).toEqual(MOCK_PLAN_ACTIVE)
-  })
-
-  it('returns null when the plan id is not found', async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(JSON.stringify([MOCK_PLAN_ACTIVE]), { status: 200 }),
-    )
-
-    const result = await fetchPlanById('plan-999')
-
-    expect(result).toBeNull()
+    expect(pickCoursePlan([unknownPrice, MOCK_PLAN_ACTIVE])).toEqual(MOCK_PLAN_ACTIVE)
   })
 })
 

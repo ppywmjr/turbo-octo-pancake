@@ -23,6 +23,7 @@ const BASE_COURSE: Course = {
     description: 'Learn Flutter from scratch',
     thumbnail: 'https://example.com/thumb.jpg',
     sortOrder: 0,
+    plans: [],
 }
 
 describe('CourseCard', () => {

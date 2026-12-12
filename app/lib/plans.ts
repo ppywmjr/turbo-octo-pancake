@@ -1,36 +1,7 @@
-import { serverFetch } from '@/app/lib/serverFetch'
-import type { Plan } from '@/app/types/plan'
+import type { PlanSummary } from '@/app/types/course'
+import type { BillingInterval } from '@/app/types/plan'
 
-export async function fetchAllPlans(): Promise<Plan[]> {
-  const baseUrl = process.env.SUBSCRIPTION_MANAGEMENT_URL
-
-  if (!baseUrl) {
-    return []
-  }
-
-  const url = new URL('/plans', baseUrl)
-
-  const res = await serverFetch(url.toString(), {
-    headers: { Accept: 'application/json' },
-    cache: 'no-store',
-  })
-
-  if (!res.ok) {
-    console.error(`[fetchAllPlans] Plans API responded with ${res.status}`)
-    return []
-  }
-
-  const json = await res.json()
-  const data = Array.isArray(json) ? json : (json.data ?? [])
-  return (data as Plan[]).filter((p) => p.isActive)
-}
-
-export async function fetchPlanById(planId: string): Promise<Plan | null> {
-  const plans = await fetchAllPlans()
-  return plans.find((p) => p.id === planId) ?? null
-}
-
-const INTERVAL_LABELS: Record<NonNullable<Plan['billingInterval']>, string> = {
+const INTERVAL_LABELS: Record<BillingInterval, string> = {
   daily: 'day',
   weekly: 'week',
   monthly: 'month',
@@ -38,9 +9,34 @@ const INTERVAL_LABELS: Record<NonNullable<Plan['billingInterval']>, string> = {
 }
 
 /**
+ * Pick the plan to display and subscribe to for a course.
+ *
+ * Documented rule for courses with several linked plans:
+ *  - only active plans count (the API already filters these out);
+ *  - with no plans (or none active) there is nothing to buy → null;
+ *  - with exactly one plan, use it;
+ *  - with several plans, use the cheapest *paid* plan (lowest `pricePence`);
+ *    if every plan is free, use the first free plan.
+ *
+ * Plan ids and course ids are independent — this never looks at course ids.
+ */
+export function pickCoursePlan(plans: PlanSummary[] | undefined | null): PlanSummary | null {
+  const active = (plans ?? []).filter((p) => p.isActive)
+  if (active.length === 0) return null
+  if (active.length === 1) return active[0]
+
+  const paid = active
+    .filter((p) => !p.isFree && typeof p.pricePence === 'number')
+    .sort((a, b) => (a.pricePence as number) - (b.pricePence as number))
+  if (paid.length > 0) return paid[0]
+
+  return active.find((p) => p.isFree) ?? null
+}
+
+/**
  * Format a plan's price for display, e.g. "£19.99 / month" or "Free".
  */
-export function formatPlanPrice(plan: Plan): string {
+export function formatPlanPrice(plan: PlanSummary): string {
   if (plan.isFree) return 'Free'
   if (plan.pricePence === null) return 'Contact us'
 
@@ -57,6 +53,6 @@ export function formatPlanPrice(plan: Plan): string {
 /**
  * Label for the billing interval, e.g. "month" for "Billed per month".
  */
-export function formatBillingInterval(interval: NonNullable<Plan['billingInterval']>): string {
+export function formatBillingInterval(interval: BillingInterval): string {
   return INTERVAL_LABELS[interval]
 }
