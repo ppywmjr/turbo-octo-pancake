@@ -8,6 +8,13 @@ import SubscribeButton from '@/app/components/molecules/SubscribeButton'
 import ActivateCodeButton from '@/app/components/molecules/ActivateCodeButton'
 
 /**
+ * Temporary toggle: hide the subscribe ("Proceed to payment") action so only
+ * "Activate code" is visible. Set back to `true` to restore the subscribe
+ * button.
+ */
+const SHOW_SUBSCRIBE_BUTTON = false
+
+/**
  * The subscribe actions on the course detail page — "Proceed to payment" and
  * "Activate code".
  *
@@ -37,7 +44,7 @@ export default function SubscribeActions({
   if (isSignedIn) {
     return (
       <div className="flex flex-col gap-3">
-        <SubscribeButton planId={planId} />
+        {SHOW_SUBSCRIBE_BUTTON && <SubscribeButton planId={planId} />}
         <ActivateCodeButton />
       </div>
     )
@@ -45,9 +52,11 @@ export default function SubscribeActions({
 
   return (
     <div className="flex flex-col gap-3">
-      <Button variant="primary" size="md" onClick={() => clerk.openSignIn()}>
-        Proceed to payment
-      </Button>
+      {SHOW_SUBSCRIBE_BUTTON && (
+        <Button variant="primary" size="md" onClick={() => clerk.openSignIn()}>
+          Proceed to payment
+        </Button>
+      )}
       <Button variant="secondary" size="md" onClick={() => clerk.openSignIn()}>
         Activate code
       </Button>
