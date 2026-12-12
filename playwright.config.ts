@@ -69,10 +69,16 @@ export default defineConfig({
   // baselines are stored per project, e.g. home-signed-out-chromium-darwin.png,
   // …webkit…, …mobile-safari…), while the real-mode npm scripts restrict the
   // run to chromium via `--project chromium` (see package.json).
+  // Chromium-based projects launch with `--mute-audio` so videos (YouTube
+  // iframe embeds) play silently during e2e runs. WebKit's headless backend
+  // produces no audio output, so it needs no flag.
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        launchOptions: { args: ['--mute-audio'] },
+      },
     },
     {
       name: 'webkit',
@@ -84,7 +90,10 @@ export default defineConfig({
     },
     {
       name: 'Mobile Chrome',
-      use: { ...devices['Pixel 7'] },
+      use: {
+        ...devices['Pixel 7'],
+        launchOptions: { args: ['--mute-audio'] },
+      },
     },
   ],
   webServer: REAL_BACKEND
