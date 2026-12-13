@@ -4,26 +4,18 @@ import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth, useClerk } from '@clerk/nextjs'
 import Button from '@/app/components/atoms/Button'
-import SubscribeButton from '@/app/components/molecules/SubscribeButton'
 import ActivateCodeButton from '@/app/components/molecules/ActivateCodeButton'
 
 /**
- * Toggle for the subscribe ("Proceed to payment") action. Set to `false` to
- * show only "Have a code?".
- */
-const SHOW_SUBSCRIBE_BUTTON = false
-
-/**
- * The subscribe actions on the course detail page — "Proceed to payment" and
- * "Have a code?".
+ * The subscribe actions on the course detail page — currently just "Have a
+ * code?" (payment is temporarily disabled).
  *
- * - Signed in: the real actions (Stripe checkout / activation modal).
- * - Signed out: both actions prompt the user to sign in first (Clerk modal).
+ * - Signed in: the real actions (activation modal).
+ * - Signed out: the action prompts the user to sign in first (Clerk modal).
  *   Once the sign-in succeeds, the page is refreshed so the server re-renders
  *   with the signed-in actions.
  */
 export default function SubscribeActions({
-  planId,
   isSignedIn,
 }: {
   /** The plan id chosen from the course's `plans[]` — never a course id. */
@@ -44,7 +36,6 @@ export default function SubscribeActions({
   if (isSignedIn) {
     return (
       <div className="flex flex-col gap-3">
-        {SHOW_SUBSCRIBE_BUTTON && <SubscribeButton planId={planId} />}
         <ActivateCodeButton />
       </div>
     )
@@ -52,11 +43,6 @@ export default function SubscribeActions({
 
   return (
     <div className="flex flex-col gap-3">
-      {SHOW_SUBSCRIBE_BUTTON && (
-        <Button variant="primary" size="md" onClick={() => clerk.openSignIn()}>
-          Proceed to payment
-        </Button>
-      )}
       <Button variant="secondary" size="md" onClick={() => clerk.openSignIn()}>
         Have a code?
       </Button>

@@ -317,4 +317,28 @@ describe('Home page', () => {
       expect(await screen.findByRole('heading', { name: /browse courses/i })).toBeTruthy()
     })
   })
+
+  // ── fetchCatalog error recovery ──────────────────────────────────────────────
+
+  describe('when the catalog fetch fails', () => {
+    it('falls back to an empty catalog when signed out', async () => {
+      vi.mocked(fetchCatalog).mockRejectedValue(new Error('Service unavailable'))
+
+      render(await Home(makeSearchParams()))
+
+      expect(screen.getByTestId('hero-cta')).toBeTruthy()
+      expect(screen.queryByRole('heading', { name: /courses/i })).toBeNull()
+      expect(screen.queryByTestId('catalog-card')).toBeNull()
+    })
+
+    it('falls back to an empty catalog when signed in', async () => {
+      vi.mocked(auth).mockResolvedValue({ userId: 'user-abc' } as never)
+      vi.mocked(fetchCatalog).mockRejectedValue(new Error('Service unavailable'))
+
+      render(await Home(makeSearchParams()))
+
+      expect(await screen.findByRole('heading', { name: /browse courses/i })).toBeTruthy()
+      expect(screen.queryByTestId('catalog-card')).toBeNull()
+    })
+  })
 })

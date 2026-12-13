@@ -151,6 +151,29 @@ describe('Course detail page', () => {
     })
   })
 
+  // ── Course banner ──────────────────────────────────────────────────────────
+
+  describe('course banner', () => {
+    it('renders the course thumbnail image when the course has one', async () => {
+      vi.mocked(fetchCourse).mockResolvedValue({
+        ...MOCK_COURSE,
+        thumbnail: 'https://example.com/course.jpg',
+      })
+
+      render(await CourseDetailPage(makeParams()))
+
+      const img = await screen.findByAltText(MOCK_COURSE.title)
+      expect(img.getAttribute('src')).toBe('https://example.com/course.jpg')
+    })
+
+    it('renders the graduation-cap fallback when the course has no thumbnail', async () => {
+      render(await CourseDetailPage(makeParams()))
+
+      expect(screen.queryByAltText(MOCK_COURSE.title)).toBeNull()
+      expect(screen.getByText('🎓')).toBeTruthy()
+    })
+  })
+
   // ── Not enrolled (signed out) ──────────────────────────────────────────────
 
   describe('when signed out (not enrolled)', () => {

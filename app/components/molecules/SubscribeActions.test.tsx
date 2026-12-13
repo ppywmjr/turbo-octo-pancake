@@ -19,11 +19,6 @@ vi.mock('@clerk/nextjs', () => ({
   useClerk: () => ({ openSignIn: mockOpenSignIn }),
 }))
 
-vi.mock('@/app/components/molecules/SubscribeButton', () => ({
-  default: ({ planId }: { planId: string }) => (
-    <div data-testid="subscribe-button" data-plan-id={planId} />
-  ),
-}))
 vi.mock('@/app/components/molecules/ActivateCodeButton', () => ({
   default: () => <div data-testid="activate-code-button" />,
 }))
@@ -38,11 +33,9 @@ describe('SubscribeActions', () => {
   })
 
   describe('when signed in', () => {
-    it('hides the SubscribeButton (temporarily) and renders ActivateCodeButton', () => {
+    it('renders ActivateCodeButton', () => {
       render(<SubscribeActions planId="plan-1" isSignedIn />)
 
-      // Temporary: subscribe button hidden, only activate is visible
-      expect(screen.queryByTestId('subscribe-button')).toBeNull()
       expect(screen.getByTestId('activate-code-button')).toBeTruthy()
     })
 
@@ -58,7 +51,6 @@ describe('SubscribeActions', () => {
     it('hides "Proceed to payment" (temporarily) and renders "Have a code?"', () => {
       render(<SubscribeActions planId="plan-1" isSignedIn={false} />)
 
-      // Temporary: subscribe button hidden, only activate is visible
       expect(screen.queryByRole('button', { name: /proceed to payment/i })).toBeNull()
       expect(screen.getByRole('button', { name: /have a code/i })).toBeTruthy()
     })
@@ -66,7 +58,6 @@ describe('SubscribeActions', () => {
     it('does not render the real subscribe actions', () => {
       render(<SubscribeActions planId="plan-1" isSignedIn={false} />)
 
-      expect(screen.queryByTestId('subscribe-button')).toBeNull()
       expect(screen.queryByTestId('activate-code-button')).toBeNull()
     })
 
