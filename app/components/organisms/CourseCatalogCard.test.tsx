@@ -95,6 +95,21 @@ describe('CourseCatalogCard', () => {
     expect(screen.getByText(BASE_COURSE.title)).toBeTruthy()
   })
 
+  it('renders no price for an activation-code-only (invite-only) course', () => {
+    render(
+      <CourseCatalogCard
+        course={{
+          ...BASE_COURSE,
+          plans: [{ ...BASE_PLAN, pricePence: null, billingInterval: null }],
+        }}
+      />,
+    )
+
+    expect(screen.queryByText('£19.99 / month')).toBeNull()
+    expect(screen.queryByText(/contact us/i)).toBeNull()
+    expect(screen.getByText(BASE_COURSE.title)).toBeTruthy()
+  })
+
   it('links to the course detail page by course id', () => {
     render(<CourseCatalogCard course={BASE_COURSE} />)
 

@@ -17,9 +17,10 @@ const INTERVAL_LABELS: Record<BillingInterval, string> = {
  *  - with exactly one plan, use it;
  *  - with several plans, prefer the cheapest plan with a set price
  *    (lowest `pricePence`); if no plan has a price, prefer a free plan;
- *    failing both, use the first plan whose price is unknown (rendered as
- *    "Contact us" by formatPlanPrice) rather than hiding the subscribe
- *    actions — such plans are still subscribable (e.g. activation codes).
+ *    failing both, use the first plan whose price is unknown (an
+ *    activation-code-only plan — see isActivationCodeOnlyPlan) rather than
+ *    hiding the subscribe actions — such plans are still subscribable via
+ *    an activation code.
  *
  * Plan ids and course ids are independent — this never looks at course ids.
  */
@@ -37,16 +38,29 @@ export function pickCoursePlan(plans: PlanSummary[] | undefined | null): PlanSum
   if (free) return free
 
   // No priced and no free plan: fall back to the first plan with an unknown
-  // price ("Contact us") instead of reporting the course as unpurchasable.
+  // price (an activation-code-only plan) instead of reporting the course as
+  // unpurchasable.
   return active.find((p) => !p.isFree) ?? null
 }
 
 /**
+ * Whether a plan is activation-code-only: not free and no price set. Such
+ * courses can't be purchased — access requires an activation code (issued
+ * with an invitation). The UI hides any price for these plans and explains
+ * the invite-only access on the course detail page.
+ */
+export function isActivationCodeOnlyPlan(plan: PlanSummary): boolean {
+  return !plan.isFree && plan.pricePence === null
+}
+
+/**
  * Format a plan's price for display, e.g. "£19.99 / month" or "Free".
+ * Activation-code-only plans (see isActivationCodeOnlyPlan) have no display
+ * price — callers should not render a price for them.
  */
 export function formatPlanPrice(plan: PlanSummary): string {
   if (plan.isFree) return 'Free'
-  if (plan.pricePence === null) return 'Contact us'
+  if (plan.pricePence === null) return ''
 
   const pounds = plan.pricePence / 100
   const formatted = new Intl.NumberFormat('en-GB', {

@@ -68,8 +68,7 @@ test.describe('User Journey 4 — Error: Invalid Activation Code (Signed In)', (
 
     // Activation succeeds (204) and the page refreshes into the enrolled state.
     await expect(modal.dialog).toHaveCount(0)
-    await expect(courseDetail.continueLink).toBeVisible()
-    await expect(courseDetail.viewAllVideosLink).toBeVisible()
+    await expect(courseDetail.videosHeading).toBeVisible()
   })
 
   test('cancels the activation after an error without enrolling', async ({
@@ -95,7 +94,7 @@ test.describe('User Journey 4 — Error: Invalid Activation Code (Signed In)', (
     // Cancel closes the modal; the user is still not enrolled.
     await modal.cancelButton.click()
     await expect(modal.dialog).toHaveCount(0)
-    await expect(courseDetail.continueLink).toHaveCount(0)
+    await expect(courseDetail.videosHeading).toHaveCount(0)
     await expect(courseDetail.activateCodeButton).toBeVisible()
   })
 })

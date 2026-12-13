@@ -104,9 +104,8 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
     // Locked syllabus items are NOT links — the videos require enrollment.
     await expect(courseDetail.syllabus('Flutter Basics').getByRole('link')).toHaveCount(0)
 
-    // Still signed out / not enrolled — the enrolled-only actions are absent.
-    await expect(courseDetail.continueLink).toHaveCount(0)
-    await expect(courseDetail.viewAllVideosLink).toHaveCount(0)
+    // Still signed out / not enrolled — the enrolled-only Videos grid is absent.
+    await expect(courseDetail.videosHeading).toHaveCount(0)
 
     // Visual: the signed-out course detail (price, subscribe actions, locked
     // syllabus). Screenshot the <article> for the same dev-indicator reason.

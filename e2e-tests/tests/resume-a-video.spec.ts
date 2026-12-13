@@ -2,7 +2,6 @@ import { test, expect } from '../fixtures'
 import { HomeSignedInPage } from '../pages/home-signed-in-page'
 import { CourseDetailPage } from '../pages/course-detail-page'
 import { ActivationCodeModal } from '../pages/activation-code-modal'
-import { CourseVideosPage } from '../pages/course-videos-page'
 import { VideoPlayerPage } from '../pages/video-player-page'
 import {
   ACTIVATION_CODE,
@@ -46,7 +45,6 @@ test.describe('User Journey 5 — Resume a Video (Signed In)', () => {
     const home = new HomeSignedInPage(page)
     const courseDetail = new CourseDetailPage(page)
     const modal = new ActivationCodeModal(page)
-    const videos = new CourseVideosPage(page)
     const player = new VideoPlayerPage(page)
 
     // ── Setup: enroll in the course (reaches the "with courses" state) ─────
@@ -65,32 +63,32 @@ test.describe('User Journey 5 — Resume a Video (Signed In)', () => {
     await courseDetail.activateCodeButton.click()
     await expect(modal.dialog).toBeVisible()
     await modal.activate(ACTIVATION_CODE)
-    await expect(courseDetail.continueLink).toBeVisible()
+    await expect(courseDetail.videosHeading).toBeVisible()
 
     // ── Stage 1: Home — Signed In, With Courses ────────────────────────────
     await home.goto()
     await expect(home.myCoursesHeading).toBeVisible()
     const myCard = home.courseCard(COURSE_NAME)
-    await expect(myCard).toHaveAttribute('href', `/courses/${courseId}/videos`)
+    await expect(myCard).toHaveAttribute('href', `/courses/${courseId}`)
 
-    // ── Stage 2: Course Videos Page — pick the previously watched video ────
+    // ── Stage 2: Course Detail — Videos Grid, pick the previous video ─────
     await myCard.click()
-    await page.waitForURL(`**/courses/${courseId}/videos`)
+    await page.waitForURL(`**/courses/${courseId}`)
 
-    await expect(videos.backToHomeLink).toBeVisible()
-    await expect(videos.courseTitle(COURSE_NAME)).toBeVisible()
+    await expect(courseDetail.courseTitle(COURSE_NAME)).toBeVisible()
+    await expect(courseDetail.videosHeading).toBeVisible()
 
     // The partially-watched video is flagged "In Progress". Its id is
     // backend-specific — derive it from the card's href.
-    const videoId = await videos.videoIdByTitle(IN_PROGRESS_VIDEO_TITLE)
-    await expect(videos.videoCard(courseId, videoId)).toBeVisible()
-    await expect(videos.videoCardBadge(courseId, videoId, 'In Progress')).toBeVisible()
+    const videoId = await courseDetail.videoIdByTitle(IN_PROGRESS_VIDEO_TITLE)
+    await expect(courseDetail.videoCard(courseId, videoId)).toBeVisible()
+    await expect(courseDetail.videoCardBadge(courseId, videoId, 'In Progress')).toBeVisible()
 
     // ── Stage 3: Player loads at the last position ─────────────────────────
-    await videos.openVideo(courseId, videoId)
+    await courseDetail.openVideo(courseId, videoId)
     await page.waitForURL(`**/courses/${courseId}/videos/${videoId}`)
 
-    await expect(player.backToVideosLink).toBeVisible()
+    await expect(player.backToCourseLink).toBeVisible()
     await expect(player.heading(COURSE_NAME, IN_PROGRESS_VIDEO_TITLE)).toBeVisible()
 
     // The player restores the saved position once ready: the time readout shows

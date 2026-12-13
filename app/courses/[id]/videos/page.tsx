@@ -40,7 +40,7 @@ async function VideoGrid({ courseId, courseTitle }: { courseId: string; courseTi
 
   return (
     <>
-      <ButtonBack href="/">Back to home</ButtonBack>
+      <ButtonBack href={`/courses/${courseId}`}>Back to course</ButtonBack>
       <CardsSection
         title={courseTitle}
         cards={videos.map((video) => (

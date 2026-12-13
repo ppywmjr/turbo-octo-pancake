@@ -2,7 +2,6 @@ import { test, expect } from '../fixtures'
 import { HomeSignedInPage } from '../pages/home-signed-in-page'
 import { CourseDetailPage } from '../pages/course-detail-page'
 import { ActivationCodeModal } from '../pages/activation-code-modal'
-import { CourseVideosPage } from '../pages/course-videos-page'
 import { VideoPlayerPage } from '../pages/video-player-page'
 import {
   ACTIVATION_CODE,
@@ -17,9 +16,9 @@ import {
  * User Journey 3 — Browse Courses & Watch Videos (Signed In)
  *
  * A signed-in user with an active course sees it under "My Courses" on the
- * home page, opens the course to view its videos (each with a status badge),
- * and watches one on YouTube — with progress reported to the server while
- * playing.
+ * home page, opens the course to view its "Videos" grid (each card with a
+ * status badge), and watches one on YouTube — with progress reported to the
+ * server while playing.
  *
  * Spec: wireframe/user-journeys/browse-courses-and-watch-videos.html
  *
@@ -53,7 +52,6 @@ test.describe('User Journey 3 — Browse Courses & Watch Videos (Signed In)', ()
     const home = new HomeSignedInPage(page)
     const courseDetail = new CourseDetailPage(page)
     const modal = new ActivationCodeModal(page)
-    const videos = new CourseVideosPage(page)
     const player = new VideoPlayerPage(page)
 
     // ── Setup: enroll in the course (reaches the "with courses" state) ─────
@@ -72,43 +70,43 @@ test.describe('User Journey 3 — Browse Courses & Watch Videos (Signed In)', ()
     await courseDetail.activateCodeButton.click()
     await expect(modal.dialog).toBeVisible()
     await modal.activate(ACTIVATION_CODE)
-    await expect(courseDetail.continueLink).toBeVisible()
+    await expect(courseDetail.videosHeading).toBeVisible()
 
     // ── Stage 1: Home — Signed In, With Courses ────────────────────────────
     await home.goto()
 
-    // "My Courses" shows the enrolled course; its card links to the videos.
+    // "My Courses" shows the enrolled course; its card links to the detail page.
     await expect(home.myCoursesHeading).toBeVisible()
     const myCard = home.courseCard(COURSE_NAME)
     await expect(myCard).toBeVisible()
-    await expect(myCard).toHaveAttribute('href', `/courses/${courseId}/videos`)
+    await expect(myCard).toHaveAttribute('href', `/courses/${courseId}`)
 
-    // ── Stage 2: Course Videos Page ────────────────────────────────────────
+    // ── Stage 2: Course Detail — Videos Grid ──────────────────────────────
     await myCard.click()
-    await page.waitForURL(`**/courses/${courseId}/videos`)
+    await page.waitForURL(`**/courses/${courseId}`)
 
-    await expect(videos.backToHomeLink).toBeVisible()
-    await expect(videos.courseTitle(COURSE_NAME)).toBeVisible()
+    await expect(courseDetail.courseTitle(COURSE_NAME)).toBeVisible()
+    await expect(courseDetail.videosHeading).toBeVisible()
 
     // All three video cards are present and link to their player pages. The
     // video ids are backend-specific — derive each from its card's href.
-    const watchedVideoId = await videos.videoIdByTitle(WATCHED_VIDEO_TITLE)
-    const inProgressVideoId = await videos.videoIdByTitle(IN_PROGRESS_VIDEO_TITLE)
-    const watchVideoId = await videos.videoIdByTitle(UNTOUCHED_VIDEO_TITLE)
-    await expect(videos.videoCard(courseId, watchedVideoId)).toBeVisible()
-    await expect(videos.videoCard(courseId, inProgressVideoId)).toBeVisible()
-    await expect(videos.videoCard(courseId, watchVideoId)).toBeVisible()
+    const watchedVideoId = await courseDetail.videoIdByTitle(WATCHED_VIDEO_TITLE)
+    const inProgressVideoId = await courseDetail.videoIdByTitle(IN_PROGRESS_VIDEO_TITLE)
+    const watchVideoId = await courseDetail.videoIdByTitle(UNTOUCHED_VIDEO_TITLE)
+    await expect(courseDetail.videoCard(courseId, watchedVideoId)).toBeVisible()
+    await expect(courseDetail.videoCard(courseId, inProgressVideoId)).toBeVisible()
+    await expect(courseDetail.videoCard(courseId, watchVideoId)).toBeVisible()
 
     // Status badges: "Watched" for the finished lesson, "In Progress" for the
     // partially-watched one. (Only asserted for videos no test mutates.)
-    await expect(videos.videoCardBadge(courseId, watchedVideoId, 'Watched')).toBeVisible()
-    await expect(videos.videoCardBadge(courseId, inProgressVideoId, 'In Progress')).toBeVisible()
+    await expect(courseDetail.videoCardBadge(courseId, watchedVideoId, 'Watched')).toBeVisible()
+    await expect(courseDetail.videoCardBadge(courseId, inProgressVideoId, 'In Progress')).toBeVisible()
 
     // ── Stage 3: Video Player + progress tracking ──────────────────────────
-    await videos.openVideo(courseId, watchVideoId)
+    await courseDetail.openVideo(courseId, watchVideoId)
     await page.waitForURL(`**/courses/${courseId}/videos/${watchVideoId}`)
 
-    await expect(player.backToVideosLink).toBeVisible()
+    await expect(player.backToCourseLink).toBeVisible()
     await expect(player.heading(COURSE_NAME, UNTOUCHED_VIDEO_TITLE)).toBeVisible()
     await expect(player.seekBar).toBeVisible()
 

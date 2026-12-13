@@ -60,10 +60,10 @@ The course detail page adapts to the user's enrollment state:
 ### The Flow
 1.  **Course Lookup**: The page fetches the course by its **course id** server-side (`fetchCourse`, public `GET /courses/:id`) — the payload carries the course's commercial info in `plans[]` (active plans linked to the course), so no `GET /plans` is needed. Unknown ids redirect to the home page with `?error=course_not_found`. The plan shown for pricing/checkout is chosen from `plans[]` by `pickCoursePlan` (cheapest paid plan when several are linked; subscribe actions are hidden when `plans` is empty).
 2.  **Enrollment Check**: If the user is signed in, the page fetches their courses (`fetchCourses`, `GET /me/courses`) and checks whether the course id matches an enrolled course — course ids are only ever compared against course ids.
-3.  **Syllabus**:
-    *   **Enrolled**: the full video list with per-video progress (`fetchCourseVideos`, authenticated) — rendered by `SyllabusList` with Watched / In Progress badges, plus "Continue" (next unwatched video) and "View all videos" actions.
+3.  **Syllabus / Videos**:
+    *   **Enrolled**: the full video list with per-video progress (`fetchCourseVideos`, authenticated) — rendered as a "Videos" grid of `VideoCard`s with Watched / In Progress badges, each linking to the video's player page.
     *   **Not enrolled** (signed out or in): a locked syllabus preview from the public upstream endpoint `GET /courses/:id/videos` (`fetchCourseSyllabus`) — video titles are public, but the videos themselves require enrollment.
-4.  **Subscribe Actions**: `SubscribeActions` renders "Proceed to payment" + "Have a code?" (or the Clerk sign-in prompt while signed out).
+4.  **Subscribe Actions**: `SubscribeActions` renders "Have a code?" (or the Clerk sign-in prompt while signed out). Activation-code-only plans (no price, not free — `isActivationCodeOnlyPlan`) render an "Invite only" explanation instead of a price — the course can't be purchased right now.
 
 **Key Components Involved:**
 *   `app/courses/[id]/page.tsx`: The course detail page (server component).

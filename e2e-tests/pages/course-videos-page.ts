@@ -3,8 +3,10 @@ import { videoIdFromHref } from '../test-data'
 
 /**
  * Page object for a course's videos page (see app/courses/[id]/videos/page.tsx).
+ * Kept for users who bookmarked the URL — the main flow reaches the same video
+ * grid via the course detail page.
  *
- * Shows a "Back to home" link, the course title as the section heading, and a
+ * Shows a "Back to course" link, the course title as the section heading, and a
  * grid of video cards. Each card links to the video's player page and carries a
  * status badge: "Watched" (green) when `watched`, "In Progress" (yellow) when
  * `progressSecs > 0`, or none.
@@ -17,12 +19,12 @@ import { videoIdFromHref } from '../test-data'
 export class CourseVideosPage {
   readonly page: Page
 
-  /** "Back to home" link. */
-  readonly backToHomeLink: Locator
+  /** "Back to course" link (to the course detail page). */
+  readonly backToCourseLink: Locator
 
   constructor(page: Page) {
     this.page = page
-    this.backToHomeLink = page.getByRole('link', { name: 'Back to home' })
+    this.backToCourseLink = page.getByRole('link', { name: 'Back to course' })
   }
 
   /** Navigate to a course's videos page. */

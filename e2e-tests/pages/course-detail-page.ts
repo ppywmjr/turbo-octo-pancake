@@ -2,10 +2,12 @@ import type { Locator, Page } from '@playwright/test'
 import { videoIdFromHref } from '../test-data'
 
 /**
- * Page object for the course detail page (signed-out state).
+ * Page object for the course detail page (see app/courses/[id]/page.tsx).
  *
- * Covers the course banner, price, subscribe actions and the locked syllabus
- * preview shown to signed-out visitors (see app/courses/[id]/page.tsx).
+ * Signed out / not enrolled: the course banner, price, subscribe actions and
+ * the locked syllabus preview. Enrolled: a "Videos" grid of video cards, each
+ * linking to the video's player page with a status badge ("Watched" /
+ * "In Progress").
  */
 export class CourseDetailPage {
   readonly page: Page
@@ -16,12 +18,10 @@ export class CourseDetailPage {
   readonly proceedToPaymentButton: Locator
   /** "Have a code?" button. */
   readonly activateCodeButton: Locator
-  /** "What you'll learn" syllabus heading (h3). */
+  /** Locked-preview syllabus heading (h3, not-enrolled state). */
   readonly syllabusHeading: Locator
-  /** Enrolled-only "Continue" link (absent when signed out). */
-  readonly continueLink: Locator
-  /** Enrolled-only "View all videos" link (absent when signed out). */
-  readonly viewAllVideosLink: Locator
+  /** Enrolled-only "Videos" heading (h3, above the video card grid). */
+  readonly videosHeading: Locator
 
   constructor(page: Page) {
     this.page = page
@@ -29,8 +29,7 @@ export class CourseDetailPage {
     this.proceedToPaymentButton = page.getByRole('button', { name: 'Proceed to payment' })
     this.activateCodeButton = page.getByRole('button', { name: 'Have a code?' })
     this.syllabusHeading = page.getByRole('heading', { name: "What you'll learn", level: 3 })
-    this.continueLink = page.getByRole('link', { name: 'Continue' })
-    this.viewAllVideosLink = page.getByRole('link', { name: 'View all videos' })
+    this.videosHeading = page.getByRole('heading', { name: 'Videos', level: 3 })
   }
 
   /** Navigate to a course's detail page. */
@@ -69,18 +68,40 @@ export class CourseDetailPage {
   }
 
   /**
-   * The video id of the syllabus link with the given title text (enrolled
-   * state only — in the locked preview the syllabus items are plain text).
-   * The id is derived from the link's href, so this works against both the
-   * mock server's slug ids and the real backend's UUIDs (see test-data.ts).
+   * A video card in the enrolled "Videos" grid, by its target href (the whole
+   * card is a link to the player page).
    */
-  async syllabusVideoId(videoTitle: string): Promise<string> {
-    const href = await this.page
-      .getByRole('link')
-      .filter({ hasText: videoTitle })
-      .first()
-      .getAttribute('href')
+  videoCard(courseId: string, videoId: string): Locator {
+    return this.page.locator(`a[href="/courses/${courseId}/videos/${videoId}"]`)
+  }
+
+  /** The status badge text ("Watched" / "In Progress") within a video card. */
+  videoCardBadge(courseId: string, videoId: string, text: string): Locator {
+    return this.videoCard(courseId, videoId).getByText(text, { exact: true })
+  }
+
+  /**
+   * A video card identified by the title text it contains (the card's link
+   * text embeds the title). Used to derive the (backend-specific) video id
+   * from the card's href — see test-data.ts.
+   */
+  videoCardByTitle(title: string): Locator {
+    return this.page.locator('a[href*="/videos/"]').filter({ hasText: title })
+  }
+
+  /**
+   * The video id of the enrolled "Videos" grid card containing `title`
+   * (derived from its href, so this works against both the mock server's slug
+   * ids and the real backend's UUIDs).
+   */
+  async videoIdByTitle(videoTitle: string): Promise<string> {
+    const href = await this.videoCardByTitle(videoTitle).first().getAttribute('href')
     return videoIdFromHref(href)
+  }
+
+  /** Click a video card to open its player page. */
+  async openVideo(courseId: string, videoId: string): Promise<void> {
+    await this.videoCard(courseId, videoId).click()
   }
 
   /** Click "Proceed to payment". */

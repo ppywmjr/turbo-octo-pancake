@@ -17,14 +17,14 @@ import { expect, type Locator, type Page } from '@playwright/test'
 export class VideoPlayerPage {
   readonly page: Page
 
-  /** "Back to videos" link. */
-  readonly backToVideosLink: Locator
+  /** "Back to course" link (to the course detail page). */
+  readonly backToCourseLink: Locator
   /** The seek bar (range input, aria-label "Seek"). */
   readonly seekBar: Locator
 
   constructor(page: Page) {
     this.page = page
-    this.backToVideosLink = page.getByRole('link', { name: 'Back to videos' })
+    this.backToCourseLink = page.getByRole('link', { name: 'Back to course' })
     this.seekBar = page.getByLabel('Seek')
   }
 
