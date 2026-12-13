@@ -18,6 +18,12 @@ const config = {
     // Exclude serverFetch.ts - it's a utility with mock handling that uses 'server-only'
     // and has coverage analysis issues with Stryker's per-test mutation approach
     '!app/lib/serverFetch.ts',
+    // Exclude serverFetch.mock.ts - dev-only mock fetch handler (active only when
+    // NEXT_PUBLIC_USE_MOCKS=true), same rationale as serverFetch.ts above
+    '!app/lib/serverFetch.mock.ts',
+    // Exclude cookies/data.ts - static cookie-policy content (pure string-literal
+    // data with no logic); mutating the copy text is meaningless
+    '!app/lib/cookies/data.ts',
   ],
   coverageAnalysis: 'perTest',
   reporters: ['html', 'clear-text', 'progress', 'json'],

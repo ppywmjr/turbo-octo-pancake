@@ -111,13 +111,43 @@ describe('POST /api/me/subscriptions', () => {
     const res = await POST(makeRequest({ activationCode: 'INVALID' }))
 
     expect(res.status).toBe(400)
-    const body = await res.json() as { error: string }
+    const body = await res.json() as { error: string; detail: string | null }
     expect(body.error).toBe('Subscription service error: 400')
+    // detail is the backend's error message parsed from the JSON body
+    expect(body.detail).toBe('Invalid code')
   })
 
   it('returns 409 when backend error mentions "already have a subscription"', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(
       new Response(JSON.stringify({ success: false, error: 'You already have a subscription to this plan' }), { status: 409 }),
+    )
+
+    const res = await POST(makeRequest({ activationCode: 'ABC123' }))
+
+    expect(res.status).toBe(409)
+    const body = await res.json() as { error: string }
+    expect(body.error).toBe('You already have a subscription to this plan. Try refreshing the page.')
+  })
+
+  it('returns 409 on a non-409 status when the raw (non-JSON) body mentions an existing subscription', async () => {
+    // Backend fallback path: duplicates reported with a different status and a
+    // plain-text body — the message check must still map it to 409
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response('You already have a subscription to this plan', { status: 400 }),
+    )
+
+    const res = await POST(makeRequest({ activationCode: 'ABC123' }))
+
+    expect(res.status).toBe(409)
+    const body = await res.json() as { error: string }
+    expect(body.error).toBe('You already have a subscription to this plan. Try refreshing the page.')
+  })
+
+  it('returns the mapped 409 message even when the response body lacks the subscription message', async () => {
+    // The 409 status alone must trigger the mapped message — the body check is
+    // only a fallback for backends that report duplicates with other statuses
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response('Conflict', { status: 409 }),
     )
 
     const res = await POST(makeRequest({ activationCode: 'ABC123' }))

@@ -170,16 +170,32 @@ describe('fetchCatalog', () => {
     expect(calledUrl).toBe('http://localhost:3011/courses?limit=20&offset=0')
     expect((calledInit.headers as Record<string, string>)['Authorization']).toBeUndefined()
     expect((calledInit.headers as Record<string, string>)['Accept']).toBe('application/json')
+    expect(calledInit.cache).toBe('no-store')
     expect(result.courses).toEqual(MOCK_COURSES)
     expect(result.total).toBe(2)
     expect(result.hasMore).toBe(false)
+  })
+
+  it('falls back to defaults when the response has no pagination envelope', async () => {
+    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify({ success: true, data: MOCK_COURSES }), { status: 200 }),
+    )
+
+    const result = await fetchCatalog(5)
+
+    expect(result.courses).toEqual(MOCK_COURSES)
+    expect(result.hasMore).toBe(false)
+    expect(result.total).toBe(MOCK_COURSES.length)
+    expect(result.offset).toBe(5)
+    expect(result.limit).toBe(20)
   })
 
   it('reflects hasMore from the pagination envelope', async () => {
     process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
     const pagedResponse = {
       ...MOCK_RESPONSE,
-      pagination: { total: 40, limit: 20, offset: 0, hasMore: true },
+      pagination: { total: 40, limit: 50, offset: 7, hasMore: true },
     }
     vi.mocked(fetch).mockResolvedValueOnce(
       new Response(JSON.stringify(pagedResponse), { status: 200 }),
@@ -188,6 +204,9 @@ describe('fetchCatalog', () => {
     const result = await fetchCatalog(0)
 
     expect(result.hasMore).toBe(true)
+    expect(result.total).toBe(40)
+    expect(result.limit).toBe(50)
+    expect(result.offset).toBe(7)
   })
 
   it('throws when the API returns a non-ok status', async () => {
@@ -244,6 +263,8 @@ describe('fetchCourse', () => {
     const [calledUrl, calledInit] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
     expect(calledUrl).toBe('http://localhost:3011/courses/course-1')
     expect((calledInit.headers as Record<string, string>)['Authorization']).toBeUndefined()
+    expect((calledInit.headers as Record<string, string>)['Accept']).toBe('application/json')
+    expect(calledInit.cache).toBe('no-store')
     expect(result).toEqual(MOCK_COURSES[0])
   })
 

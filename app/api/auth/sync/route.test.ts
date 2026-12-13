@@ -90,6 +90,7 @@ describe('POST /api/auth/sync', () => {
     expect(calledInit.method).toBe('POST')
     expect((calledInit.headers as Record<string, string>)['Authorization']).toBe('Bearer test-jwt')
     expect((calledInit.headers as Record<string, string>)['Content-Type']).toBe('application/json')
+    expect((calledInit.headers as Record<string, string>)['Accept']).toBe('application/json')
     expect((calledInit.headers as Record<string, string>)['x-internal-api-key']).toBe('test-internal-secret')
     expect(JSON.parse(calledInit.body as string)).toEqual({
       clerkUserId: 'user_abc123',
