@@ -48,6 +48,19 @@ describe('ActivateCodeButton', () => {
     expect(await screen.findByRole('dialog')).toBeTruthy()
   })
 
+  it('closes the activation modal when Cancel is clicked', async () => {
+    render(<ActivateCodeButton />)
+
+    fireEvent.click(screen.getByRole('button', { name: /have a code/i }))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+  })
+
   it('submits the activation code to the BFF route', async () => {
     const mockFetch = vi.fn().mockResolvedValue(mockFetchResponse(204))
     vi.stubGlobal('fetch', mockFetch)
@@ -124,6 +137,31 @@ describe('ActivateCodeButton', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(mockFetchResponse(503, { error: 'Service error' })),
+    )
+
+    render(<ActivateCodeButton />)
+    fireEvent.click(screen.getByRole('button', { name: /have a code/i }))
+
+    const input = await screen.findByLabelText('Code')
+    fireEvent.change(input, { target: { value: 'CODE-123' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
+
+    expect(
+      await screen.findByText(/something went wrong, please try again later/i),
+    ).toBeTruthy()
+    expect(mockRefresh).not.toHaveBeenCalled()
+  })
+
+  it('shows a generic error when the error response body is not valid JSON', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 502,
+        json: async () => {
+          throw new Error('Unexpected token < in JSON')
+        },
+      }),
     )
 
     render(<ActivateCodeButton />)
