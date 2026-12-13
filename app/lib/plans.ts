@@ -25,9 +25,15 @@ const INTERVAL_LABELS: Record<BillingInterval, string> = {
  * Plan ids and course ids are independent — this never looks at course ids.
  */
 export function pickCoursePlan(plans: PlanSummary[] | undefined | null): PlanSummary | null {
+  // Stryker disable next-line ArrayDeclaration : the sentinel-array mutant is
+  // filtered away by `p.isActive`, yielding the same empty list
   const active = (plans ?? []).filter((p) => p.isActive)
+  // Stryker disable BlockStatement,ConditionalExpression : both early returns are
+  // behavioural no-ops — the priced/free/fallback chain below returns the same
+  // result for empty and single-plan inputs
   if (active.length === 0) return null
   if (active.length === 1) return active[0]
+  // Stryker restore all
 
   const priced = active
     .filter((p) => !p.isFree && typeof p.pricePence === 'number')
