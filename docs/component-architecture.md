@@ -17,10 +17,10 @@ The application follows a modular component structure, primarily organized withi
 *   **`app/page.tsx` + `app/HomeContent.tsx` + `app/home/`**: The adaptive home page. `HomeContent` (server) branches on auth state:
     *   **Signed out** (`HomeSignedOut`): a compact hero (brand, tagline, Sign up / Sign in) plus the full course catalog — every course is visible to everyone.
     *   **Signed in, no courses** (`HomeSignedIn`): a "Browse courses" grid.
-    *   **Signed in, with courses** (`HomeSignedIn`): "My Courses" (enrolled courses with progress, linking to the videos) plus "More courses" (not enrolled, linking to the course detail page).
+    *   **Signed in, with courses** (`HomeSignedIn`): "My Courses" (enrolled courses with progress) plus "More courses" (not enrolled) — all cards link to the course detail page.
     *   `HomeSkeleton` is the Suspense fallback.
-*   **`app/courses/[id]/page.tsx`**: The course detail page — **the place to subscribe**. It shows the course banner, description, price, and the subscribe actions ("Proceed to payment" + "Have a code?"), plus a locked syllabus preview. Enrolled users instead see "Continue" (next unwatched video) + "View all videos" and the full syllabus with per-video progress. The page is public (reachable while signed out); the subscribe actions prompt sign-in first.
-*   **`app/courses/[id]/videos/`**: The course videos grid and the video player page (protected — requires enrollment).
+*   **`app/courses/[id]/page.tsx`**: The course detail page — **the place to subscribe and to reach the videos**. It shows the course banner, description, price, and the subscribe actions ("Have a code?"), plus a locked syllabus preview for non-enrolled users. Enrolled users instead see a "Videos" grid of `VideoCard`s with per-video progress badges. Activation-code-only plans (invite-only, no price) render an "Invite only" explanation instead of a price. The page is public (reachable while signed out); the subscribe actions prompt sign-in first.
+*   **`app/courses/[id]/videos/`**: The course videos grid (kept for bookmarked URLs — the main flow reaches the same grid via the course detail page) and the video player page (protected — requires enrollment).
 *   **`app/policies/`**: Static policy pages (terms of use, cookie policy).
 
 ## Key Journeys & Their Components
@@ -30,7 +30,8 @@ The application follows a modular component structure, primarily organized withi
 1.  A visitor (signed out or in) browses the catalog on the home page; each `CourseCatalogCard` links to `/courses/[id]`.
 2.  The course detail page fetches the course server-side via `fetchCourse` (`GET /courses/:id`, keyed by **course id**) and renders the price from the course's `plans[]` (`pickCoursePlan` + `formatPlanPrice`), and:
     *   **Not enrolled**: `SubscribeActions` — "Proceed to payment" (`SubscribeButton` → `POST /api/plans/[planId]/checkout`, using the chosen plan's id from `plans[]`) and "Have a code?" (`ActivateCodeButton` → `ActivationCodeModal` → `POST /api/me/subscriptions`, code-only — the back end resolves the plan). Both actions are hidden when the course has no active plans. While signed out, both actions open the Clerk sign-in modal first.
-    *   **Enrolled**: "Continue" / "View all videos" links plus the full `SyllabusList` with Watched / In Progress badges.
+    *   **Enrolled**: a "Videos" grid of `VideoCard`s (linking to each video's player page) with Watched / In Progress badges.
+    *   Activation-code-only plans (no price, not free — see `isActivationCodeOnlyPlan`) render an "Invite only" explanation instead of a price; no price is shown on catalog cards for them either.
 3.  The locked syllabus preview for non-enrolled users comes from the public upstream endpoint `GET /courses/:id/videos` (`fetchCourseSyllabus`) — video titles are public, watching requires enrollment.
 
 ### Course progress

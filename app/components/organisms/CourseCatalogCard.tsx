@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import type { Course } from '@/app/types/course'
-import { pickCoursePlan, formatPlanPrice } from '@/app/lib/plans'
+import { pickCoursePlan, formatPlanPrice, isActivationCodeOnlyPlan } from '@/app/lib/plans'
 import Card from '@/app/components/atoms/Card'
 import { CardTitle, BodyText, PriceText } from '@/app/components/atoms/text'
 
@@ -8,11 +8,14 @@ import { CardTitle, BodyText, PriceText } from '@/app/components/atoms/text'
  * A course catalog card: thumbnail, title, description and price. Built from
  * the public GET /courses payload — the price line uses the course's linked
  * plans (see pickCoursePlan for the multi-plan rule). Courses with no active
- * plan render without a price. The whole card links to the course detail
- * page (keyed by course id) — the place to subscribe.
+ * plan — or with only activation-code-only plans (invite-only, no purchasable
+ * price) — render without a price; the detail page explains the invite-only
+ * access. The whole card links to the course detail page (keyed by course id)
+ * — the place to subscribe.
  */
 export default function CourseCatalogCard({ course }: { course: Course }) {
   const plan = pickCoursePlan(course.plans)
+  const showPrice = plan !== null && !isActivationCodeOnlyPlan(plan)
 
   const imageSection = course.thumbnail ? (
     <Image
@@ -38,7 +41,7 @@ export default function CourseCatalogCard({ course }: { course: Course }) {
             {course.description}
           </BodyText>
         )}
-        {plan && <PriceText>{formatPlanPrice(plan)}</PriceText>}
+        {showPrice && plan && <PriceText>{formatPlanPrice(plan)}</PriceText>}
       </div>
     </Card>
   )

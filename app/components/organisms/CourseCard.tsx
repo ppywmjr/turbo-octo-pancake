@@ -30,7 +30,7 @@ export default function CourseCard({
       imageSection={imageSection}
       title={course.title}
       description={course.description}
-      href={`/courses/${course.id}/videos`}
+      href={`/courses/${course.id}`}
       actionContent={
         showProgress ? (
           <div className="flex flex-col gap-2">

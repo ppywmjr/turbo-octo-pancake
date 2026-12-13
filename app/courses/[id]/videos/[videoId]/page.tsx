@@ -47,7 +47,7 @@ export default async function CourseVideoPage({
     return (
       <CenterLayout>
         <>
-          <ButtonBack href={`/courses/${courseId}/videos`}>Back to videos</ButtonBack>
+          <ButtonBack href={`/courses/${courseId}`}>Back to course</ButtonBack>
           <BodyText muted>Failed to load video. Please try again later.</BodyText>
         </>
       </CenterLayout>
@@ -58,7 +58,7 @@ export default async function CourseVideoPage({
     return (
       <CenterLayout>
         <>
-          <ButtonBack href={`/courses/${courseId}/videos`}>Back to videos</ButtonBack>
+          <ButtonBack href={`/courses/${courseId}`}>Back to course</ButtonBack>
           <BodyText muted>Video not found.</BodyText>
         </>
       </CenterLayout>
@@ -70,7 +70,7 @@ export default async function CourseVideoPage({
   return (
     <CenterLayout>
       <>
-        <ButtonBack href={`/courses/${courseId}/videos`}>Back to videos</ButtonBack>
+        <ButtonBack href={`/courses/${courseId}`}>Back to course</ButtonBack>
 
         <SectionHeading>{courseTitle} - {video.title}</SectionHeading>
 

@@ -150,12 +150,12 @@ test.describe('User Journey 10 — Error: Unauthorized Access', () => {
     await courseDetail.activateCodeButton.click()
     await expect(modal.dialog).toBeVisible()
     await modal.activate(ACTIVATION_CODE)
-    await expect(courseDetail.continueLink).toBeVisible()
+    await expect(courseDetail.videosHeading).toBeVisible()
 
     // …and retry the original URL — the backend now confirms access (200) and
     // the videos page loads (the first video card is present).
     await page.goto(videosUrl)
-    await expect(videos.backToHomeLink).toBeVisible()
+    await expect(videos.backToCourseLink).toBeVisible()
     await expect(videos.courseTitle(COURSE_NAME)).toBeVisible()
     await expect(videos.videoCardByTitle(WATCHED_VIDEO_TITLE)).toBeVisible()
   })

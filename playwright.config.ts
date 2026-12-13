@@ -44,6 +44,16 @@ const BACKEND_DIR = process.env.E2E_BACKEND_DIR ?? '../reimagined-garbanzo'
 export default defineConfig({
   testDir: './e2e-tests/tests',
   outputDir: './e2e-tests/test-results',
+  // VRT baselines are stored one folder per device project, so a single
+  // folder shows every screenshot for that browser/device combo:
+  //   e2e-tests/__screenshots__/chromium/course-detail-enrolled.png
+  //   e2e-tests/__screenshots__/Mobile Safari/home-signed-in.png
+  // The platform is deliberately NOT part of the path: baselines are
+  // generated on macOS (regenerate with `pnpm e2e --update-snapshots`); on
+  // another OS the comparison fails loudly (snapshot not found) rather than
+  // silently comparing against a mismatched baseline. Screenshot names must
+  // be unique within a project (they share one flat folder per project).
+  snapshotPathTemplate: 'e2e-tests/__screenshots__/{projectName}/{arg}{ext}',
   // The real backend shares one Clerk user across tests, so journeys must not
   // run in parallel (the per-test DB reset would race).
   fullyParallel: !REAL_BACKEND,
@@ -66,9 +76,9 @@ export default defineConfig({
     trace: 'on',
   },
   // All four device projects are defined: mock mode runs them all (VRT
-  // baselines are stored per project, e.g. home-signed-out-chromium-darwin.png,
-  // …webkit…, …mobile-safari…), while the real-mode npm scripts restrict the
-  // run to chromium via `--project chromium` (see package.json).
+  // baselines are stored per project folder under e2e-tests/__screenshots__,
+  // see snapshotPathTemplate above), while the real-mode npm scripts restrict
+  // the run to chromium via `--project chromium` (see package.json).
   // Chromium-based projects launch with `--mute-audio` so videos (YouTube
   // iframe embeds) play silently during e2e runs. WebKit's headless backend
   // produces no audio output, so it needs no flag.

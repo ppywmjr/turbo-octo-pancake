@@ -2,15 +2,15 @@ import Image from 'next/image'
 import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 import { fetchCourse, fetchCourses } from '@/app/lib/courses'
-import { pickCoursePlan, formatPlanPrice, formatBillingInterval } from '@/app/lib/plans'
+import { pickCoursePlan, formatPlanPrice, formatBillingInterval, isActivationCodeOnlyPlan } from '@/app/lib/plans'
 import { fetchCourseVideos, fetchCourseSyllabus } from '@/app/lib/courseVideos'
 import CenterLayout from '@/app/components/templates/CenterLayout'
 import ButtonBack from '@/app/components/atoms/ButtonBack'
-import ButtonLink from '@/app/components/atoms/ButtonLink'
+import CardsGrid from '@/app/components/templates/CardsGrid'
 import SubscribeActions from '@/app/components/molecules/SubscribeActions'
 import SyllabusList from '@/app/components/organisms/SyllabusList'
+import VideoCard from '@/app/components/organisms/VideoCard'
 import {
-  PageLabel,
   SectionHeading,
   BodyText,
   PriceText,
@@ -27,11 +27,12 @@ import type { Video } from '@/app/types/video'
  * adapts to the user's state:
  *
  * - Not enrolled (signed out or signed in): price (from the chosen plan — see
- *   pickCoursePlan) + "Proceed to payment" + "Have a code?", and a locked
- *   syllabus preview (titles only). Both subscribe actions are hidden when the
- *   course has no active plans.
- * - Enrolled (detected via GET /me/courses): "Continue" (next unwatched
- *   video) + "View all videos", and the full syllabus with per-video progress.
+ *   pickCoursePlan) + "Have a code?", and a locked syllabus preview (titles
+ *   only). Both are hidden when the course has no active plans. Activation-
+ *   code-only plans (invite-only, no price) render an explanation instead of
+ *   a price — the course can't be purchased right now.
+ * - Enrolled (detected via GET /me/courses): a "Videos" grid of video cards
+ *   with per-video progress badges, linking to each video's player page.
  */
 export default async function CourseDetailPage({
   params,
@@ -81,7 +82,7 @@ export default async function CourseDetailPage({
     }
   }
 
-  const nextVideo = enrolledVideos?.find((v) => !v.watched) ?? enrolledVideos?.[0] ?? null
+  const activationCodeOnly = plan !== null && isActivationCodeOnlyPlan(plan)
 
   return (
     <CenterLayout>
@@ -106,27 +107,20 @@ export default async function CourseDetailPage({
         </div>
 
         <div className="mt-6 flex flex-col gap-4">
-          <PageLabel>Course</PageLabel>
           <SectionHeading>{course.title}</SectionHeading>
           {course.description && <BodyText>{course.description}</BodyText>}
 
-          {isEnrolled ? (
-            <div className="flex flex-col gap-3">
-              {nextVideo && (
-                <ButtonLink
-                  href={`/courses/${courseId}/videos/${nextVideo.id}`}
-                  variant="primary"
-                >
-                  Continue
-                </ButtonLink>
-              )}
-              <ButtonLink href={`/courses/${courseId}/videos`} variant="secondary">
-                View all videos
-              </ButtonLink>
-            </div>
-          ) : (
+          {!isEnrolled && plan && (
             <>
-              {plan && (
+              {activationCodeOnly ? (
+                <div className="flex flex-col gap-2 rounded-xl bg-[var(--color-surface)] px-5 py-4">
+                  <PriceText size="large">Invite only</PriceText>
+                  <BodyText muted>
+                    This course can&apos;t be purchased right now. It&apos;s available by
+                    invitation — enter the activation code you were given to unlock it.
+                  </BodyText>
+                </div>
+              ) : (
                 <div className="rounded-xl bg-[var(--color-surface)] px-5 py-4">
                   <PriceText size="large">{formatPlanPrice(plan)}</PriceText>
                   {plan.billingInterval && !plan.isFree && (
@@ -136,16 +130,24 @@ export default async function CourseDetailPage({
                   )}
                 </div>
               )}
-              {plan && <SubscribeActions planId={plan.id} isSignedIn={Boolean(userId)} />}
+              <SubscribeActions planId={plan.id} isSignedIn={Boolean(userId)} />
             </>
           )}
 
           {/* Syllabus */}
           {isEnrolled ? (
             enrolledVideos && enrolledVideos.length > 0 ? (
-              <section className="mt-4 flex flex-col gap-4">
-                <SectionHeading as="h3">What you&apos;ll learn</SectionHeading>
-                <SyllabusList videos={enrolledVideos} courseId={courseId} />
+              <section className="mt-4 flex flex-col gap-6">
+                <SectionHeading as="h3">Videos</SectionHeading>
+                <CardsGrid>
+                  {enrolledVideos.map((video) => (
+                    <VideoCard
+                      key={video.id}
+                      video={video}
+                      cardHref={`/courses/${courseId}/videos/${video.id}`}
+                    />
+                  ))}
+                </CardsGrid>
               </section>
             ) : (
               <BodyText muted className="mt-4">

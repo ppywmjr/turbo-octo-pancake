@@ -5,8 +5,8 @@ import type { Locator, Page } from '@playwright/test'
  *
  * - No courses: a "Browse courses" grid — every course, each linking to its
  *   detail page (the place to subscribe).
- * - With courses: "My Courses" (enrolled — cards link to the videos) plus
- *   "More courses" (not enrolled — cards link to the detail page).
+ * - With courses: "My Courses" (enrolled) plus "More courses" (not enrolled)
+ *   — all cards link to the course detail page.
  * (see app/home/HomeSignedIn.tsx)
  */
 export class HomeSignedInPage {
@@ -32,9 +32,9 @@ export class HomeSignedInPage {
   }
 
   /**
-   * A course card by its accessible name. Catalog cards ("Browse courses" /
-   * "More courses") link to `/courses/{id}`; enrolled "My Courses" cards link
-   * to `/courses/{id}/videos`. Assert the `href` to tell them apart.
+   * A course card by its accessible name. All cards ("Browse courses" /
+   * "My Courses" / "More courses") link to `/courses/{id}` — the course
+   * detail page.
    */
   courseCard(name: string): Locator {
     return this.page.getByRole('link', { name })

@@ -35,11 +35,11 @@ describe('CourseCard', () => {
         expect(screen.getByText(BASE_COURSE.title)).toBeTruthy()
     })
 
-    it('links to the course videos page', () => {
+    it('links to the course detail page', () => {
         render(<CourseCard course={BASE_COURSE} />)
 
         const link = screen.getByRole('link')
-        expect(link.getAttribute('href')).toBe('/courses/course-1/videos')
+        expect(link.getAttribute('href')).toBe('/courses/course-1')
     })
 
     it('renders the thumbnail image when thumbnail is set', () => {
@@ -72,11 +72,11 @@ describe('CourseCard', () => {
         expect(screen.getByText('3 of 6 lessons watched')).toBeTruthy()
     })
 
-    it('still links to the videos page when progress is provided', () => {
+    it('still links to the course detail page when progress is provided', () => {
         render(<CourseCard course={BASE_COURSE} progress={{ watched: 1, total: 2 }} />)
 
         const link = screen.getByRole('link')
-        expect(link.getAttribute('href')).toBe('/courses/course-1/videos')
+        expect(link.getAttribute('href')).toBe('/courses/course-1')
     })
 
     it('does not render the progress bar when the course has no videos', () => {

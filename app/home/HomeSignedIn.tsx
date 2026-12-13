@@ -11,9 +11,10 @@ import type { Course, CourseWithProgress } from '@/app/types/course'
  * Subscription state comes solely from GET /me/courses (the enrolled list):
  * - No courses: a "Browse courses" grid — the public catalog minus nothing,
  *   each card linking to its detail page (the place to subscribe).
- * - With courses: "My Courses" (enrolled, with progress — cards link to the
- *   videos) plus "More courses" (catalog courses the user is not enrolled in —
- *   cards link to the detail page). Enrolment is matched by course id.
+ * - With courses: "My Courses" (enrolled, with progress) plus "More courses"
+ *   (catalog courses the user is not enrolled in) — all cards link to the
+ *   course detail page, which lists the videos for enrolled courses.
+ *   Enrolment is matched by course id.
  */
 export default function HomeSignedIn({
     errorCode,

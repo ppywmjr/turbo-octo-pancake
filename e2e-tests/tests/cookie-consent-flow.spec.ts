@@ -123,12 +123,12 @@ test.describe('User Journey 9 — Cookie Consent Flow', () => {
     await courseDetail.activateCodeButton.click()
     await expect(activationModal.dialog).toBeVisible()
     await activationModal.activate(ACTIVATION_CODE)
-    await expect(courseDetail.continueLink).toBeVisible()
+    await expect(courseDetail.videosHeading).toBeVisible()
 
     // The watched video is never played by any test, so its state stays
     // deterministic. Its id is backend-specific — derive it from the enrolled
-    // page's syllabus link.
-    const videoId = await courseDetail.syllabusVideoId(WATCHED_VIDEO_TITLE)
+    // page's video card.
+    const videoId = await courseDetail.videoIdByTitle(WATCHED_VIDEO_TITLE)
 
     // ── Stage 2b: User Declines Cookies ────────────────────────────────────
     // Remove the stored consent — equivalent to having navigated away without

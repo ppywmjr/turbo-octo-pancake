@@ -107,23 +107,23 @@ test.describe('User Journey 1 — Activate a Course (Signed In)', () => {
     await modal.activate(ACTIVATION_CODE)
 
     // Activation succeeds (204) and the page refreshes into the enrolled state.
-    await expect(courseDetail.continueLink).toBeVisible()
-    await expect(courseDetail.viewAllVideosLink).toBeVisible()
-    // The full syllabus is now shown with per-video links.
-    await expect(courseDetail.syllabus('Flutter Basics').getByRole('link')).not.toHaveCount(0)
+    // The locked syllabus is replaced by the "Videos" grid with per-video links.
+    await expect(courseDetail.videosHeading).toBeVisible()
+    await expect(courseDetail.syllabusHeading).toHaveCount(0)
+    await expect(courseDetail.videoCardByTitle('Flutter Basics').first()).toBeVisible()
 
-    // Visual: the enrolled course detail (Continue, View all videos, full
-    // syllabus). Screenshot the <article> for the same dev-indicator reason.
+    // Visual: the enrolled course detail (Videos grid). Screenshot the
+    // <article> for the same dev-indicator reason.
     await expect(courseDetail.article).toHaveScreenshot('course-detail-enrolled.png')
 
     // ── Stage 4: Enrolled home ──────────────────────────────────────────────
     await home.goto()
 
-    // "My Courses" now shows the enrolled course (card → the videos page).
+    // "My Courses" now shows the enrolled course (card → the detail page).
     await expect(home.myCoursesHeading).toBeVisible()
     const myFlutterCard = home.courseCard(COURSE_NAME)
     await expect(myFlutterCard).toBeVisible()
-    await expect(myFlutterCard).toHaveAttribute('href', `/courses/${courseId}/videos`)
+    await expect(myFlutterCard).toHaveAttribute('href', `/courses/${courseId}`)
 
     // "More courses" still shows the not-enrolled plan.
     await expect(home.moreCoursesHeading).toBeVisible()

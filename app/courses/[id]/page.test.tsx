@@ -161,12 +161,6 @@ describe('Course detail page', () => {
       expect(screen.getByText(MOCK_COURSE.description!)).toBeTruthy()
     })
 
-    it('renders the "Course" page label', async () => {
-      render(await CourseDetailPage(makeParams()))
-
-      expect(screen.getByText('Course')).toBeTruthy()
-    })
-
     it('renders the formatted price from the course plans', async () => {
       render(await CourseDetailPage(makeParams()))
 
@@ -253,9 +247,9 @@ describe('Course detail page', () => {
       expect(screen.getByTestId('subscribe-actions').getAttribute('data-plan-id')).toBe('plan-uuid-cheap')
     })
 
-    it('shows the price as "Contact us" and the subscribe actions for unpriced (non-free) plans', async () => {
+    it('shows the invite-only explanation (no price, no "Contact us") for activation-code-only plans', async () => {
       // Mirrors the production "Safra" course: active, non-free plans with
-      // pricePence null — subscribable, so the actions must not be hidden.
+      // pricePence null — not purchasable; access is via activation code.
       vi.mocked(fetchCourse).mockResolvedValue({
         ...MOCK_COURSE,
         plans: [
@@ -266,10 +260,20 @@ describe('Course detail page', () => {
 
       render(await CourseDetailPage(makeParams()))
 
-      expect(screen.getByText('Contact us')).toBeTruthy()
+      expect(screen.getByText('Invite only')).toBeTruthy()
+      expect(screen.getByText(/can't be purchased right now/i)).toBeTruthy()
+      expect(screen.queryByText(/contact us/i)).toBeNull()
       expect(screen.queryByText(/billed per/i)).toBeNull()
+      // The activation-code action must not be hidden.
       const actions = screen.getByTestId('subscribe-actions')
       expect(actions.getAttribute('data-plan-id')).toBe('plan-uuid-a')
+    })
+
+    it('shows the price (not the invite-only explanation) for priced plans', async () => {
+      render(await CourseDetailPage(makeParams()))
+
+      expect(screen.getByText('£19.99 / month')).toBeTruthy()
+      expect(screen.queryByText('Invite only')).toBeNull()
     })
 
     it('hides the price and subscribe actions when the course has no plans', async () => {
@@ -358,40 +362,23 @@ describe('Course detail page', () => {
       expect(screen.queryByText('£19.99 / month')).toBeNull()
     })
 
-    it('renders a "Continue" link to the next unwatched video', async () => {
+    it('does not render "Continue" or "View all videos" actions', async () => {
       render(await CourseDetailPage(makeParams()))
 
-      const continueLink = screen.getByRole('link', { name: /continue/i })
-      expect(continueLink.getAttribute('href')).toBe('/courses/course-uuid-ballet/videos/vid-2')
+      expect(screen.queryByRole('link', { name: /continue/i })).toBeNull()
+      expect(screen.queryByRole('link', { name: /view all videos/i })).toBeNull()
     })
 
-    it('renders a "View all videos" link to the videos page', async () => {
+    it('renders the Videos grid with links to each video player page', async () => {
       render(await CourseDetailPage(makeParams()))
 
-      const link = screen.getByRole('link', { name: /view all videos/i })
-      expect(link.getAttribute('href')).toBe('/courses/course-uuid-ballet/videos')
-    })
-
-    it('links "Continue" to the first video when all videos are watched', async () => {
-      vi.mocked(fetchCourseVideos as (courseId: string) => Promise<Video[]>).mockResolvedValue(
-        MOCK_VIDEOS.map((v) => ({ ...v, watched: true })),
-      )
-
-      render(await CourseDetailPage(makeParams()))
-
-      const continueLink = screen.getByRole('link', { name: /continue/i })
-      expect(continueLink.getAttribute('href')).toBe('/courses/course-uuid-ballet/videos/vid-1')
-    })
-
-    it('renders the full syllabus with links to each video', async () => {
-      render(await CourseDetailPage(makeParams()))
-
-      expect(screen.getByRole('heading', { name: /what you'll learn/i })).toBeTruthy()
+      expect(screen.getByRole('heading', { name: /videos/i })).toBeTruthy()
+      expect(screen.queryByRole('heading', { name: /what you'll learn/i })).toBeNull()
       const link = screen.getByRole('link', { name: /week 2/i })
       expect(link.getAttribute('href')).toBe('/courses/course-uuid-ballet/videos/vid-2')
     })
 
-    it('shows Watched and In Progress badges in the syllabus', async () => {
+    it('shows Watched and In Progress badges on the video cards', async () => {
       render(await CourseDetailPage(makeParams()))
 
       expect(screen.getByText('Watched')).toBeTruthy()
@@ -404,18 +391,17 @@ describe('Course detail page', () => {
       render(await CourseDetailPage(makeParams()))
 
       expect(screen.getByText(/no videos found for this course/i)).toBeTruthy()
-      expect(screen.queryByRole('link', { name: /continue/i })).toBeNull()
     })
 
-    it('still shows "View all videos" when the videos fetch fails', async () => {
+    it('shows the no-videos message when the videos fetch fails', async () => {
       vi.mocked(fetchCourseVideos as (courseId: string) => Promise<Video[]>).mockRejectedValue(
         new Error('Service unavailable'),
       )
 
       render(await CourseDetailPage(makeParams()))
 
-      expect(screen.getByRole('link', { name: /view all videos/i })).toBeTruthy()
-      expect(screen.queryByRole('link', { name: /continue/i })).toBeNull()
+      expect(screen.getByText(/no videos found for this course/i)).toBeTruthy()
+      expect(screen.queryByTestId('subscribe-actions')).toBeNull()
     })
   })
 })

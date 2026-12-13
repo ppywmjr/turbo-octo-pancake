@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { pickCoursePlan, formatPlanPrice, formatBillingInterval } from '@/app/lib/plans'
+import { pickCoursePlan, formatPlanPrice, formatBillingInterval, isActivationCodeOnlyPlan } from '@/app/lib/plans'
 import type { PlanSummary } from '@/app/types/course'
 
 const MOCK_PLAN_ACTIVE: PlanSummary = {
@@ -71,7 +71,7 @@ describe('pickCoursePlan', () => {
     expect(pickCoursePlan([unknownPrice, MOCK_PLAN_ACTIVE])).toEqual(MOCK_PLAN_ACTIVE)
   })
 
-  it('falls back to an unpriced ("Contact us") plan when no plan has a price and none is free', () => {
+  it('falls back to an activation-code-only (unpriced) plan when no plan has a price and none is free', () => {
     // Mirrors the production "Safra" course: two active, non-free plans with
     // pricePence null — subscribable via activation code, so a plan must be
     // chosen rather than hiding the subscribe actions.
@@ -81,7 +81,7 @@ describe('pickCoursePlan', () => {
     expect(pickCoursePlan([unpricedA, unpricedB])).toEqual(unpricedA)
   })
 
-  it('prefers a free plan over unpriced ("Contact us") plans', () => {
+  it('prefers a free plan over activation-code-only (unpriced) plans', () => {
     const unpriced: PlanSummary = { ...MOCK_PLAN_ACTIVE, id: 'plan-10', pricePence: null, billingInterval: null }
 
     expect(pickCoursePlan([unpriced, MOCK_PLAN_FREE])).toEqual(MOCK_PLAN_FREE)
@@ -103,14 +103,28 @@ describe('formatPlanPrice', () => {
     expect(formatPlanPrice({ ...MOCK_PLAN_ACTIVE, isFree: true, pricePence: null })).toBe('Free')
   })
 
-  it('returns "Contact us" when the price is unknown', () => {
-    expect(formatPlanPrice({ ...MOCK_PLAN_ACTIVE, isFree: false, pricePence: null })).toBe(
-      'Contact us',
-    )
+  it('returns an empty string for activation-code-only plans (no display price)', () => {
+    // Callers gate on isActivationCodeOnlyPlan and never render a price for
+    // these — the empty string is only a defensive fallback.
+    expect(formatPlanPrice({ ...MOCK_PLAN_ACTIVE, isFree: false, pricePence: null })).toBe('')
   })
 
   it('omits the interval when billingInterval is null', () => {
     expect(formatPlanPrice({ ...MOCK_PLAN_ACTIVE, billingInterval: null })).toBe('£19.99')
+  })
+})
+
+describe('isActivationCodeOnlyPlan', () => {
+  it('is true for a non-free plan with no price set', () => {
+    expect(isActivationCodeOnlyPlan({ ...MOCK_PLAN_ACTIVE, pricePence: null })).toBe(true)
+  })
+
+  it('is false for a priced plan', () => {
+    expect(isActivationCodeOnlyPlan(MOCK_PLAN_ACTIVE)).toBe(false)
+  })
+
+  it('is false for a free plan (free plans have no price but are purchasable)', () => {
+    expect(isActivationCodeOnlyPlan(MOCK_PLAN_FREE)).toBe(false)
   })
 })
 
