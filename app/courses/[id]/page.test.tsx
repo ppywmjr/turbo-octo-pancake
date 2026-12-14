@@ -387,10 +387,10 @@ describe('Course detail page', () => {
       expect(screen.queryByTestId('subscribe-actions')).toBeNull()
     })
 
-    it('keeps the activation-code button visible for enrolled users', async () => {
+    it('hides the activation-code button for enrolled users', async () => {
       render(await CourseDetailPage(makeParams()))
 
-      expect(screen.getByTestId('activate-code-button')).toBeTruthy()
+      expect(screen.queryByTestId('activate-code-button')).toBeNull()
     })
 
     it('does not render the price', async () => {
