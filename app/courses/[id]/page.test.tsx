@@ -36,9 +36,17 @@ vi.mock('@/app/lib/courseVideos', () => ({
   fetchCourseSyllabus: vi.fn(),
 }))
 vi.mock('@/app/components/molecules/SubscribeActions', () => ({
-  default: ({ planId, isSignedIn }: { planId: string; isSignedIn: boolean }) => (
-    <div data-testid="subscribe-actions" data-plan-id={planId} data-signed-in={String(isSignedIn)} />
+  default: ({ planId, isSignedIn, canPurchase }: { planId: string; isSignedIn: boolean; canPurchase: boolean }) => (
+    <div
+      data-testid="subscribe-actions"
+      data-plan-id={planId}
+      data-signed-in={String(isSignedIn)}
+      data-can-purchase={String(canPurchase)}
+    />
   ),
+}))
+vi.mock('@/app/components/molecules/ActivateCodeButton', () => ({
+  default: () => <div data-testid="activate-code-button" />,
 }))
 
 import { auth } from '@clerk/nextjs/server'
@@ -377,6 +385,12 @@ describe('Course detail page', () => {
 
       expect(fetchCourses).toHaveBeenCalled()
       expect(screen.queryByTestId('subscribe-actions')).toBeNull()
+    })
+
+    it('keeps the activation-code button visible for enrolled users', async () => {
+      render(await CourseDetailPage(makeParams()))
+
+      expect(screen.getByTestId('activate-code-button')).toBeTruthy()
     })
 
     it('does not render the price', async () => {

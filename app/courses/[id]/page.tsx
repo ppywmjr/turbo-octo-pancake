@@ -8,6 +8,7 @@ import CenterLayout from '@/app/components/templates/CenterLayout'
 import ButtonBack from '@/app/components/atoms/ButtonBack'
 import CardsGrid from '@/app/components/templates/CardsGrid'
 import SubscribeActions from '@/app/components/molecules/SubscribeActions'
+import ActivateCodeButton from '@/app/components/molecules/ActivateCodeButton'
 import SyllabusList from '@/app/components/organisms/SyllabusList'
 import VideoCard from '@/app/components/organisms/VideoCard'
 import {
@@ -32,7 +33,10 @@ import type { Video } from '@/app/types/video'
  *   code-only plans (invite-only, no price) render an explanation instead of
  *   a price — the course can't be purchased right now.
  * - Enrolled (detected via GET /me/courses): a "Videos" grid of video cards
- *   with per-video progress badges, linking to each video's player page.
+ *   with per-video progress badges, linking to each video's player page. The
+ *   purchase actions are hidden, but the activation-code button remains
+ *   visible (redeeming a code for an owned plan is a no-op the backend
+ *   rejects with a friendly 409).
  */
 export default async function CourseDetailPage({
   params,
@@ -83,6 +87,7 @@ export default async function CourseDetailPage({
   }
 
   const activationCodeOnly = plan !== null && isActivationCodeOnlyPlan(plan)
+  const canPurchase = plan !== null && !plan.isFree && !activationCodeOnly
 
   return (
     <CenterLayout>
@@ -130,8 +135,19 @@ export default async function CourseDetailPage({
                   )}
                 </div>
               )}
-              <SubscribeActions planId={plan.id} isSignedIn={Boolean(userId)} />
+              <SubscribeActions
+                planId={plan.id}
+                isSignedIn={Boolean(userId)}
+                canPurchase={canPurchase}
+              />
             </>
+          )}
+
+          {/* Enrolled users keep the activation-code path (no purchase UI) */}
+          {isEnrolled && userId && (
+            <div className="mt-2 flex flex-col gap-3">
+              <ActivateCodeButton />
+            </div>
           )}
 
           {/* Syllabus */}

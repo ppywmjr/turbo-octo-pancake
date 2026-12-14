@@ -5,22 +5,29 @@ import { useRouter } from 'next/navigation'
 import { useAuth, useClerk } from '@clerk/nextjs'
 import Button from '@/app/components/atoms/Button'
 import ActivateCodeButton from '@/app/components/molecules/ActivateCodeButton'
+import SubscribeButton from '@/app/components/molecules/SubscribeButton'
 
 /**
- * The subscribe actions on the course detail page — currently just "Have a
- * code?" (payment is temporarily disabled).
+ * The subscribe actions on the course detail page.
  *
- * - Signed in: the real actions (activation modal).
+ * - Signed in, purchasable plan (`canPurchase`): "Proceed to payment"
+ *   (Stripe Checkout via the BFF) plus "Have a code?" (activation modal).
+ * - Signed in, non-purchasable plan (activation-code-only or free): just
+ *   "Have a code?".
  * - Signed out: the action prompts the user to sign in first (Clerk modal).
  *   Once the sign-in succeeds, the page is refreshed so the server re-renders
  *   with the signed-in actions.
  */
 export default function SubscribeActions({
+  planId,
   isSignedIn,
+  canPurchase,
 }: {
   /** The plan id chosen from the course's `plans[]` — never a course id. */
   planId: string
   isSignedIn: boolean
+  /** Whether the chosen plan can be bought online (has a Stripe price). */
+  canPurchase: boolean
 }) {
   const router = useRouter()
   const clerk = useClerk()
@@ -36,6 +43,7 @@ export default function SubscribeActions({
   if (isSignedIn) {
     return (
       <div className="flex flex-col gap-3">
+        {canPurchase && <SubscribeButton planId={planId} />}
         <ActivateCodeButton />
       </div>
     )
