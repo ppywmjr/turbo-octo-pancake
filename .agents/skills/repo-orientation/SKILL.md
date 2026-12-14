@@ -58,6 +58,7 @@ Prefer the `ai:*` scripts when running from an agent: they truncate output to ke
 
 <!-- AUTO:APP:BEGIN -->
 - `app/api/` — auth/, courses/, me/, plans/
+- `app/checkout/` — cancel/, success/
 - `app/components/` — atoms/, molecules/, organisms/, templates/, utilities/
 - `app/courses/` — [id]/
 - `app/home/` — HomeSignedIn.test.tsx, HomeSignedIn.tsx, HomeSignedOut.tsx, HomeSkeleton.test.tsx, HomeSkeleton.tsx
