@@ -13,11 +13,21 @@ import { serverFetch } from '@/app/lib/serverFetch'
  * immediately, even if the Stripe webhook hasn't arrived or failed.
  */
 export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => ({}))
-  const sessionId =
-    typeof body === 'object' && body !== null && typeof body.session_id === 'string'
-      ? body.session_id
-      : undefined
+  // Tolerate malformed or absent JSON: the sync still proceeds, just without
+  // a Stripe session id. The null guard below is deliberately OUTSIDE the
+  // catch: a body that parses to null must be filtered here, not via a
+  // swallowed TypeError.
+  let body: unknown
+  try {
+    body = await req.json()
+  } catch {
+    body = null
+  }
+  let sessionId: string | undefined
+  if (body !== null) {
+    const candidate = (body as { session_id?: unknown }).session_id
+    if (typeof candidate === 'string') sessionId = candidate
+  }
 
   const { getToken } = await auth()
   const token = await getToken()

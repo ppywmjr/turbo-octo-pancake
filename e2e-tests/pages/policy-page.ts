@@ -15,7 +15,10 @@ export class PolicyPage {
 
   constructor(page: Page) {
     this.page = page
-    this.backToHomeLink = page.getByRole('link', { name: 'Home', exact: true })
+    // Scoped to <main>: the site header's nav also contains a "Home" link.
+    this.backToHomeLink = page
+      .locator('main')
+      .getByRole('link', { name: 'Home', exact: true })
   }
 
   /** Navigate to the cookie policy page. */

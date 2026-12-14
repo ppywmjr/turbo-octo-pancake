@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
-import { test as base, expect, type Page } from '@playwright/test'
+import { test as base, expect, type Cookie, type Page } from '@playwright/test'
 import { ClerkSignInIframe } from '../pages/clerk-sign-in-iframe'
 
 /**
@@ -15,8 +15,8 @@ import { ClerkSignInIframe } from '../pages/clerk-sign-in-iframe'
  * The user is created once via the Clerk API; the `+clerk_test` subaddress is
  * what marks the address as a test email. (See the e2e setup notes in
  * e2e-tests/tests/activate-a-course.spec.ts.) The real-backend e2e seed
- * (reimagined-garbanzo/scripts/e2e/start-server.ts) looks this user up via the
- * Clerk API to seed its video progress, so the same email must exist in both.
+ * (reimagined-garbanzo/scripts/e2e/start-server.ts) looks this user up via
+ * the Clerk API to seed its video progress, so the same email must exist in both.
  */
 export const TEST_EMAIL = 'e2e-activate-course+clerk_test@example.com'
 export const TEST_PASSWORD = 'Sup3r-Secret-Pass-2026!'
@@ -33,6 +33,11 @@ export const TEST_VERIFICATION_CODE = '424242'
  */
 export const REAL_BACKEND = process.env.E2E_BACKEND === 'real'
 
+/** The app under test (same as the config's baseURL). */
+const APP_URL = process.env.E2E_BASE_URL ?? 'http://localhost:3010'
+/** The mock subscription server (same as `pnpm mock`). */
+const MOCK_URL = process.env.MOCK_SERVER_URL ?? 'http://localhost:3011'
+
 /** The backend repo (sibling checkout), for the reset script in real mode. */
 const BACKEND_DIR = resolve(process.env.E2E_BACKEND_DIR ?? '../reimagined-garbanzo')
 
@@ -42,6 +47,105 @@ function resetRealBackendState(): void {
     cwd: BACKEND_DIR,
     stdio: 'pipe',
   })
+}
+
+/**
+ * Extract the Clerk session id (`sid` claim) from a Clerk session token.
+ * The mock server keys subscriptions/progress by `sid`, so the fixtures need
+ * it to reset exactly this session's state between tests.
+ */
+function decodeSessionId(token: string | undefined): string | undefined {
+  if (!token) return undefined
+  const payload = token.split('.')[1]
+  if (!payload) return undefined
+  try {
+    const claims = JSON.parse(
+      Buffer.from(payload, 'base64url').toString('utf8'),
+    ) as { sid?: string }
+    return claims.sid
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Clear one Clerk session's mock-server state (subscriptions + video
+ * progress), giving each test the same clean slate a brand-new browser
+ * context would have. Falls back to clearing every session if the session
+ * id could not be determined (single-worker runs only, in practice).
+ */
+async function resetMockSession(sessionId: string | undefined): Promise<void> {
+  await fetch(`${MOCK_URL}/__reset`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(sessionId ? { sessionId } : {}),
+  })
+}
+
+type LoggedInSession = {
+  /** Clerk session cookies captured after the one-time worker sign-in. */
+  cookies: Cookie[]
+  /** The Clerk session id (`sid`) those cookies belong to, when decodable. */
+  sessionId: string | undefined
+}
+
+/**
+ * In-page script that silences ALL audio — used on WebKit, whose headless
+ * backend has no equivalent of Chromium's `--mute-audio` launch flag (see
+ * playwright.config.ts). Self-contained: Playwright serialises the function
+ * source into the page, so it must not close over anything.
+ *
+ * Covers:
+ *  - `HTMLMediaElement.play()` (including detached `new Audio()`);
+ *  - autoplay and native controls, which bypass `play()`;
+ *  - Web Audio: speaker output routed through a zero-gain node.
+ */
+function muteAudioOnWebKit(): void {
+  const play = HTMLMediaElement.prototype.play
+  HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+    this.muted = true
+    return play.call(this)
+  }
+
+  // Autoplay and native controls, which bypass play().
+  document.addEventListener(
+    'play',
+    (e) => {
+      if (e.target instanceof HTMLMediaElement) e.target.muted = true
+    },
+    true,
+  )
+
+  // Web Audio: route speaker output through a zero-gain node.
+  // (Note: the guard checks AudioContext — window.AudioNode does not exist.)
+  if (!window.AudioContext) return
+  const connect = AudioNode.prototype.connect as unknown as (
+    this: AudioNode,
+    target: AudioNode | AudioParam,
+    ...rest: number[]
+  ) => AudioNode
+  const silencers = new WeakMap<BaseAudioContext, GainNode>()
+  AudioNode.prototype.connect = function (
+    this: AudioNode,
+    target: AudioNode | AudioParam,
+    ...rest: number[]
+  ) {
+    if (
+      target instanceof AudioDestinationNode &&
+      target.context instanceof AudioContext
+    ) {
+      let gain = silencers.get(target.context)
+      if (!gain) {
+        gain = target.context.createGain()
+        gain.gain.value = 0
+        connect.call(gain, target)
+        silencers.set(target.context, gain)
+      }
+      connect.call(this, gain)
+      return target
+    }
+    return connect.call(this, target, ...rest)
+  } as unknown as typeof AudioNode.prototype.connect
 }
 
 type SignedInFixtures = {
@@ -54,12 +158,29 @@ type SignedInFixtures = {
   resetBackendState: void
 }
 
-export const test = base.extend<SignedInFixtures>({
+/**
+ * Worker-scoped: the Clerk sign-in is completed ONCE per worker and the
+ * resulting session (cookies) is reused by every signed-in test. This keeps
+ * the slow, CDN-dependent Clerk UI flow out of individual tests.
+ */
+type SignedInWorkerFixtures = {
+  loggedInSession: LoggedInSession
+  /**
+   * Worker-scoped: the WebKit audio-mute init script, resolved once per
+   * worker (the browser engine never changes within a worker). Null on other
+   * engines. Applied to every logged-in context by `loggedInSession` and
+   * `signedInPage` — init scripts are per-context, so the worker fixture can
+   * only provide the script; wiring it in happens where contexts are made.
+   */
+  muteWebKitAudio: (() => void) | null
+}
+
+export const test = base.extend<SignedInFixtures, SignedInWorkerFixtures>({
   // Auto-fixture: in real-backend mode, restore the e2e user's seeded state
   // (no subscriptions; seeded video progress) before every test — the same
   // starting point a fresh mock-server session gives in mock mode. No-op
   // otherwise. `signedInPage` depends on it explicitly so the reset always
-  // happens before the fixture signs in.
+  // happens before the page is prepared.
   resetBackendState: [
     async ({}, use) => {
       resetRealBackendState()
@@ -68,21 +189,76 @@ export const test = base.extend<SignedInFixtures>({
     { auto: true, scope: 'test' },
   ],
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructured only to order the reset before sign-in
-  signedInPage: async ({ page, resetBackendState }, use) => {
-    // Pre-accept cookies so the consent modal (an orthogonal concern) doesn't
-    // block the journey under test. Each test gets a fresh context with empty
-    // localStorage, so this runs before every navigation.
+  // Resolved once per worker: the mute script on WebKit, null elsewhere.
+  muteWebKitAudio: [
+    async ({ browserName }, use) => {
+      await use(browserName === 'webkit' ? muteAudioOnWebKit : null)
+    },
+    { scope: 'worker' },
+  ],
+
+  // Worker-scoped: complete the Clerk Test-mode sign-in once per worker in a
+  // throwaway context, capture the session cookies, then discard the context.
+  // Every signed-in test replays these cookies into its own fresh context —
+  // signed in instantly, with per-test isolation preserved.
+  loggedInSession: [
+    async ({ browser, muteWebKitAudio }, use) => {
+    const context = await browser.newContext()
+    const page = await context.newPage()
+
+    // Pre-accept cookies so the consent modal doesn't block the sign-in flow.
     await page.addInitScript(() => {
       localStorage.setItem('cookie_consent_given', 'true')
     })
 
-    // Trigger sign-in from the home page and complete it via Clerk Test mode.
-    await page.goto('/')
+    if (muteWebKitAudio) await page.addInitScript(muteWebKitAudio)
+
+    await page.goto(APP_URL)
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
     await new ClerkSignInIframe(page).signIn(TEST_EMAIL, TEST_PASSWORD, TEST_VERIFICATION_CODE)
 
-    // The page is now signed in on the home page.
+    const cookies = await context.cookies()
+    const sessionToken = cookies.find((c) => c.name === '__session')?.value
+    await context.close()
+
+    await use({ cookies, sessionId: decodeSessionId(sessionToken) })
+    },
+    { scope: 'worker' },
+  ],
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructured only to order the reset before the page is prepared
+  signedInPage: async ({ page, resetBackendState, loggedInSession, muteWebKitAudio }, use) => {
+    // Mock mode: clear this worker session's backend state so every test
+    // starts from the same clean slate a fresh context used to give.
+    if (!REAL_BACKEND) {
+      await resetMockSession(loggedInSession.sessionId)
+    }
+
+    // Replay the worker's Clerk session into this test's fresh context.
+    await page.context().addCookies(loggedInSession.cookies)
+
+    // Pre-accept cookies so the consent modal (an orthogonal concern) doesn't
+    // block the journey under test. Each test still gets a fresh context with
+    // empty localStorage, so this runs before every navigation.
+    await page.addInitScript(() => {
+      localStorage.setItem('cookie_consent_given', 'true')
+    })
+
+    // Silence audio on WebKit (no --mute-audio flag exists for it).
+    if (muteWebKitAudio) await page.addInitScript(muteWebKitAudio)
+
+    // Land on the home page, already signed in.
+    await page.goto(APP_URL)
+
+    // Clerk bootstraps asynchronously: the replayed cookies only become an
+    // active session once clerk-js has hydrated it. Handing the page over
+    // before that finishes lets a fast test navigate to an auth-guarded page
+    // while the app still sees "signed out" (most likely under CDN slowness).
+    // Wait until the signed-in header proves the session is live.
+    await page
+      .getByRole('button', { name: 'Open user menu' })
+      .waitFor({ state: 'visible', timeout: 30_000 })
+
     // eslint-disable-next-line react-hooks/rules-of-hooks -- Playwright fixture `use`, not a React hook
     await use(page)
   },

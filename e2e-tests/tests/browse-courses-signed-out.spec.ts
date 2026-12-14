@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { expectScreenshot } from '../vrt'
 import { HomePage } from '../pages/home-page'
 import { CourseDetailPage } from '../pages/course-detail-page'
 import { ClerkSignInModal } from '../pages/clerk-sign-in-modal'
@@ -76,7 +77,7 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
     // dev indicator (rendered in nextjs-portal's shadow DOM, dev-only) is hidden
     // first so it can't make the shot flaky.
     await home.hideDevIndicator()
-    await expect(home.mainContent).toHaveScreenshot('home-signed-out.png')
+    await expectScreenshot(home.mainContent, 'home-signed-out.png')
 
     // ── Stage 2: Course Detail (Signed Out) ─────────────────────────────────
     // Click the course card to open its detail page — still signed out.
@@ -109,7 +110,7 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
 
     // Visual: the signed-out course detail (price, subscribe actions, locked
     // syllabus). Screenshot the <article> for the same dev-indicator reason.
-    await expect(courseDetail.article).toHaveScreenshot('course-detail-signed-out.png')
+    await expectScreenshot(courseDetail.article, 'course-detail-signed-out.png')
   })
 
   test('clicking a subscribe action while signed out prompts sign-in first', async ({ page }) => {
