@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures'
+import { expectScreenshot } from '../vrt'
 import { HomeSignedInPage } from '../pages/home-signed-in-page'
 import { CourseDetailPage } from '../pages/course-detail-page'
 import { ActivationCodeModal } from '../pages/activation-code-modal'
@@ -84,7 +85,7 @@ test.describe('User Journey 1 — Activate a Course (Signed In)', () => {
     // Screenshot the layout's <main> (the outer one) so the header/footer are
     // excluded; hide the dev-only Next.js indicator first so it can't flake.
     await home.hideDevIndicator()
-    await expect(page.locator('main').first()).toHaveScreenshot('home-signed-in.png')
+    await expectScreenshot(page.locator('main').first(), 'home-signed-in.png')
 
     // ── Stage 2: Course detail (not enrolled) ───────────────────────────────
     await flutterCard.click()
@@ -114,7 +115,7 @@ test.describe('User Journey 1 — Activate a Course (Signed In)', () => {
 
     // Visual: the enrolled course detail (Videos grid). Screenshot the
     // <article> for the same dev-indicator reason.
-    await expect(courseDetail.article).toHaveScreenshot('course-detail-enrolled.png')
+    await expectScreenshot(courseDetail.article, 'course-detail-enrolled.png')
 
     // ── Stage 4: Enrolled home ──────────────────────────────────────────────
     await home.goto()

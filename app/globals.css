@@ -11,6 +11,13 @@
   --color-success: #15803d;
   --color-warning: #edb13a;
 
+  /* === Brand accent (matches the main WordPress site) === */
+  --color-accent: #c77d81;
+  --color-accent-hover: #a5676b;
+
+  /* Body text color used across the main site */
+  --color-text-body: #444444;
+
   /* === Error Colors === */
   --color-error-border-light: #fecaca;
   --color-error-text-light: #b91c1c;
@@ -57,6 +64,11 @@
   --color-success: var(--color-success);
   --color-warning: var(--color-warning);
 
+  /* Brand accent */
+  --color-accent: var(--color-accent);
+  --color-accent-hover: var(--color-accent-hover);
+  --color-text-body: var(--color-text-body);
+
   /* Error */
   --color-error-border-light: var(--color-error-border-light);
   --color-error-text-light: var(--color-error-text-light);
@@ -84,6 +96,10 @@
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* Nav / brand typography used by the main site header */
+  --font-nav: var(--font-inter-tight), Arial, Helvetica, sans-serif;
+  --font-heading: var(--font-oranienbaum), Georgia, serif;
 }
 
 body {

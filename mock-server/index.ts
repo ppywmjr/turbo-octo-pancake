@@ -353,10 +353,23 @@ function handleSignup(_req: IncomingMessage, res: ServerResponse) {
   res.writeHead(202).end()
 }
 
-/** Dev convenience: clear all per-session state (subscriptions + video progress). */
-function handleReset(res: ServerResponse) {
-  state.subscribedPlansBySession.clear()
-  state.videosBySession.clear()
+/**
+ * Dev convenience: clear per-session state (subscriptions + video progress).
+ * Accepts an optional `{ sessionId }` JSON body to clear a single Clerk
+ * session's state (used by the e2e fixtures when several tests share one
+ * worker-level sign-in); without it, every session is cleared — the same
+ * semantics as a server restart.
+ */
+async function handleReset(req: IncomingMessage, res: ServerResponse) {
+  const body = await readBody(req)
+  const sessionId = typeof body.sessionId === 'string' ? body.sessionId : undefined
+  if (sessionId) {
+    state.subscribedPlansBySession.delete(sessionId)
+    state.videosBySession.delete(sessionId)
+  } else {
+    state.subscribedPlansBySession.clear()
+    state.videosBySession.clear()
+  }
   sendJson(res, 200, { success: true })
 }
 
@@ -401,7 +414,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
 
   if (method === 'POST' && segments.join('/') === 'signup') return handleSignup(req, res)
 
-  if (method === 'POST' && segments.join('/') === '__reset') return handleReset(res)
+  if (method === 'POST' && segments.join('/') === '__reset') return handleReset(req, res)
 
   sendJson(res, 404, { success: false, error: `No mock route for ${method} ${path}` })
 }

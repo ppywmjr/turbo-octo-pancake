@@ -58,8 +58,16 @@ export default defineConfig({
   // run in parallel (the per-test DB reset would race).
   fullyParallel: !REAL_BACKEND,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: REAL_BACKEND ? 1 : process.env.CI ? 1 : undefined,
+  // One local retry as a safety net: the Clerk DEV instance has strict usage
+  // limits, and an occasional bootstrap hiccup (CDN chunk error or a
+  // throttled frontend-api call) can render a signed-out home on an
+  // otherwise-fine reload. CI keeps two retries.
+  retries: process.env.CI ? 2 : 1,
+  // Worker cap: every signed-in context bootstraps clerk-js against the Clerk
+  // DEV instance, which has strict usage limits. Unbounded parallelism floods
+  // it (429s / ChunkLoadErrors) and Clerk's client can then flip to signed-out
+  // mid-test. Four concurrent workers keeps the suite fast and Clerk happy.
+  workers: REAL_BACKEND ? 1 : process.env.CI ? 1 : 4,
   // Always produce the HTML report locally (open: 'never' — view it with
   // `npx playwright show-report`); CI keeps the github reporter.
   reporter: process.env.CI ? 'github' : [['list'], ['html', { open: 'never' }]],
