@@ -95,21 +95,24 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
     // SubscribeActions.tsx — so only "Have a code?" is asserted.)
     await expect(courseDetail.activateCodeButton).toBeVisible()
 
-    // The syllabus is shown as a locked preview (titles only, no links).
+    // The videos are shown as a locked preview grid (titles only, no links).
     // (Rendered as an h3 on the detail page.)
     await expect(courseDetail.syllabusHeading).toBeVisible()
-    await expect(courseDetail.syllabusItem(WATCHED_VIDEO_TITLE)).toBeVisible()
-    await expect(courseDetail.syllabusItem(IN_PROGRESS_VIDEO_TITLE)).toBeVisible()
-    await expect(courseDetail.syllabusItem(UNTOUCHED_VIDEO_TITLE)).toBeVisible()
+    await expect(courseDetail.lockedVideoCard(WATCHED_VIDEO_TITLE)).toBeVisible()
+    await expect(courseDetail.lockedVideoCard(IN_PROGRESS_VIDEO_TITLE)).toBeVisible()
+    await expect(courseDetail.lockedVideoCard(UNTOUCHED_VIDEO_TITLE)).toBeVisible()
 
-    // Locked syllabus items are NOT links — the videos require enrollment.
-    await expect(courseDetail.syllabus('Flutter Basics').getByRole('link')).toHaveCount(0)
+    // Locked preview cards are NOT links — the videos require enrollment.
+    await expect(
+      courseDetail.lockedVideoCard('Flutter Basics').getByRole('link'),
+    ).toHaveCount(0)
 
     // Still signed out / not enrolled — the enrolled-only Videos grid is absent.
     await expect(courseDetail.videosHeading).toHaveCount(0)
 
     // Visual: the signed-out course detail (price, subscribe actions, locked
-    // syllabus). Screenshot the <article> for the same dev-indicator reason.
+    // video preview grid). Screenshot the <article> for the same dev-indicator
+    // reason.
     await expectScreenshot(courseDetail.article, 'course-detail-signed-out.png')
   })
 

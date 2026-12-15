@@ -8,7 +8,6 @@ import CenterLayout from '@/app/components/templates/CenterLayout'
 import ButtonBack from '@/app/components/atoms/ButtonBack'
 import CardsGrid from '@/app/components/templates/CardsGrid'
 import SubscribeActions from '@/app/components/molecules/SubscribeActions'
-import SyllabusList from '@/app/components/organisms/SyllabusList'
 import VideoCard from '@/app/components/organisms/VideoCard'
 import {
   SectionHeading,
@@ -27,8 +26,9 @@ import type { Video } from '@/app/types/video'
  * adapts to the user's state:
  *
  * - Not enrolled (signed out or signed in): price (from the chosen plan — see
- *   pickCoursePlan) + "Have a code?", and a locked syllabus preview (titles
- *   only). Both are hidden when the course has no active plans. Activation-
+ *   pickCoursePlan) + "Have a code?", and a locked preview grid of the course's
+ *   videos (video cards with a padlock — no links, course thumbnail). Both are
+ *   hidden when the course has no active plans. Activation-
  *   code-only plans (invite-only, no price) render an explanation instead of
  *   a price — the course can't be purchased right now.
  * - Enrolled (detected via GET /me/courses): a "Videos" grid of video cards
@@ -162,9 +162,18 @@ export default async function CourseDetailPage({
               </BodyText>
             )
           ) : syllabus.length > 0 ? (
-            <section className="mt-4 flex flex-col gap-4">
+            <section className="mt-4 flex flex-col gap-6">
               <SectionHeading as="h3">What you&apos;ll learn</SectionHeading>
-              <SyllabusList videos={syllabus} courseId={courseId} locked />
+              <CardsGrid>
+                {syllabus.map((video) => (
+                  <VideoCard
+                    key={video.id}
+                    video={video}
+                    locked
+                    lockedThumbnail={course.thumbnail}
+                  />
+                ))}
+              </CardsGrid>
             </section>
           ) : null}
         </div>

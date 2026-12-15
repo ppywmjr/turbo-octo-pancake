@@ -5,9 +5,9 @@ import { videoIdFromHref } from '../test-data'
  * Page object for the course detail page (see app/courses/[id]/page.tsx).
  *
  * Signed out / not enrolled: the course banner, price, subscribe actions and
- * the locked syllabus preview. Enrolled: a "Videos" grid of video cards, each
- * linking to the video's player page with a status badge ("Watched" /
- * "In Progress").
+ * a locked preview grid of video cards (padlock, no links, course thumbnail).
+ * Enrolled: a "Videos" grid of video cards, each linking to the video's player
+ * page with a status badge ("Watched" / "In Progress").
  */
 export class CourseDetailPage {
   readonly page: Page
@@ -18,7 +18,7 @@ export class CourseDetailPage {
   readonly proceedToPaymentButton: Locator
   /** "Have a code?" button. */
   readonly activateCodeButton: Locator
-  /** Locked-preview syllabus heading (h3, not-enrolled state). */
+  /** Locked-preview heading (h3, not-enrolled state). */
   readonly syllabusHeading: Locator
   /** Enrolled-only "Videos" heading (h3, above the video card grid). */
   readonly videosHeading: Locator
@@ -57,14 +57,13 @@ export class CourseDetailPage {
     return this.page.getByText(text)
   }
 
-  /** The syllabus list, filtered to the one containing `filterText`. */
-  syllabus(filterText: string): Locator {
-    return this.page.getByRole('list').filter({ hasText: filterText })
-  }
-
-  /** A single syllabus item (locked preview: plain text, not a link). */
-  syllabusItem(text: string): Locator {
-    return this.syllabus(text).getByText(text)
+  /**
+   * A locked preview video card in the not-enrolled grid, identified by the
+   * title text it shows. Locked cards are plain (non-link) grid cards with a
+   * padlock overlay.
+   */
+  lockedVideoCard(title: string): Locator {
+    return this.page.locator('article div[aria-label]').filter({ hasText: title })
   }
 
   /**
