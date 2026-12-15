@@ -8,7 +8,7 @@ The application follows a modular component structure, primarily organized withi
 
 *   **`atoms/`**: The smallest building blocks — `Button`, `ButtonLink`, `Card`, `ButtonBack`, `BrandDivider`, `Table`, and the text primitives in `atoms/text/` (`PageHeading`, `SectionHeading`, `CardTitle`, `BodyText`, `PriceText`, `BillingInfo`, `PageLabel`, `StatusBadge`, `LinkText`).
 *   **`molecules/`**: Combinations of atoms — `MediaCard`, `MediaCardSkeleton`, `ActivationCodeModal`, `ActivateCodeButton`, `SubscribeButton`, `SubscribeActions`, `HeroCTA`, `CookieModal`, `ErrorNotification`.
-*   **`organisms/`**: Larger feature components — `CourseCard` (enrolled course, with progress), `CourseCatalogCard` (catalog card with price), `VideoCard`, `SyllabusList`, `YoutubePlayer`.
+*   **`organisms/`**: Larger feature components — `CourseCard` (enrolled course, with progress), `CourseCatalogCard` (catalog card with price), `VideoCard` (enrolled or locked), `YoutubePlayer`.
 *   **`templates/`**: Page-level layout structures — `CenterLayout`, `CardsSection`, `CardsGrid`, `SiteHeader`, `Footer`.
 *   **`utilities/`**: Non-visual helpers — `AuthSync`.
 
@@ -19,7 +19,7 @@ The application follows a modular component structure, primarily organized withi
     *   **Signed in, no courses** (`HomeSignedIn`): a "Browse courses" grid.
     *   **Signed in, with courses** (`HomeSignedIn`): "My Courses" (enrolled courses with progress) plus "More courses" (not enrolled) — all cards link to the course detail page.
     *   `HomeSkeleton` is the Suspense fallback.
-*   **`app/courses/[id]/page.tsx`**: The course detail page — **the place to subscribe and to reach the videos**. It shows the course banner, description, price, and the subscribe actions ("Have a code?"), plus a locked syllabus preview for non-enrolled users. Enrolled users instead see a "Videos" grid of `VideoCard`s with per-video progress badges. Activation-code-only plans (invite-only, no price) render an "Invite only" explanation instead of a price. The page is public (reachable while signed out); the subscribe actions prompt sign-in first.
+*   **`app/courses/[id]/page.tsx`**: The course detail page — **the place to subscribe and to reach the videos**. It shows the course banner, description, price, and the subscribe actions ("Have a code?"), plus a locked preview grid of `VideoCard`s (padlock, no links, course thumbnail) for non-enrolled users. Enrolled users instead see a "Videos" grid of `VideoCard`s with per-video progress badges. Activation-code-only plans (invite-only, no price) render an "Invite only" explanation instead of a price. The page is public (reachable while signed out); the subscribe actions prompt sign-in first.
 *   **`app/courses/[id]/videos/`**: The course videos grid (kept for bookmarked URLs — the main flow reaches the same grid via the course detail page) and the video player page (protected — requires enrollment).
 *   **`app/policies/`**: Static policy pages (terms of use, cookie policy).
 
@@ -32,7 +32,7 @@ The application follows a modular component structure, primarily organized withi
     *   **Not enrolled**: `SubscribeActions` — "Proceed to payment" (`SubscribeButton` → `POST /api/plans/[planId]/checkout`, using the chosen plan's id from `plans[]`) and "Have a code?" (`ActivateCodeButton` → `ActivationCodeModal` → `POST /api/me/subscriptions`, code-only — the back end resolves the plan). Both actions are hidden when the course has no active plans. While signed out, both actions open the Clerk sign-in modal first.
     *   **Enrolled**: a "Videos" grid of `VideoCard`s (linking to each video's player page) with Watched / In Progress badges.
     *   Activation-code-only plans (no price, not free — see `isActivationCodeOnlyPlan`) render an "Invite only" explanation instead of a price; no price is shown on catalog cards for them either.
-3.  The locked syllabus preview for non-enrolled users comes from the public upstream endpoint `GET /courses/:id/videos` (`fetchCourseSyllabus`) — video titles are public, watching requires enrollment.
+3.  The locked video preview grid for non-enrolled users comes from the public upstream endpoint `GET /courses/:id/videos` (`fetchCourseSyllabus`) — video titles are public, watching requires enrollment.
 
 ### Course progress
 
@@ -49,7 +49,7 @@ The application maintains a clear separation between UI components and business 
 
 ### 2. Client vs. Server Components (Next.js)
 The application makes strategic use of Next.js's component models:
-*   **Server Components**: Used for data-heavy tasks such as fetching the course catalog, the user's courses, and videos from the backend (e.g., `HomeContent`, `HomeSignedIn`, the course detail page, `CourseCatalogCard`, `SyllabusList`).
+*   **Server Components**: Used for data-heavy tasks such as fetching the course catalog, the user's courses, and videos from the backend (e.g., `HomeContent`, `HomeSignedIn`, the course detail page, `CourseCatalogCard`, `VideoCard`).
 *   **Client Components**: Used for interactive elements that require browser-side state or effects (e.g., `AuthSync`, `SubscribeButton`, `ActivateCodeButton`, `SubscribeActions`, `ActivationCodeModal`). These are marked with the `'use client'` directive.
 
 ### 3. Responsive Design
@@ -75,6 +75,5 @@ The application takes a proactive approach to error handling and user feedback.
 | `ErrorNotification` | Client | Displays error messages from the `?error=` query parameter. |
 | `CourseCatalogCard` | Server | Catalog card (thumbnail, title, description, price) linking to the course detail page. |
 | `CourseCard` | Server | Enrolled course card with progress, linking to the videos. |
-| `SyllabusList` | Server | The lesson list — locked preview or full syllabus with progress badges. |
-| `VideoCard` | Server | Represents an individual video within a course. |
+| `VideoCard` | Server | An individual video card — enrolled (link, badges) or locked (padlock, course thumbnail, no link). |
 | `ButtonLink` | Server | A `Link` styled like the `Button` atom. |

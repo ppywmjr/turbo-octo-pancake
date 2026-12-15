@@ -61,9 +61,9 @@ export async function fetchCourseVideos(
 /**
  * Fetch a course's syllabus (video list) without authentication.
  *
- * Used by the course detail page to show a locked syllabus preview to users
- * who are not enrolled. The upstream endpoint is public — video titles are
- * visible to everyone, but watching the videos requires enrollment.
+ * Used by the course detail page to show locked video cards to users who are
+ * not enrolled. The upstream endpoint is public — video titles are visible to
+ * everyone, but watching the videos requires enrollment.
  */
 export async function fetchCourseSyllabus(courseId: string): Promise<Video[]> {
   const baseUrl = process.env.SUBSCRIPTION_MANAGEMENT_URL

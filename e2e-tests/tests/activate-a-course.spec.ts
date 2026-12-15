@@ -98,9 +98,11 @@ test.describe('User Journey 1 — Activate a Course (Signed In)', () => {
     await expect(courseDetail.price(COURSE_PRICE)).toBeVisible()
     await expect(courseDetail.activateCodeButton).toBeVisible()
 
-    // The syllabus is a locked preview (titles only, no links).
+    // The videos are a locked preview grid (titles only, no links).
     await expect(courseDetail.syllabusHeading).toBeVisible()
-    await expect(courseDetail.syllabus('Flutter Basics').getByRole('link')).toHaveCount(0)
+    await expect(
+      courseDetail.lockedVideoCard('Flutter Basics').getByRole('link'),
+    ).toHaveCount(0)
 
     // ── Stage 3: Activate with a code ───────────────────────────────────────
     await courseDetail.activateCodeButton.click()
@@ -108,7 +110,8 @@ test.describe('User Journey 1 — Activate a Course (Signed In)', () => {
     await modal.activate(ACTIVATION_CODE)
 
     // Activation succeeds (204) and the page refreshes into the enrolled state.
-    // The locked syllabus is replaced by the "Videos" grid with per-video links.
+    // The locked preview grid is replaced by the "Videos" grid with per-video
+    // links.
     await expect(courseDetail.videosHeading).toBeVisible()
     await expect(courseDetail.syllabusHeading).toHaveCount(0)
     await expect(courseDetail.videoCardByTitle('Flutter Basics').first()).toBeVisible()

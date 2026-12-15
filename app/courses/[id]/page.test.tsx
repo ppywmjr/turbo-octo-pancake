@@ -212,13 +212,31 @@ describe('Course detail page', () => {
       expect(actions.getAttribute('data-signed-in')).toBe('false')
     })
 
-    it('renders a locked syllabus (titles, no video links)', async () => {
+    it('renders the locked preview grid (video titles as cards, no video links)', async () => {
       render(await CourseDetailPage(makeParams()))
 
       expect(screen.getByRole('heading', { name: /what you'll learn/i })).toBeTruthy()
       expect(screen.getByText('Week 1 — Posture & Alignment')).toBeTruthy()
+      expect(screen.getByText('Week 2 — Plié & Relevé')).toBeTruthy()
+      expect(screen.getByText('Week 3 — Port de Bras')).toBeTruthy()
       // Locked: no links to the video pages
       expect(screen.queryByRole('link', { name: /week 1/i })).toBeNull()
+    })
+
+    it('uses the course thumbnail (not the video thumbnail) on the locked cards', async () => {
+      vi.mocked(fetchCourse).mockResolvedValue({
+        ...MOCK_COURSE,
+        thumbnail: 'https://example.com/course.jpg',
+      })
+
+      render(await CourseDetailPage(makeParams()))
+
+      // The locked card image is the course thumbnail, keyed by the video title.
+      const lockedCardImg = screen.getByAltText('Week 1 — Posture & Alignment')
+      expect(lockedCardImg.getAttribute('src')).toBe('https://example.com/course.jpg')
+      expect(screen.queryByAltText('Week 2 — Plié & Relevé')?.getAttribute('src')).toBe(
+        'https://example.com/course.jpg',
+      )
     })
 
     it("does not fetch the user's courses when signed out", async () => {
@@ -341,7 +359,7 @@ describe('Course detail page', () => {
       expect(actions.getAttribute('data-signed-in')).toBe('true')
     })
 
-    it('renders a locked syllabus', async () => {
+    it('renders the locked preview grid of video cards', async () => {
       vi.mocked(fetchCourses).mockResolvedValue({
         courses: [{ ...MOCK_COURSE, id: 'course-uuid-other' }],
         hasMore: false,

@@ -67,4 +67,46 @@ describe('VideoCard', () => {
         expect(screen.queryByText('Watched')).toBeNull()
         expect(screen.queryByText('In Progress')).toBeNull()
     })
+
+    describe('when locked', () => {
+        it('renders the video title', () => {
+            render(<VideoCard video={BASE_VIDEO} locked lockedThumbnail="https://example.com/course.jpg" />)
+
+            expect(screen.getByText('Flutter Basics')).toBeTruthy()
+        })
+
+        it('renders no link', () => {
+            render(<VideoCard video={BASE_VIDEO} locked lockedThumbnail="https://example.com/course.jpg" />)
+
+            expect(screen.queryByRole('link')).toBeNull()
+        })
+
+        it('renders the locked thumbnail (the course thumbnail) instead of the video thumbnail', () => {
+            render(<VideoCard video={BASE_VIDEO} locked lockedThumbnail="https://example.com/course.jpg" />)
+
+            const img = screen.getByAltText('Flutter Basics')
+            expect(img.getAttribute('src')).toBe('https://example.com/course.jpg')
+            expect(img.getAttribute('src')).not.toBe(BASE_VIDEO.thumbnail)
+        })
+
+        it('renders no image when no locked thumbnail is provided', () => {
+            render(<VideoCard video={BASE_VIDEO} locked />)
+
+            expect(screen.queryByAltText('Flutter Basics')).toBeNull()
+            expect(screen.getByText('Flutter Basics')).toBeTruthy()
+        })
+
+        it('shows no status badge', () => {
+            render(
+                <VideoCard
+                    video={{ ...BASE_VIDEO, watched: true }}
+                    locked
+                    lockedThumbnail="https://example.com/course.jpg"
+                />
+            )
+
+            expect(screen.queryByText('Watched')).toBeNull()
+            expect(screen.queryByText('In Progress')).toBeNull()
+        })
+    })
 })
