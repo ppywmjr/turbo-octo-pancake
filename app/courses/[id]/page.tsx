@@ -35,6 +35,11 @@ import type { Video } from '@/app/types/video'
  *   with per-video progress badges, linking to each video's player page. All
  *   enrolment actions (purchase and activation code) are hidden — the user
  *   already has access.
+ *
+ * The course banner sits at the very top of the page, directly below the
+ * site header: a full-bleed hero on mobile (negative margins cancel
+ * CenterLayout's padding), a rounded card centred over the content on
+ * sm+ screens. The -mt utility must match CenterLayout's pt utility.
  */
 export default async function CourseDetailPage({
   params,
@@ -89,27 +94,28 @@ export default async function CourseDetailPage({
 
   return (
     <CenterLayout>
+      {/* Course banner — full-bleed hero on mobile (negative margins cancel
+          CenterLayout's pt-4/px-8 padding), rounded card on sm+ */}
+      <div className="relative -mx-8 -mt-4 aspect-video w-[calc(100%+4rem)] overflow-hidden bg-[var(--color-surface)] sm:mx-auto sm:mt-0 sm:w-full sm:max-w-3xl sm:rounded-2xl">
+        {course.thumbnail ? (
+          <Image
+            src={course.thumbnail}
+            alt={course.title}
+            fill
+            className="object-cover"
+            unoptimized
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center">
+            <span className="text-[var(--color-text-muted)] text-6xl select-none">🎓</span>
+          </div>
+        )}
+      </div>
+
       <ButtonBack href="/">Back to home</ButtonBack>
 
       <article className="w-full max-w-3xl">
-        {/* Course banner */}
-        <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-[var(--color-surface)]">
-          {course.thumbnail ? (
-            <Image
-              src={course.thumbnail}
-              alt={course.title}
-              fill
-              className="object-cover"
-              unoptimized
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center">
-              <span className="text-[var(--color-text-muted)] text-6xl select-none">🎓</span>
-            </div>
-          )}
-        </div>
-
-        <div className="mt-6 flex flex-col gap-4">
+        <div className="flex flex-col gap-4">
           <SectionHeading>{course.title}</SectionHeading>
           {course.description && <BodyText>{course.description}</BodyText>}
 

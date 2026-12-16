@@ -12,8 +12,13 @@ import { videoIdFromHref } from '../test-data'
 export class CourseDetailPage {
   readonly page: Page
 
-  /** The <article> wrapping the whole course detail. */
-  readonly article: Locator
+  /**
+   * The layout's <main> — the outer one (the page renders a nested <main>
+   * via CenterLayout). Screenshot this rather than the <article> so the
+   * full-bleed course banner (which spans edge-to-edge above the article)
+   * is included in the shot.
+   */
+  readonly mainContent: Locator
   /** "Proceed to payment" button. */
   readonly proceedToPaymentButton: Locator
   /** "Have a code?" button. */
@@ -25,7 +30,7 @@ export class CourseDetailPage {
 
   constructor(page: Page) {
     this.page = page
-    this.article = page.locator('article')
+    this.mainContent = page.locator('main').first()
     this.proceedToPaymentButton = page.getByRole('button', { name: 'Proceed to payment' })
     this.activateCodeButton = page.getByRole('button', { name: 'Have a code?' })
     this.syllabusHeading = page.getByRole('heading', { name: "What you'll learn", level: 3 })

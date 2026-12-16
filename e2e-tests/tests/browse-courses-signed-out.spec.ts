@@ -110,10 +110,12 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
     // Still signed out / not enrolled — the enrolled-only Videos grid is absent.
     await expect(courseDetail.videosHeading).toHaveCount(0)
 
-    // Visual: the signed-out course detail (price, subscribe actions, locked
-    // video preview grid). Screenshot the <article> for the same dev-indicator
-    // reason.
-    await expectScreenshot(courseDetail.article, 'course-detail-signed-out.png')
+    // Visual: the signed-out course detail (full-bleed banner, price,
+    // subscribe actions, locked video preview grid). Screenshot the layout's
+    // <main> so the banner is included; hide the dev indicator first for the
+    // same reason as above.
+    await home.hideDevIndicator()
+    await expectScreenshot(courseDetail.mainContent, 'course-detail-signed-out.png')
   })
 
   test('clicking a subscribe action while signed out prompts sign-in first', async ({ page }) => {
