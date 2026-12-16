@@ -116,9 +116,11 @@ test.describe('User Journey 1 — Activate a Course (Signed In)', () => {
     await expect(courseDetail.syllabusHeading).toHaveCount(0)
     await expect(courseDetail.videoCardByTitle('Flutter Basics').first()).toBeVisible()
 
-    // Visual: the enrolled course detail (Videos grid). Screenshot the
-    // <article> for the same dev-indicator reason.
-    await expectScreenshot(courseDetail.article, 'course-detail-enrolled.png')
+    // Visual: the enrolled course detail (full-bleed banner + Videos grid).
+    // Screenshot the layout's <main> so the banner is included; hide the dev
+    // indicator for the same reason as above.
+    await home.hideDevIndicator()
+    await expectScreenshot(courseDetail.mainContent, 'course-detail-enrolled.png')
 
     // ── Stage 4: Enrolled home ──────────────────────────────────────────────
     await home.goto()
