@@ -112,4 +112,79 @@ describe('SubscribeButton', () => {
       resolveResponse(new Response(JSON.stringify({ checkoutUrl: CHECKOUT_URL }), { status: 200 }))
     })
   })
+
+  describe('with autoStart', () => {
+    it('starts the checkout request immediately on mount without a click', async () => {
+      vi.mocked(fetch).mockResolvedValue(
+        new Response(JSON.stringify({ checkoutUrl: CHECKOUT_URL }), { status: 200 }),
+      )
+
+      await act(async () => {
+        render(<SubscribeButton planId={PLAN_ID} autoStart />)
+      })
+
+      expect(fetch).toHaveBeenCalledOnce()
+      expect(vi.mocked(fetch).mock.calls[0][0]).toBe(`/api/plans/${PLAN_ID}/checkout`)
+      expect(vi.mocked(fetch).mock.calls[0][1]).toMatchObject({ method: 'POST' })
+    })
+
+    it('shows a loading status instead of a button while the request is in flight', async () => {
+      let resolveResponse!: (r: Response) => void
+      vi.mocked(fetch).mockReturnValueOnce(new Promise<Response>((res) => { resolveResponse = res }))
+
+      render(<SubscribeButton planId={PLAN_ID} autoStart />)
+
+      expect(screen.queryByRole('button')).toBeNull()
+      const status = screen.getByRole('status')
+      expect(status.textContent).toContain('Setting up your secure checkout…')
+
+      // Resolve the fetch to avoid dangling promises
+      await act(async () => {
+        resolveResponse(new Response(JSON.stringify({ checkoutUrl: CHECKOUT_URL }), { status: 200 }))
+      })
+    })
+
+    it('redirects to the checkoutUrl after auto-starting', async () => {
+      const locationMock = { href: '' }
+      vi.stubGlobal('location', locationMock)
+      vi.mocked(fetch).mockResolvedValue(
+        new Response(JSON.stringify({ checkoutUrl: CHECKOUT_URL }), { status: 200 }),
+      )
+
+      await act(async () => {
+        render(<SubscribeButton planId={PLAN_ID} autoStart />)
+      })
+
+      expect(locationMock.href).toBe(CHECKOUT_URL)
+    })
+
+    it('falls back to a retry button with an error when the request fails', async () => {
+      vi.mocked(fetch).mockResolvedValue(
+        new Response(JSON.stringify({ error: 'Plan not found' }), { status: 404 }),
+      )
+
+      await act(async () => {
+        render(<SubscribeButton planId={PLAN_ID} autoStart />)
+      })
+
+      expect(screen.getByRole('alert').textContent).toBe('Plan not found')
+      const button = screen.getByRole('button', { name: /proceed to payment/i })
+      expect(button).toBeTruthy()
+
+      // Retrying manually re-runs the checkout
+      vi.mocked(fetch).mockResolvedValueOnce(
+        new Response(JSON.stringify({ checkoutUrl: CHECKOUT_URL }), { status: 200 }),
+      )
+      fireEvent.click(button)
+      await act(async () => {})
+      expect(vi.mocked(fetch).mock.calls[1][0]).toBe(`/api/plans/${PLAN_ID}/checkout`)
+    })
+
+    it('does not auto-start when autoStart is not set', () => {
+      render(<SubscribeButton planId={PLAN_ID} />)
+
+      expect(fetch).not.toHaveBeenCalled()
+      expect(screen.getByRole('button', { name: /proceed to payment/i })).toBeTruthy()
+    })
+  })
 })

@@ -30,7 +30,7 @@ This is the primary conversion path for users to gain access to content. The **c
 
 ### The Flow
 1.  **Course Selection**: A user browses the course catalog on the home page (visible to everyone) and opens a course's detail page.
-2.  **Initiate Checkout**: The user clicks "Proceed to payment" (`SubscribeButton`), which uses the **plan id** chosen from the course's `plans[]` (never the course id). Signed-out users are prompted to sign in first (Clerk modal); the page then re-renders with the signed-in actions.
+2.  **Initiate Checkout**: The user clicks "Proceed to payment" (`SubscribeButton`), which uses the **plan id** chosen from the course's `plans[]` (never the course id). Signed-out users are prompted to sign up first (Clerk sign-up modal, with a "Sign in" link for returning users); the purchase intent is stored in `sessionStorage`, and as soon as authentication completes the checkout starts automatically (the button mounts with `autoStart` and shows a "Setting up your secure checkout…" status) — no extra click needed. If the intent survives a hard refresh, the same auto-continue applies.
 3.  **BFF Checkout Request**: 
     *   The client sends a `POST` request to `/api/plans/[planId]/checkout`.
     *   The API route validates the user's session via Clerk.
@@ -44,12 +44,24 @@ This is the primary conversion path for users to gain access to content. The **c
 6.  **Completion**: Once the user completes the payment on the external site, they are redirected back to the application.
 
 **Key Components Involved:**
-*   `SubscribeActions.tsx`: The course detail page's subscribe actions (payment + activation code), with the sign-in prompt for signed-out users.
-*   `SubscribeButton.tsx`: The UI element that triggers the checkout process.
+*   `SubscribeActions.tsx`: The course detail page's subscribe actions (payment + activation code). For signed-out users the payment button records a pending-checkout intent (`sessionStorage`) and opens the Clerk sign-in/sign-up modal; checkout then auto-continues once signed in.
+*   `SubscribeButton.tsx`: The UI element that triggers the checkout process. With `autoStart`, it begins the request on mount and shows a loading status while in flight.
 *   `ActivateCodeButton.tsx` + `ActivationCodeModal.tsx`: The activation-code path (alternative to payment).
 *   `/api/plans/[planId]/checkout/route.ts`: The API endpoint that orchestrates the checkout request.
 *   `/api/me/subscriptions/route.ts`: The API endpoint that activates a course with a code.
 *   `serverFetch.ts`: Used for secure communication with the external service.
+
+### How a Stripe checkout is matched to a user (email is never the key)
+
+When checkout is initiated, the external service creates the Stripe Checkout Session server-side and embeds the app user's identity in it — Stripe never has to "look the user up":
+
+1.  **Stripe customer**: a Stripe Customer is created (if the user doesn't have one) and stored on their `User` row (`stripeCustomerId`); the session is created with this `customer` already attached.
+2.  **`client_reference_id`**: set to the user's Clerk id — Stripe's official "who is this checkout for" field.
+3.  **`metadata`**: `{ clerkUserId, planId }` travels with the session through the webhook, so fulfilment knows both the user and the plan.
+
+Fulfilment (webhook `checkout.session.completed`, or the client-side sync fallback `POST /me/subscriptions/sync` if the webhook is missed) resolves the user purely from `metadata.clerkUserId` (falling back to `client_reference_id`), then creates the `Subscription` row keyed by user + plan. If the user row doesn't exist yet, a placeholder is created from the Clerk id — still no email involved.
+
+**What if the buyer types a different email in Stripe Checkout?** Nothing breaks. The Stripe customer (and the metadata) were fixed when the session was created, so matching is unaffected; the email field only determines where the receipt is sent. The service never reads the customer email from the webhook to decide who to grant access to.
 
 ---
 

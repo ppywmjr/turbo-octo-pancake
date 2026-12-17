@@ -131,12 +131,12 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
 
     await courseDetail.goto(courseId)
 
-    // Signed out: the subscribe action prompts the user to sign in first.
-    // ("Have a code?" — "Proceed to payment" is temporarily hidden, see
-    // SHOW_SUBSCRIBE_BUTTON in SubscribeActions.tsx.)
+    // Signed out: the subscribe actions are visible ("Proceed to payment"
+    // and "Have a code?") and prompt the user to sign in first. This spec
+    // exercises the activation-code path.
     await courseDetail.activateCodeButton.click()
 
-    // Clerk opens its sign-in modal. (No screenshot assertion: the modal is
+    // Clerk opens its sign-up modal. (No screenshot assertion: the modal is
     // Clerk's hosted UI, which Clerk can change at any time — the app-side
     // contract is that the sign-in prompt opens.)
     await signInModal.waitForVisible(15_000)
