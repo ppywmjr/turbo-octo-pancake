@@ -92,8 +92,8 @@ test.describe('User Journey 1 — Activate a Course (Signed In)', () => {
     await page.waitForURL(`**/courses/${courseId}`)
 
     // Course details (title, price) and the subscribe actions are shown.
-    // ("Proceed to payment" is temporarily hidden — see SHOW_SUBSCRIBE_BUTTON
-    // in SubscribeActions.tsx — so only "Have a code?" is asserted.)
+    // This spec exercises the activation-code path, so only "Have a code?"
+    // is asserted ("Proceed to payment" is also visible).
     await expect(courseDetail.courseTitle(COURSE_NAME)).toBeVisible()
     await expect(courseDetail.price(COURSE_PRICE)).toBeVisible()
     await expect(courseDetail.activateCodeButton).toBeVisible()
