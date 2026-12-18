@@ -9,10 +9,6 @@ vi.mock('@/app/components/molecules/HeroCTA', () => ({
   default: () => <div data-testid="hero-cta" />,
 }))
 
-vi.mock('@/app/components/atoms/BrandDivider', () => ({
-  default: () => <hr data-testid="brand-divider" />,
-}))
-
 vi.mock('@/app/components/molecules/ErrorNotification', () => ({
   default: ({ error }: { error: string | undefined }) =>
     error ? <div data-testid="error-notification" data-error={error}>Error: {error}</div> : null,
@@ -36,8 +32,18 @@ vi.mock('@/app/components/organisms/CourseCatalogCard', () => ({
 }))
 
 vi.mock('@/app/components/organisms/FreePreviewCard', () => ({
-  default: ({ course }: { course: { id: string; title: string } }) => (
-    <div data-testid="free-preview-card" data-course-id={course.id}>
+  default: ({
+    course,
+    firstVideoId,
+  }: {
+    course: { id: string; title: string }
+    firstVideoId?: string | null
+  }) => (
+    <div
+      data-testid="free-preview-card"
+      data-course-id={course.id}
+      data-first-video-id={firstVideoId ?? undefined}
+    >
       <span>{course.title}</span>
     </div>
   ),
@@ -45,6 +51,7 @@ vi.mock('@/app/components/organisms/FreePreviewCard', () => ({
 
 import HomeSignedOut from '@/app/home/HomeSignedOut'
 import type { Course } from '@/app/types/course'
+import type { Video } from '@/app/types/video'
 
 const PAID_COURSE: Course = {
   id: 'course-uuid-paid',
@@ -74,18 +81,41 @@ const FREE_COURSE: Course = {
   isFree: true,
 }
 
-function renderHome(courses: Course[], errorCode?: string) {
-  return render(<HomeSignedOut errorCode={errorCode} courses={courses} />)
+const VIDEO_ONE: Video = {
+  id: 'vid-one',
+  title: 'Lesson 1',
+  url: 'https://www.youtube.com/watch?v=one',
+  thumbnail: 'https://example.com/one.jpg',
+  watched: false,
+  progressSecs: 0,
+  isLocked: false,
+}
+
+const VIDEO_TWO: Video = {
+  ...VIDEO_ONE,
+  id: 'vid-two',
+  title: 'Lesson 2',
+  url: 'https://www.youtube.com/watch?v=two',
+}
+
+function renderHome(courses: Course[], errorCode?: string, freeCourseVideos?: Video[] | null) {
+  return render(
+    <HomeSignedOut
+      errorCode={errorCode}
+      courses={courses}
+      freeCourseVideos={freeCourseVideos}
+    />,
+  )
 }
 
 describe('HomeSignedOut', () => {
   afterEach(cleanup)
 
-  it('renders the hero with the brand name and tagline', () => {
+  it('does not render the brand hero, but keeps the auth CTA', () => {
     renderHome([])
 
-    expect(screen.getByRole('heading', { name: 'Catherine Idalia' })).toBeTruthy()
-    expect(screen.getByText('online dance courses')).toBeTruthy()
+    expect(screen.queryByText('Catherine Idalia')).toBeNull()
+    expect(screen.queryByText('online dance courses')).toBeNull()
     expect(screen.getByTestId('hero-cta')).toBeTruthy()
   })
 
@@ -121,6 +151,40 @@ describe('HomeSignedOut', () => {
       renderHome([FREE_COURSE])
 
       expect(screen.getByTestId('free-preview-card')).toBeTruthy()
+    })
+
+    it('links a single-video free course straight to its watch page', () => {
+      renderHome([FREE_COURSE], undefined, [VIDEO_ONE])
+
+      expect(
+        screen.getByTestId('free-preview-card').getAttribute('data-first-video-id'),
+      ).toBe('vid-one')
+    })
+
+    it('keeps the course detail page for free courses with multiple videos', () => {
+      renderHome([FREE_COURSE], undefined, [VIDEO_ONE, VIDEO_TWO])
+
+      expect(
+        screen.getByTestId('free-preview-card').getAttribute('data-first-video-id'),
+      ).toBeNull()
+    })
+
+    it('keeps the course detail page when the syllabus is unavailable', () => {
+      renderHome([FREE_COURSE], undefined, null)
+
+      expect(
+        screen.getByTestId('free-preview-card').getAttribute('data-first-video-id'),
+      ).toBeNull()
+    })
+
+    it('does not link a teaser course through the free-course syllabus', () => {
+      // No free course, but a paid teaser course is featured; freeCourseVideos
+      // (null here, as no free course exists) must not affect the card.
+      renderHome([PAID_COURSE, TEASER_COURSE], undefined, null)
+
+      expect(
+        screen.getByTestId('free-preview-card').getAttribute('data-first-video-id'),
+      ).toBeNull()
     })
   })
 

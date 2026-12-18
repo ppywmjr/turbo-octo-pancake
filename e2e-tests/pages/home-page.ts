@@ -3,16 +3,12 @@ import type { Locator, Page } from '@playwright/test'
 /**
  * Page object for the home page (signed-out state).
  *
- * Covers the compact hero and the full course catalog shown to signed-out
+ * Covers the auth CTAs and the full course catalog shown to signed-out
  * visitors (see app/home/HomeSignedOut.tsx).
  */
 export class HomePage {
   readonly page: Page
 
-  /** Compact hero heading (h1). */
-  readonly heroHeading: Locator
-  /** Hero tagline. */
-  readonly tagline: Locator
   /** "Courses" catalog section heading (h2). */
   readonly coursesSectionHeading: Locator
   /**
@@ -24,8 +20,6 @@ export class HomePage {
 
   constructor(page: Page) {
     this.page = page
-    this.heroHeading = page.getByRole('heading', { name: 'Catherine Idalia', level: 1 })
-    this.tagline = page.getByText('online dance courses')
     this.coursesSectionHeading = page.getByRole('heading', { name: 'Courses', level: 2 })
     this.mainContent = page.locator('main').first()
   }

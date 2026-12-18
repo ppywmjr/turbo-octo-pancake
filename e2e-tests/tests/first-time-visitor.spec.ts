@@ -9,7 +9,7 @@ import { COURSE_NAME, COURSE_PRICE, FREE_PLAN_NAME } from '../test-data'
 /**
  * User Journey 7 — First-Time Visitor (Signed Out)
  *
- * A new visitor lands on the site, sees the compact hero plus the full course
+ * A new visitor lands on the site, sees the auth CTAs plus the full course
  * catalog, and authenticates via Clerk ("Sign up now" or "Sign in"). Clerk
  * redirects to "/" and the signed-in home page renders (a "Browse courses"
  * grid — a new user has no courses).
@@ -53,9 +53,7 @@ test.describe('User Journey 7 — First-Time Visitor (Signed Out)', () => {
     // ── Stage 1: Land on Home — Signed Out ─────────────────────────────────
     await home.goto()
 
-    // Compact hero: brand name + tagline + both auth CTAs.
-    await expect(home.heroHeading).toBeVisible()
-    await expect(home.tagline).toBeVisible()
+    // Both auth CTAs are on the home page (the brand hero was removed).
     await expect(page.getByRole('button', { name: 'Sign up now' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
 

@@ -114,9 +114,13 @@ export default async function CourseDetailPage({
         )}
       </div>
 
-      <ButtonBack href="/">Back to home</ButtonBack>
+      {/* On sm+ the back link sits above the banner; on mobile it stays below
+          (order only applies inside CenterLayout's flex column). */}
+      <div className="sm:order-[-1]">
+        <ButtonBack href="/">Back to all courses</ButtonBack>
+      </div>
 
-      <article className="w-full max-w-3xl">
+      <article className="w-full max-w-3xl mx-auto">
         <div className="flex flex-col gap-4">
           <SectionHeading>{course.title}</SectionHeading>
           {course.description && <BodyText>{course.description}</BodyText>}

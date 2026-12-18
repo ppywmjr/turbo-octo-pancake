@@ -337,12 +337,22 @@ describe('YoutubePlayer', () => {
     expect(mockSeekTo).toHaveBeenCalledWith(120, true)
   })
 
-  it('calls pauseVideo after seekTo when initialProgressSecs > 0 to prevent auto-play', async () => {
+  it('calls playVideo after seekTo when initialProgressSecs > 0 to start playback immediately', async () => {
     await act(async () => { render(<YoutubePlayer {...PROPS} initialProgressSecs={120} />) })
     await act(async () => { capturedEvents.onReady?.({ target: mockPlayerInstance }) })
 
     expect(mockSeekTo).toHaveBeenCalledWith(120, true)
-    expect(mockPauseVideo).toHaveBeenCalledOnce()
+    expect(mockPlayVideo).toHaveBeenCalledOnce()
+    expect(mockPauseVideo).not.toHaveBeenCalled()
+  })
+
+  it('calls playVideo on ready when there is no saved progress', async () => {
+    await act(async () => { render(<YoutubePlayer {...PROPS} initialProgressSecs={0} />) })
+    await act(async () => { capturedEvents.onReady?.({ target: mockPlayerInstance }) })
+
+    expect(mockSeekTo).toHaveBeenCalledWith(1, true)
+    expect(mockPlayVideo).toHaveBeenCalledOnce()
+    expect(mockPauseVideo).not.toHaveBeenCalled()
   })
 
   it('does not load YouTube player when cookie consent has not been given', async () => {

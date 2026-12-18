@@ -13,6 +13,7 @@ vi.mock('@/app/lib/courses', () => ({
 vi.mock('@/app/lib/courseVideos', () => ({
   fetchCourseVideos: vi.fn(),
   fetchCourseProgress: vi.fn(),
+  fetchCourseSyllabus: vi.fn(),
 }))
 vi.mock('@/app/components/molecules/HeroCTA', () => ({
   default: () => <div data-testid="hero-cta" />,
@@ -47,7 +48,7 @@ vi.mock('next/navigation', () => ({
 
 import { auth } from '@clerk/nextjs/server'
 import { fetchCourses, fetchCatalog } from '@/app/lib/courses'
-import { fetchCourseVideos, fetchCourseProgress } from '@/app/lib/courseVideos'
+import { fetchCourseVideos, fetchCourseProgress, fetchCourseSyllabus } from '@/app/lib/courseVideos'
 import type { Course, PlanSummary } from '@/app/types/course'
 import type { Video } from '@/app/types/video'
 import Home from '@/app/page'
@@ -107,6 +108,7 @@ describe('Home page', () => {
     vi.mocked(fetchCourses).mockResolvedValue(EMPTY_CATALOG)
     vi.mocked(fetchCourseVideos as (courseId: string) => Promise<Video[]>).mockResolvedValue([])
     vi.mocked(fetchCourseProgress).mockResolvedValue(null)
+    vi.mocked(fetchCourseSyllabus).mockResolvedValue([])
   })
 
   afterEach(() => {
@@ -142,6 +144,18 @@ describe('Home page', () => {
       expect(fetchCourses).not.toHaveBeenCalled()
     })
 
+    it('fetches the free course syllabus so a single-video course can link straight to its watch page', async () => {
+      vi.mocked(fetchCatalog).mockResolvedValue({
+        ...EMPTY_CATALOG,
+        courses: [{ ...MOCK_COURSE, isFree: true }],
+        total: 1,
+      })
+
+      render(await Home(makeSearchParams()))
+
+      expect(fetchCourseSyllabus).toHaveBeenCalledWith('course-uuid-flutter')
+    })
+
     it('renders a catalog card for every course (all courses visible to everyone)', async () => {
       vi.mocked(fetchCatalog).mockResolvedValue({
         ...EMPTY_CATALOG,
@@ -171,10 +185,11 @@ describe('Home page', () => {
       expect(screen.queryByText('My Courses')).toBeNull()
     })
 
-    it('displays the brand name in the hero', async () => {
+    it('does not show the brand hero heading or tagline', async () => {
       render(await Home(makeSearchParams()))
 
-      expect(screen.getByText('Catherine Idalia')).toBeTruthy()
+      expect(screen.queryByText('Catherine Idalia')).toBeNull()
+      expect(screen.queryByText('online dance courses')).toBeNull()
     })
   })
 

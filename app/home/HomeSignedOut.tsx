@@ -3,15 +3,14 @@ import ErrorNotification from '@/app/components/molecules/ErrorNotification'
 import CardsSection from '@/app/components/templates/CardsSection'
 import CourseCatalogCard from '@/app/components/organisms/CourseCatalogCard'
 import FreePreviewCard from '@/app/components/organisms/FreePreviewCard'
-import { PageHeading, BodyText } from '@/app/components/atoms/text'
-import BrandDivider from '@/app/components/atoms/BrandDivider'
 import type { Course } from '@/app/types/course'
+import type { Video } from '@/app/types/video'
 
 /**
  * Home, signed out.
  *
- * A compact hero (brand name, tagline, Sign up / Sign in), then — when any
- * course offers free content — a "Watch for free" feature card: a free course
+ * A compact CTA band (Sign up / Sign in), then — when any course
+ * offers free content — a "Watch for free" feature card: a free course
  * (links to its detail page) takes priority, otherwise a paid course's teaser
  * video (links straight to the watch page). The full course catalog from the
  * public GET /courses endpoint follows below; every course is visible to
@@ -21,26 +20,32 @@ import type { Course } from '@/app/types/course'
 export default function HomeSignedOut({
     errorCode,
     courses,
+    freeCourseVideos,
 }: {
     errorCode: string | undefined
     courses: Course[]
+    /**
+     * The syllabus (video list) of the catalog's first free course, or null
+     * when unavailable. A free course with exactly one video links straight
+     * to its watch page from the featured card.
+     */
+    freeCourseVideos?: Video[] | null
 }) {
     // Prefer a whole free course; fall back to any paid course with a teaser.
     const freeCourse = courses.find((course) => course.isFree)
     const featuredCourse = freeCourse ?? courses.find((course) => course.teaserVideo) ?? null
+    // featuredCourse.isFree can only be true for `freeCourse` (selection
+    // order above), so freeCourseVideos always describes the featured course.
+    const singleVideoId =
+        featuredCourse?.isFree && freeCourseVideos?.length === 1
+            ? freeCourseVideos[0].id
+            : null
 
     return (
         <main className="flex flex-1 flex-col bg-[var(--color-surface)]">
-            {/* Compact hero */}
-            <section className="flex flex-col items-center gap-6 px-8 py-16 text-center sm:py-20">
+            {/* Compact CTA band */}
+            <section className="flex flex-col items-center gap-6 px-8 py-4 text-center">
                 <ErrorNotification error={errorCode} />
-                <PageHeading className="text-5xl sm:text-6xl lg:text-7xl">
-                    Catherine Idalia
-                </PageHeading>
-                <BrandDivider />
-                <BodyText className="max-w-lg text-lg text-[var(--color-text-muted)]">
-                    online dance courses
-                </BodyText>
                 <HeroCTA />
             </section>
 
@@ -55,6 +60,7 @@ export default function HomeSignedOut({
                                     <FreePreviewCard
                                         key={featuredCourse.id}
                                         course={featuredCourse}
+                                        firstVideoId={singleVideoId}
                                     />,
                                 ]}
                             />

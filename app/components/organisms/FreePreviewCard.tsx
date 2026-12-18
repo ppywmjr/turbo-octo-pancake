@@ -7,19 +7,34 @@ import { CardTitle, BodyText } from '@/app/components/atoms/text'
  * Featured card for the signed-out home page's "Watch for free" section.
  *
  * - Free course (`isFree`): links to the course detail page, where every
- *   lesson is playable.
+ *   lesson is playable — unless it has exactly one video (passed as
+ *   `firstVideoId`), in which case the card links straight to that video's
+ *   watch page.
  * - Paid course with a teaser video: links straight to the teaser's watch
  *   page, so a click lands the visitor in front of a playing video.
  *
  * Callers must only render this for courses that actually have free content
  * (a free course, or a teaser video).
  */
-export default function FreePreviewCard({ course }: { course: Course }) {
+export default function FreePreviewCard({
+  course,
+  firstVideoId,
+}: {
+  course: Course
+  /**
+   * The id of the free course's only video, when it has exactly one video —
+   * the card then skips the course detail page and links straight to the
+   * watch page. Null/undefined falls back to the course detail page.
+   */
+  firstVideoId?: string | null
+}) {
   const isFreeCourse = course.isFree
   const href =
     !isFreeCourse && course.teaserVideo
       ? `/courses/${course.id}/videos/${course.teaserVideo.id}`
-      : `/courses/${course.id}`
+      : isFreeCourse && firstVideoId
+        ? `/courses/${course.id}/videos/${firstVideoId}`
+        : `/courses/${course.id}`
   const label = isFreeCourse ? 'Free course' : 'Free preview'
 
   return (
