@@ -33,6 +33,8 @@ const BASE_COURSE: Course = {
   description: 'Build your classical technique from the ground up.',
   thumbnail: 'https://example.com/thumb.jpg',
   sortOrder: 0,
+  isFree: false,
+  teaserVideo: null,
   plans: [BASE_PLAN],
 }
 

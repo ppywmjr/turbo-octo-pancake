@@ -18,12 +18,27 @@ export interface PlanSummary {
   isActive: boolean
 }
 
+/**
+ * A course's free sample video — watchable without a subscription even on
+ * otherwise paid courses. Shaped like a Video but without progress fields.
+ */
+export interface TeaserVideo {
+  id: string
+  title: string
+  url: string
+  thumbnail: string
+}
+
 export interface Course {
   id: string
   title: string
   description: string | null
   thumbnail: string | null
   sortOrder: number
+  /** True when the whole course is watchable without a subscription. */
+  isFree: boolean
+  /** The course's free sample video, or null when none is set. */
+  teaserVideo: TeaserVideo | null
   /** Active plans linked to this course ([] when none). */
   plans: PlanSummary[]
 }

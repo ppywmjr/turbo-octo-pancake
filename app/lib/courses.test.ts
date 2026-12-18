@@ -10,8 +10,8 @@ import { auth } from '@clerk/nextjs/server'
 import { fetchCatalog, fetchCourse, fetchCourses } from '@/app/lib/courses'
 
 const MOCK_COURSES: Course[] = [
-  { id: 'course-1', title: 'Intro to Flutter', description: 'A beginner course', thumbnail: null, sortOrder: 0, plans: [] },
-  { id: 'course-2', title: 'Advanced Flutter', description: null, thumbnail: 'https://example.com/thumb.jpg', sortOrder: 1, plans: [] },
+  { id: 'course-1', title: 'Intro to Flutter', description: 'A beginner course', thumbnail: null, sortOrder: 0, isFree: false, teaserVideo: null, plans: [] },
+  { id: 'course-2', title: 'Advanced Flutter', description: null, thumbnail: 'https://example.com/thumb.jpg', sortOrder: 1, isFree: false, teaserVideo: null, plans: [] },
 ]
 
 const MOCK_RESPONSE = {

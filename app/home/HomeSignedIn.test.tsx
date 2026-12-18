@@ -58,6 +58,8 @@ const MOCK_COURSE: Course = {
   description: 'Master Flutter',
   thumbnail: null,
   sortOrder: 0,
+  isFree: false,
+  teaserVideo: null,
   plans: [
     {
       id: 'plan-uuid-flutter',
@@ -76,6 +78,8 @@ const MOCK_COURSE_EXTRA: Course = {
   description: 'Advanced React',
   thumbnail: null,
   sortOrder: 1,
+  isFree: false,
+  teaserVideo: null,
   plans: [],
 }
 

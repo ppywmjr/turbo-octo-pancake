@@ -26,9 +26,11 @@ import type { Video } from '@/app/types/video'
  * adapts to the user's state:
  *
  * - Not enrolled (signed out or signed in): price (from the chosen plan — see
- *   pickCoursePlan) + "Have a code?", and a locked preview grid of the course's
- *   videos (video cards with a padlock — no links, course thumbnail). Both are
- *   hidden when the course has no active plans. Activation-
+ *   pickCoursePlan) + "Have a code?", and a preview grid of the course's videos
+ *   driven by the public syllabus `isLocked` flag: free-course videos and a
+ *   paid course's teaser video are playable (link to the watch page), the rest
+ *   show a padlock. Both price and grid are hidden when the course has no
+ *   active plans. Activation-
  *   code-only plans (invite-only, no price) render an explanation instead of
  *   a price — the course can't be purchased right now.
  * - Enrolled (detected via GET /me/courses): a "Videos" grid of video cards
@@ -170,15 +172,32 @@ export default async function CourseDetailPage({
           ) : syllabus.length > 0 ? (
             <section className="mt-4 flex flex-col gap-6">
               <SectionHeading as="h3">What you&apos;ll learn</SectionHeading>
+              {syllabus.some((video) => video.isLocked === false) && (
+                <BodyText muted>
+                  {course.isFree
+                    ? 'This course is free — every lesson is open to watch.'
+                    : 'Watch the free preview below, then subscribe to unlock the rest of the course.'}
+                </BodyText>
+              )}
               <CardsGrid>
-                {syllabus.map((video) => (
-                  <VideoCard
-                    key={video.id}
-                    video={video}
-                    locked
-                    lockedThumbnail={course.thumbnail}
-                  />
-                ))}
+                {syllabus.map((video) =>
+                  // Only an explicit `isLocked: false` unlocks a card; anything
+                  // else (locked, or a missing flag) renders the padlock.
+                  video.isLocked === false ? (
+                    <VideoCard
+                      key={video.id}
+                      video={video}
+                      cardHref={`/courses/${courseId}/videos/${video.id}`}
+                    />
+                  ) : (
+                    <VideoCard
+                      key={video.id}
+                      video={video}
+                      locked
+                      lockedThumbnail={course.thumbnail}
+                    />
+                  ),
+                )}
               </CardsGrid>
             </section>
           ) : null}
