@@ -67,7 +67,7 @@ test.describe('User Journey 11 — Browse Policies', () => {
     // ── Return: the back link goes home ────────────────────────────────────
     await policy.goHome()
     await page.waitForURL((url) => url.pathname === '/')
-    await expect(home.heroHeading).toBeVisible()
+    await expect(home.coursesSectionHeading).toBeVisible()
   })
 
   test('reads the terms of use from the footer and returns home', async ({ page }) => {
@@ -102,6 +102,6 @@ test.describe('User Journey 11 — Browse Policies', () => {
     // ── Return: the back link goes home ────────────────────────────────────
     await policy.goHome()
     await page.waitForURL((url) => url.pathname === '/')
-    await expect(home.heroHeading).toBeVisible()
+    await expect(home.coursesSectionHeading).toBeVisible()
   })
 })

@@ -72,7 +72,7 @@ test.describe('User Journey 9 — Cookie Consent Flow', () => {
     await expect(page.getByText('Cookie Policy', { exact: true })).toBeVisible()
 
     // The page content is rendered behind the overlay.
-    await expect(home.heroHeading).toBeVisible()
+    await expect(home.coursesSectionHeading).toBeVisible()
 
     // Visual: the cookie consent modal.
     await expect(cookieModal.modalCard).toHaveScreenshot('cookie-consent-modal.png')
@@ -90,7 +90,7 @@ test.describe('User Journey 9 — Cookie Consent Flow', () => {
     // ── Stage 3: Subsequent Visits — No Modal ──────────────────────────────
     await home.goto()
     await cookieModal.expectHidden()
-    await expect(home.heroHeading).toBeVisible()
+    await expect(home.coursesSectionHeading).toBeVisible()
   })
 
   test('declining keeps YouTube blocked until consent is given', async ({ page }) => {

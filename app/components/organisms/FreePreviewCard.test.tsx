@@ -59,6 +59,20 @@ describe('FreePreviewCard', () => {
     expect(link.getAttribute('href')).toBe('/courses/course-uuid-free')
   })
 
+  it('links a single-video free course straight to its watch page', () => {
+    render(<FreePreviewCard course={BASE_COURSE} firstVideoId="vid-only" />)
+
+    const link = screen.getByRole('link')
+    expect(link.getAttribute('href')).toBe('/courses/course-uuid-free/videos/vid-only')
+  })
+
+  it('ignores firstVideoId for a paid teaser course', () => {
+    render(<FreePreviewCard course={TEASER_COURSE} firstVideoId="vid-only" />)
+
+    const link = screen.getByRole('link')
+    expect(link.getAttribute('href')).toBe('/courses/course-uuid-paid/videos/vid-teaser')
+  })
+
   it('labels a paid course with a teaser as a free preview', () => {
     render(<FreePreviewCard course={TEASER_COURSE} />)
 

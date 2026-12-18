@@ -206,16 +206,17 @@ export default function YoutubePlayer({
             setDuration(dur)
             if (initialProgressSecs > 0) {
               e.target.seekTo(initialProgressSecs, true)
-              e.target.pauseVideo() // Prevent auto-play side effect from seekTo
               currentTimeRef.current = initialProgressSecs
               setCurrentTime(initialProgressSecs)
             } else {
               // First load: seek to 1s to avoid the YouTube thumbnail still image
               e.target.seekTo(1, true)
-              e.target.pauseVideo() // Prevent auto-play side effect from seekTo
               currentTimeRef.current = 1
               setCurrentTime(1)
             }
+            // Start playback as soon as the player is ready. (The browser may
+            // still block unmuted autoplay without prior user interaction.)
+            e.target.playVideo()
           },
           onStateChange: (e) => {
             const isPlaying = e.data === window.YT.PlayerState.PLAYING

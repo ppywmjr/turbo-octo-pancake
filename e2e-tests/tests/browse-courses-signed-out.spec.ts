@@ -50,10 +50,6 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
     // ── Stage 1: Home (Signed Out) ──────────────────────────────────────────
     await home.goto()
 
-    // Compact hero is shown.
-    await expect(home.heroHeading).toBeVisible()
-    await expect(home.tagline).toBeVisible()
-
     // The full course catalog is visible to signed-out visitors.
     await expect(home.coursesSectionHeading).toBeVisible()
 
@@ -71,7 +67,7 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
     await expect(freeCard).toContainText('Free')
     await expect(freeCard).toHaveAttribute('href', /^\/courses\/[^/]+$/)
 
-    // Visual: the signed-out home (compact hero + full catalog). We screenshot
+    // Visual: the signed-out home (auth CTAs + full catalog). We screenshot
     // the layout's <main> (the outer one — the page renders a nested <main>)
     // rather than the full page, so the header/footer are excluded. The Next.js
     // dev indicator (rendered in nextjs-portal's shadow DOM, dev-only) is hidden

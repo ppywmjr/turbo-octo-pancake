@@ -4,7 +4,7 @@ import HomeSignedOut from '@/app/home/HomeSignedOut'
 import HomeSignedIn from '@/app/home/HomeSignedIn'
 import HomeSkeleton from '@/app/home/HomeSkeleton'
 import { fetchCatalog, fetchCourses } from '@/app/lib/courses'
-import { fetchCourseProgress } from '@/app/lib/courseVideos'
+import { fetchCourseProgress, fetchCourseSyllabus } from '@/app/lib/courseVideos'
 import type { Course, CourseWithProgress } from '@/app/types/course'
 
 const EMPTY_CATALOG = { courses: [] as Course[], hasMore: false, total: 0, offset: 0, limit: 20 }
@@ -23,7 +23,21 @@ export default async function HomeContent({
     if (!userId) {
         const catalog = await fetchCatalog().catch(() => EMPTY_CATALOG)
 
-        return <HomeSignedOut errorCode={errorCode} courses={catalog.courses} />
+        // A free course with a single video can be watched directly — fetch
+        // its public syllabus so the featured card can link straight to the
+        // watch page. Any failure falls back to the course detail page.
+        const freeCourse = catalog.courses.find((course) => course.isFree) ?? null
+        const freeCourseVideos = freeCourse
+            ? await fetchCourseSyllabus(freeCourse.id).catch(() => null)
+            : null
+
+        return (
+            <HomeSignedOut
+                errorCode={errorCode}
+                courses={catalog.courses}
+                freeCourseVideos={freeCourseVideos}
+            />
+        )
     }
 
     // Signed in — fetch the user's courses (GET /me/courses, the only source of
