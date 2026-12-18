@@ -79,12 +79,19 @@ export default function YoutubePlayer({
   initialProgressSecs = 0,
   courseId,
   ytVideoId,
+  trackProgress = true,
 }: {
   videoId: string
   title: string
   initialProgressSecs?: number
   courseId: string
   ytVideoId: string
+  /**
+   * When false, playback position is never reported to the server — used for
+   * logged-out visitors watching free/teaser videos, where the progress
+   * endpoint would reject the request anyway.
+   */
+  trackProgress?: boolean
 }) {
   // Check synchronously on mount — only show player if user has explicitly consented to cookies
   const showPlayer = hasCookieConsentGiven()
@@ -129,6 +136,7 @@ export default function YoutubePlayer({
 
   // Save progress to server - uses actual player time for accuracy
   const saveProgress = useCallback((overrideTime?: number) => {
+    if (!trackProgress) return
     // If an override time is provided (e.g., from a seek), use that; otherwise read from player
     let secs: number
     if (overrideTime !== undefined) {
@@ -148,7 +156,7 @@ export default function YoutubePlayer({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ progressSecs: secs, ...(watched && { watched: true }) }),
     }).catch(() => { /* best-effort, ignore failures */ })
-  }, [courseId, videoId])
+  }, [courseId, videoId, trackProgress])
 
   // Report progress to server every 5 seconds while playing
   useEffect(() => {

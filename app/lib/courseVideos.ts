@@ -59,11 +59,63 @@ export async function fetchCourseVideos(
 }
 
 /**
+ * Result of the public single-video read (GET /courses/:id/videos/:videoId).
+ * 'forbidden' means the video exists but requires a subscription; 'not_found'
+ * covers unknown courses/videos and videos not part of the course.
+ */
+export type PublicCourseVideoResult =
+  | { status: 'ok'; video: Video }
+  | { status: 'forbidden' }
+  | { status: 'not_found' }
+
+/**
+ * Fetch a single course video without authentication, for logged-out visitors
+ * watching free-course or teaser videos. The upstream endpoint only serves
+ * videos that are free to watch; progress fields are never included.
+ */
+export async function fetchPublicCourseVideo(
+  courseId: string,
+  videoId: string,
+): Promise<PublicCourseVideoResult> {
+  const baseUrl = process.env.SUBSCRIPTION_MANAGEMENT_URL
+
+  if (!baseUrl) return { status: 'not_found' }
+
+  const url = new URL(`/courses/${courseId}/videos/${videoId}`, baseUrl)
+
+  const res = await serverFetch(url.toString(), {
+    headers: {
+      Accept: 'application/json',
+    },
+    cache: 'no-store',
+  })
+
+  if (res.status === 403) return { status: 'forbidden' }
+  if (!res.ok) return { status: 'not_found' }
+
+  const json = await res.json()
+  const data = json.data ?? json
+  return {
+    status: 'ok',
+    video: {
+      id: data.id,
+      title: data.title,
+      url: data.url,
+      thumbnail: data.thumbnail,
+      watched: false,
+      progressSecs: 0,
+      isLocked: false,
+    } satisfies Video,
+  }
+}
+
+/**
  * Fetch a course's syllabus (video list) without authentication.
  *
  * Used by the course detail page to show locked video cards to users who are
- * not enrolled. The upstream endpoint is public — video titles are visible to
- * everyone, but watching the videos requires enrollment.
+ * not enrolled. The upstream endpoint is public — every video carries an
+ * `isLocked` flag: free-course videos and a paid course's teaser video are
+ * unlocked, everything else requires enrollment.
  */
 export async function fetchCourseSyllabus(courseId: string): Promise<Video[]> {
   const baseUrl = process.env.SUBSCRIPTION_MANAGEMENT_URL
@@ -92,6 +144,9 @@ export async function fetchCourseSyllabus(courseId: string): Promise<Video[]> {
     thumbnail: item.thumbnail as string,
     watched: item.watched as boolean,
     progressSecs: (item.progressSecs as number) ?? 0,
+    // Conservative default: only an explicit `isLocked: false` unlocks a video,
+    // so responses from older back ends (no flag) render as fully locked.
+    isLocked: item.isLocked !== false,
   })) satisfies Video[]
 }
 

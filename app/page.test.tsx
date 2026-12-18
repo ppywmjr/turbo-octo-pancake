@@ -68,6 +68,8 @@ const MOCK_COURSE: Course = {
   description: 'Master Flutter development',
   thumbnail: null,
   sortOrder: 0,
+  isFree: false,
+  teaserVideo: null,
   plans: [MOCK_PLAN_FLUTTER],
 }
 
@@ -77,6 +79,8 @@ const MOCK_COURSE_EXTRA: Course = {
   description: 'Deep dive into React',
   thumbnail: null,
   sortOrder: 1,
+  isFree: false,
+  teaserVideo: null,
   plans: [],
 }
 

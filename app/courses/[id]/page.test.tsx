@@ -81,6 +81,8 @@ const MOCK_COURSE: Course = {
   description: 'Build your classical technique from the ground up.',
   thumbnail: null,
   sortOrder: 0,
+  isFree: false,
+  teaserVideo: null,
   plans: [MOCK_PLAN],
 }
 
@@ -456,6 +458,84 @@ describe('Course detail page', () => {
       render(await CourseDetailPage(makeParams()))
 
       expect(screen.getByText(/no videos found for this course/i)).toBeTruthy()
+      expect(screen.queryByTestId('subscribe-actions')).toBeNull()
+    })
+  })
+  // ── Free content (teaser videos and free courses) ──────────────────────────
+
+  describe('free preview on a paid course', () => {
+    const TEASER_VIDEO: Video = { ...MOCK_VIDEOS[0], isLocked: false }
+    const LOCKED_VIDEOS: Video[] = [
+      TEASER_VIDEO,
+      { ...MOCK_VIDEOS[1], isLocked: true },
+      { ...MOCK_VIDEOS[2], isLocked: true },
+    ]
+
+    beforeEach(() => {
+      vi.mocked(fetchCourse).mockResolvedValue({
+        ...MOCK_COURSE,
+        teaserVideo: {
+          id: 'vid-1',
+          title: MOCK_VIDEOS[0].title,
+          url: MOCK_VIDEOS[0].url,
+          thumbnail: MOCK_VIDEOS[0].thumbnail,
+        },
+      })
+      vi.mocked(fetchCourseSyllabus).mockResolvedValue(LOCKED_VIDEOS)
+    })
+
+    it('links the unlocked teaser card to its watch page', async () => {
+      render(await CourseDetailPage(makeParams()))
+
+      const link = screen.getByRole('link', { name: /week 1/i })
+      expect(link.getAttribute('href')).toBe('/courses/course-uuid-ballet/videos/vid-1')
+    })
+
+    it('keeps the remaining videos locked (no links)', async () => {
+      render(await CourseDetailPage(makeParams()))
+
+      expect(screen.queryByRole('link', { name: /week 2/i })).toBeNull()
+      expect(screen.queryByRole('link', { name: /week 3/i })).toBeNull()
+      expect(screen.getByText('Week 2 — Plié & Relevé')).toBeTruthy()
+    })
+
+    it('shows the free-preview hint', async () => {
+      render(await CourseDetailPage(makeParams()))
+
+      expect(screen.getByText(/watch the free preview below/i)).toBeTruthy()
+    })
+  })
+
+  describe('free course', () => {
+    const FREE_VIDEOS: Video[] = MOCK_VIDEOS.map((v) => ({ ...v, isLocked: false }))
+
+    beforeEach(() => {
+      vi.mocked(fetchCourse).mockResolvedValue({
+        ...MOCK_COURSE,
+        isFree: true,
+        plans: [],
+      })
+      vi.mocked(fetchCourseSyllabus).mockResolvedValue(FREE_VIDEOS)
+    })
+
+    it('links every video card to its watch page', async () => {
+      render(await CourseDetailPage(makeParams()))
+
+      for (const video of MOCK_VIDEOS) {
+        const link = screen.getByRole('link', { name: new RegExp(video.title.slice(0, 10), 'i') })
+        expect(link.getAttribute('href')).toBe(`/courses/course-uuid-ballet/videos/${video.id}`)
+      }
+    })
+
+    it('shows the free-course hint', async () => {
+      render(await CourseDetailPage(makeParams()))
+
+      expect(screen.getByText(/this course is free/i)).toBeTruthy()
+    })
+
+    it('renders no price or subscribe actions when the free course has no plans', async () => {
+      render(await CourseDetailPage(makeParams()))
+
       expect(screen.queryByTestId('subscribe-actions')).toBeNull()
     })
   })

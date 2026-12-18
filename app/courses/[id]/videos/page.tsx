@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
+import { auth } from '@clerk/nextjs/server'
 import { fetchCourse } from '@/app/lib/courses'
 import { fetchCourseVideos } from '@/app/lib/courseVideos'
 import VideoCard from '@/app/components/organisms/VideoCard'
@@ -53,6 +54,15 @@ async function VideoGrid({ courseId, courseTitle }: { courseId: string; courseTi
 
 export default async function CourseVideosPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: courseId } = await params
+
+  // The list uses the authenticated /me endpoint, which requires a
+  // subscription. Signed-out visitors are sent to the course detail page,
+  // where the free preview and subscribe actions live.
+  const { userId } = await auth()
+  if (!userId) {
+    redirect(`/courses/${courseId}`)
+  }
+
   let courseTitle = 'Course videos'
   try {
     const course = await fetchCourse(courseId)
