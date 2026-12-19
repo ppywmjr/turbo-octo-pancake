@@ -10,11 +10,43 @@
   <!-- Hidden checkbox drives the activation modal (pure CSS, no JS). -->
   <input type="checkbox" id="modal-toggle" class="modal-toggle" />
 
-  <header class="site-header">
-    <h1 class="page-heading">Catherine Idalia</h1>
-    <div class="site-header__user">
-      <span class="user-avatar" title="Signed in as demo user">CI</span>
+  <!--
+    Site menu — mirrors the main WordPress site header: logo left, uppercase
+    links to catherineidalia.co.uk right on desktop, hamburger-revealed menu
+    on mobile (checkbox toggle, no JS). The logo links back to the courses
+    app home; the avatar stands in for the Clerk user button.
+  -->
+  <header class="site-menu">
+    <input type="checkbox" id="menu-toggle" class="site-menu__toggle" />
+    <div class="site-menu__bar">
+      <a class="site-menu__logo" href="index.html" aria-label="Catherine Idalia — home">
+        <img src="../public/catherine-idalia-logo.png" alt="Catherine Idalia — fusion performer and choreographer" />
+      </a>
+      <nav class="site-menu__nav" aria-label="Main">
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/">Home</a>
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/about/">About</a>
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/learn-to-dance/">Learn to Dance</a>
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/idalia-dance-company/">Idalia Dance Company</a>
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/book/">Book</a>
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/contact/">Contact</a>
+      </nav>
+      <span class="user-avatar site-menu__user" title="Signed in as demo user">CI</span>
+      <label class="site-menu__burger" for="menu-toggle">
+        <span class="site-menu__burger-bar"></span>
+        <span class="site-menu__burger-bar"></span>
+        <span class="site-menu__burger-bar"></span>
+        <span class="site-menu__burger-text">Menu</span>
+      </label>
     </div>
+    <nav class="site-menu__dropdown" aria-label="Main">
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/">Home</a>
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/about/">About</a>
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/learn-to-dance/">Learn to Dance</a>
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/idalia-dance-company/">Idalia Dance Company</a>
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/book/">Book</a>
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/contact/">Contact</a>
+      <span class="user-avatar" title="Signed in as demo user">CI</span>
+    </nav>
   </header>
 
   <main class="center-layout">

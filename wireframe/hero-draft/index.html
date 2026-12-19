@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Draft — Home, signed out — Catherine Idalia Dance</title>
+  <link rel="stylesheet" href="../css/styles.css" />
+  <link rel="stylesheet" href="css/hero.css" />
+</head>
+<body>
+  <!--
+    DRAFT: Home, signed out — cinematic hero concept.
+
+    Three bands instead of the current "compact CTA band + lonely free card":
+
+    1. A full-width cinematic hero (dark performance photo/video, like the
+       WordPress homepage) carrying a benefit-driven value proposition and a
+       single "Browse courses" action — the free taster below is the
+       conversion moment, so the hero doesn't duplicate it. Sign-in demotes
+       to a small text link.
+    2. The single free video as a wide featured "feature band" with a short
+       hook line, so there's no empty row of one card.
+    3. The course catalog below, unchanged.
+
+    In the real app, the hero backdrop is the same muted/looping YouTube
+    performance embed the WordPress homepage already uses (see the commented
+    iframe below) — no new video needed.
+
+    The site menu header sits ABOVE the hero as a solid white band (as on the
+    WordPress homepage), not overlaid on the video: the logo is a dark-on-
+    white PNG that can't invert legibly over footage, and stacking keeps the
+    subdomain pixel-consistent with the main site. The hero is a touch shorter
+    (58vh) so header + hero still fill about one viewport.
+  -->
+    <!--
+    Site menu — mirrors the main WordPress site header: logo left, uppercase
+    links to catherineidalia.co.uk right on desktop, hamburger-revealed menu
+    on mobile (checkbox toggle, no JS). The logo links back to the courses
+    app home.
+  -->
+  <header class="site-menu">
+    <input type="checkbox" id="menu-toggle" class="site-menu__toggle" />
+    <div class="site-menu__bar">
+      <a class="site-menu__logo" href="index.html" aria-label="Catherine Idalia — home">
+        <img src="../../public/catherine-idalia-logo.png" alt="Catherine Idalia — fusion performer and choreographer" />
+      </a>
+      <nav class="site-menu__nav" aria-label="Main">
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/">Home</a>
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/about/">About</a>
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/learn-to-dance/">Learn to Dance</a>
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/idalia-dance-company/">Idalia Dance Company</a>
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/book/">Book</a>
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/contact/">Contact</a>
+      </nav>
+      <label class="site-menu__burger" for="menu-toggle">
+        <span class="site-menu__burger-bar"></span>
+        <span class="site-menu__burger-bar"></span>
+        <span class="site-menu__burger-bar"></span>
+        <span class="site-menu__burger-text">Menu</span>
+      </label>
+    </div>
+    <nav class="site-menu__dropdown" aria-label="Main">
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/">Home</a>
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/about/">About</a>
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/learn-to-dance/">Learn to Dance</a>
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/idalia-dance-company/">Idalia Dance Company</a>
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/book/">Book</a>
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/contact/">Contact</a>
+    </nav>
+  </header>
+  <main>
+    <!-- 1. Cinematic hero -->
+    <section class="hero-cinematic">
+      <!-- Real app: muted, looping performance embed under the overlay.
+      <div class="hero-cinematic__backdrop" aria-hidden="true">
+        <iframe
+          src="https://www.youtube.com/embed/KDB3HsqQxKKY?autoplay=1&mute=1&loop=1&controls=0&playlist=KDB3HsqQxKKY"
+          title="Idalia Dance Company performing live"
+          allow="autoplay; encrypted-media; picture-in-picture"
+          loading="eager">
+        </iframe>
+      </div>
+      -->
+      <div class="hero-cinematic__overlay" aria-hidden="true"></div>
+      <div class="hero-cinematic__inner">
+        <p class="hero-cinematic__kicker">Catherine Idalia · Online dance courses</p>
+        <h1 class="hero-cinematic__title">Learn belly dance and fusion from home</h1>
+        <p class="hero-cinematic__subtitle">
+          Step-by-step video courses with Catherine Idalia. Technique,
+          choreography, performance skills and exploratory exercises.
+        </p>
+        <div class="hero-cinematic__cta">
+          <a class="button button--secondary" href="#courses">Browse courses</a>
+        </div>
+        <a class="hero-cinematic__signin" href="home-signed-in.html">Already have an account? Sign in</a>
+      </div>
+    </section>
+
+    <!-- 2. Free video feature — no heading; the whole card is the link
+           (Free badge + play overlay), so no separate button. The
+           aria-label keeps the section meaningful for screen readers. -->
+    <section id="watch-free" aria-label="Watch for free" class="center-layout" style="min-height: auto; padding-top: 1.5rem; padding-bottom: 1.5rem;">
+      <div class="center-layout__inner">
+        <div class="feature-band">
+          <a class="card feature-card" href="../video-player.html">
+            <div class="feature-card__media">
+              <div class="poster poster--6"></div>
+              <span class="free-badge">Free</span>
+              <span class="play-overlay" aria-hidden="true">
+                <span class="play-overlay__btn">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                </span>
+              </span>
+            </div>
+            <div class="feature-card__body">
+              <span class="feature-card__text">
+                <h3 class="card-title">Free Sampler — a taste of the site</h3>
+                <p class="body-text body-text--muted">One full lesson, free to watch.</p>
+              </span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Course catalog — unchanged from the current home page -->
+    <section id="courses" class="center-layout" style="min-height: auto; padding-top: 1.5rem;">
+      <div class="center-layout__inner">
+        <div class="cards-section">
+          <h2 class="section-heading">Courses</h2>
+          <div class="cards-grid">
+            <!-- Course 1 -->
+            <a class="card media-card" href="../course-detail.html">
+              <div class="media-card__image">
+                <div class="poster poster--1">
+                  <span class="poster__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+                  </span>
+                </div>
+              </div>
+              <div class="media-card__body">
+                <h3 class="card-title">Ballet Foundations</h3>
+                <p class="body-text body-text--muted body-text--clamp-3">Build your classical technique from the ground up with structured weekly lessons.</p>
+                <p class="price-text">£19.99 / month</p>
+              </div>
+            </a>
+
+            <!-- Course 2 -->
+            <a class="card media-card" href="../course-detail.html">
+              <div class="media-card__image">
+                <div class="poster poster--2">
+                  <span class="poster__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+                  </span>
+                </div>
+              </div>
+              <div class="media-card__body">
+                <h3 class="card-title">Contemporary Movement</h3>
+                <p class="body-text body-text--muted body-text--clamp-3">Explore expressive, modern dance with floorwork, release and improvisation.</p>
+                <p class="price-text">£24.99 / month</p>
+              </div>
+            </a>
+
+            <!-- Course 3 (free) -->
+            <a class="card media-card" href="../course-detail.html">
+              <div class="media-card__image">
+                <div class="poster poster--3">
+                  <span class="poster__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+                  </span>
+                </div>
+              </div>
+              <div class="media-card__body">
+                <h3 class="card-title">Free Starter Plan</h3>
+                <p class="body-text body-text--muted body-text--clamp-3">A free plan to explore the platform.</p>
+                <p class="price-text">Free</p>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <nav class="footer__links">
+      <a class="link-text" href="../cookie-policy.html">Cookie policy</a>
+      <a class="link-text" href="../terms-of-use.html">Terms of use</a>
+    </nav>
+  </footer>
+
+  <nav class="home-switch" aria-label="Switch between home page versions">
+    <a class="home-switch__link is-active" href="index.html">Signed out</a>
+    <a class="home-switch__link" href="home-signed-in.html">Signed in</a>
+    <a class="home-switch__link" href="home-courses.html">With courses</a>
+    <a class="home-switch__link" href="alt-split.html">Signed out (alt)</a>
+  </nav>
+</body>
+</html>

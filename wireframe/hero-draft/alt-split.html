@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Draft (alt) — Home, signed out — Catherine Idalia Dance</title>
+  <link rel="stylesheet" href="../css/styles.css" />
+  <link rel="stylesheet" href="css/hero.css" />
+  <link rel="stylesheet" href="css/split.css" />
+</head>
+<body>
+  <!--
+    DRAFT (alternative): Home, signed out — "Editorial split" concept.
+
+    The opposite bet to index.html (cinematic hero):
+    - The value proposition and the free taster video live in ONE section,
+      side by side — promise on the left, proof on the right. Clicking the
+      taster is the conversion moment, so the video is the page's hero visual.
+    - No background video. A light, warm, editorial treatment (cream surface,
+      serif headline, gold accent panel) so this variant reads clearly as a
+      different direction next to the dark cinematic one.
+    - Signed-in and course sections are unchanged; only this band differs,
+      so the client can compare like-for-like via the switcher.
+  -->
+  <header class="site-menu">
+    <input type="checkbox" id="menu-toggle" class="site-menu__toggle" />
+    <div class="site-menu__bar">
+      <a class="site-menu__logo" href="index.html" aria-label="Catherine Idalia — home">
+        <img src="../../public/catherine-idalia-logo.png" alt="Catherine Idalia — fusion performer and choreographer" />
+      </a>
+      <nav class="site-menu__nav" aria-label="Main">
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/">Home</a>
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/about/">About</a>
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/learn-to-dance/">Learn to Dance</a>
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/idalia-dance-company/">Idalia Dance Company</a>
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/book/">Book</a>
+        <a class="site-menu__link" href="https://catherineidalia.co.uk/contact/">Contact</a>
+      </nav>
+      <label class="site-menu__burger" for="menu-toggle">
+        <span class="site-menu__burger-bar"></span>
+        <span class="site-menu__burger-bar"></span>
+        <span class="site-menu__burger-bar"></span>
+        <span class="site-menu__burger-text">Menu</span>
+      </label>
+    </div>
+    <nav class="site-menu__dropdown" aria-label="Main">
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/">Home</a>
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/about/">About</a>
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/learn-to-dance/">Learn to Dance</a>
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/idalia-dance-company/">Idalia Dance Company</a>
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/book/">Book</a>
+      <a class="site-menu__link" href="https://catherineidalia.co.uk/contact/">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 1. Split hero: proposition + free taster in one section -->
+    <section id="free-lesson" aria-label="Watch for free" class="split-hero">
+      <div class="split-hero__inner">
+        <div class="split-hero__copy">
+          <p class="split-hero__kicker">Catherine Idalia · Online dance courses</p>
+          <h1 class="split-hero__title">Learn fusion belly dance from home</h1>
+          <p class="split-hero__subtitle">
+            Step-by-step video courses taught by Idalia — belly dancer, fusion
+            artist and choreographer. Watch at your own pace, whenever
+            inspiration strikes.
+          </p>
+          <div class="split-hero__cta">
+            <a class="button button--primary" href="../video-player.html">Watch the free lesson</a>
+            <a class="button button--secondary" href="#courses">Browse courses</a>
+          </div>
+          <a class="split-hero__signin" href="home-signed-in.html">Already have an account? Sign in</a>
+        </div>
+
+        <div class="split-hero__media">
+          <div class="split-hero__panel" aria-hidden="true"></div>
+          <a class="split-hero__video" href="../video-player.html" aria-label="Free sampler lesson — watch now">
+            <div class="poster poster--6"></div>
+            <span class="free-badge">Free</span>
+            <span class="play-overlay" aria-hidden="true">
+              <span class="play-overlay__btn">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              </span>
+            </span>
+            <span class="split-hero__caption">
+              <span><strong>Free sampler</strong> — one full lesson</span>
+              <span>No account needed</span>
+            </span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Course catalog — unchanged -->
+    <section id="courses" class="center-layout" style="min-height: auto;">
+      <div class="center-layout__inner">
+        <div class="cards-section">
+          <h2 class="section-heading">Courses</h2>
+          <div class="cards-grid">
+            <!-- Course 1 -->
+            <a class="card media-card" href="../course-detail.html">
+              <div class="media-card__image">
+                <div class="poster poster--1">
+                  <span class="poster__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+                  </span>
+                </div>
+              </div>
+              <div class="media-card__body">
+                <h3 class="card-title">Ballet Foundations</h3>
+                <p class="body-text body-text--muted body-text--clamp-3">Build your classical technique from the ground up with structured weekly lessons.</p>
+                <p class="price-text">£19.99 / month</p>
+              </div>
+            </a>
+
+            <!-- Course 2 -->
+            <a class="card media-card" href="../course-detail.html">
+              <div class="media-card__image">
+                <div class="poster poster--2">
+                  <span class="poster__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+                  </span>
+                </div>
+              </div>
+              <div class="media-card__body">
+                <h3 class="card-title">Contemporary Movement</h3>
+                <p class="body-text body-text--muted body-text--clamp-3">Explore expressive, modern dance with floorwork, release and improvisation.</p>
+                <p class="price-text">£24.99 / month</p>
+              </div>
+            </a>
+
+            <!-- Course 3 (free) -->
+            <a class="card media-card" href="../course-detail.html">
+              <div class="media-card__image">
+                <div class="poster poster--3">
+                  <span class="poster__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+                  </span>
+                </div>
+              </div>
+              <div class="media-card__body">
+                <h3 class="card-title">Free Starter Plan</h3>
+                <p class="body-text body-text--muted body-text--clamp-3">A free plan to explore the platform.</p>
+                <p class="price-text">Free</p>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <nav class="footer__links">
+      <a class="link-text" href="../cookie-policy.html">Cookie policy</a>
+      <a class="link-text" href="../terms-of-use.html">Terms of use</a>
+    </nav>
+  </footer>
+
+  <nav class="home-switch" aria-label="Switch between home page versions">
+    <a class="home-switch__link" href="index.html">Signed out</a>
+    <a class="home-switch__link" href="home-signed-in.html">Signed in</a>
+    <a class="home-switch__link" href="home-courses.html">With courses</a>
+    <a class="home-switch__link is-active" href="alt-split.html">Signed out (alt)</a>
+  </nav>
+</body>
+</html>
