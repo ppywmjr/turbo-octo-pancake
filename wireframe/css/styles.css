@@ -33,6 +33,11 @@
   /* Text */
   --color-text-primary: #123524;
   --color-text-muted: #71717a;
+  --color-text-body: #444444;
+
+  /* Accent (the main WordPress site's nav colour) */
+  --color-accent: #c77d81;
+  --color-accent-hover: #a5676b;
 
   /* Neutrals */
   --color-black: #000000;
@@ -284,24 +289,159 @@ a {
   gap: 1.5rem;
 }
 
-/* --- Header / footer ----------------------------------------------------- */
-.site-header {
+/* --- Site menu header -----------------------------------------------------
+   Mirrors the main WordPress site's header (and the app's SiteHeader):
+   white band, logo left, uppercase accent-coloured links right on desktop;
+   centred logo with a hamburger-revealed menu on mobile. Toggled with a
+   hidden checkbox, so it stays JavaScript-free like the rest of the
+   wireframe. Every menu item links to catherineidalia.co.uk.
+   -------------------------------------------------------------------------- */
+.site-menu {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem;
   background: var(--color-header-background);
 }
 
-.site-header .page-heading {
-  font-size: 1.5rem;
+.site-menu__toggle {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 
-.site-header__user {
+.site-menu__bar {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.75rem;
+  max-width: 71.25rem; /* 1140px, like the main site */
+  margin: 0 auto;
+  padding: 1.25rem;
+}
+
+.site-menu__logo img {
+  display: block;
+  width: 100%;
+  max-width: 22.5rem; /* 360px, like the main site's mobile logo */
+  height: auto;
+}
+
+.site-menu__link {
+  display: block;
+  white-space: nowrap;
+  padding: 0.9375rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1rem;
+  color: var(--color-accent);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.site-menu__link:hover {
+  color: var(--color-accent-hover);
+}
+
+/* Desktop nav + signed-in avatar: hidden until the desktop breakpoint. */
+.site-menu__nav {
+  display: none;
+}
+
+.site-menu__user {
+  display: none;
+}
+
+/* Hamburger (mobile only) */
+.site-menu__burger {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+.site-menu__burger-bar {
+  display: block;
+  width: 1.5rem;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-text-body);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.site-menu__burger-text {
+  margin-top: 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-text-body);
+}
+
+/* Bars morph into an ✕ when the menu is open. */
+.site-menu__toggle:checked ~ .site-menu__bar .site-menu__burger-bar:nth-child(1) {
+  transform: translateY(6px) rotate(45deg);
+}
+
+.site-menu__toggle:checked ~ .site-menu__bar .site-menu__burger-bar:nth-child(2) {
+  opacity: 0;
+}
+
+.site-menu__toggle:checked ~ .site-menu__bar .site-menu__burger-bar:nth-child(3) {
+  transform: translateY(-6px) rotate(-45deg);
+}
+
+/* Mobile dropdown */
+.site-menu__dropdown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease, opacity 0.3s ease;
+}
+
+.site-menu__toggle:checked ~ .site-menu__dropdown {
+  max-height: 30rem;
+  opacity: 1;
+}
+
+.site-menu__dropdown .user-avatar {
+  margin: 0.75rem 0;
+}
+
+@media (min-width: 768px) {
+  .site-menu__bar {
+    flex-direction: row;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1.25rem;
+  }
+
+  .site-menu__logo img {
+    width: auto;
+    height: 5.5rem; /* ~ the app's 133px logo, scaled down a touch */
+  }
+
+  .site-menu__nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    margin-left: auto;
+  }
+
+  .site-menu__user {
+    display: inline-flex;
+    margin-left: 1rem;
+    flex-shrink: 0;
+  }
+
+  .site-menu__burger,
+  .site-menu__dropdown {
+    display: none;
+  }
 }
 
 .user-avatar {
@@ -842,10 +982,6 @@ a.card:hover .play-overlay__btn {
   .hero__cta {
     flex-direction: row;
   }
-
-  .site-header .page-heading {
-    font-size: 1.875rem;
-  }
 }
 
 @media (min-width: 1024px) {
@@ -855,9 +991,5 @@ a.card:hover .play-overlay__btn {
 
   .hero__title {
     font-size: 4.5rem;
-  }
-
-  .site-header .page-heading {
-    font-size: 2.25rem;
   }
 }

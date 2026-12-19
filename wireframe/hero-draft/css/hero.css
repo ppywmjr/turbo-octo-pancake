@@ -1,0 +1,285 @@
+/* ==========================================================================
+   Hero draft — new home-page hero concepts
+   Load *after* ../css/styles.css; only adds new components and a few
+   overrides, so the rest of the wireframe is untouched.
+   ========================================================================== */
+
+/* --- Cinematic hero (signed-out home) ------------------------------------
+   A full-width, dark, performance-photo/video hero with the value
+   proposition centred on top — the course subdomain's answer to the
+   WordPress homepage hero, but with a benefit-driven headline instead of
+   just the name. */
+.hero-cinematic {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  /* The site menu header sits above (not over) the hero, like the WordPress
+     homepage — keep the hero a little shorter so header + hero still fit
+     roughly one viewport. */
+  min-height: 58vh;
+  /* Tighter bottom edge so the free-lesson card sits closer to the hero. */
+  padding: 5rem var(--space-page-x) 3.5rem;
+  /* Placeholder for the performance video/photo. In the real app this is the
+     same muted, looping YouTube embed the WordPress homepage uses. */
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(237, 177, 58, 0.28), transparent 55%),
+    radial-gradient(ellipse at 20% 90%, rgba(122, 47, 47, 0.5), transparent 60%),
+    linear-gradient(165deg, #2a1215 0%, #14070b 60%, #000000 100%);
+  color: var(--color-white);
+  overflow: hidden;
+}
+
+/* Where the <iframe>/photo would sit, under the overlay. */
+.hero-cinematic__backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.hero-cinematic__backdrop iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none; /* never let the backdrop steal clicks */
+}
+
+.hero-cinematic__overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.45),
+    rgba(0, 0, 0, 0.72)
+  );
+}
+
+.hero-cinematic__inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 46rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.hero-cinematic__kicker {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--color-brand);
+}
+
+.hero-cinematic__title {
+  margin: 0;
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--color-white);
+}
+
+.hero-cinematic__subtitle {
+  margin: 0;
+  max-width: 34rem;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.hero-cinematic__cta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.hero-cinematic__signin {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hero-cinematic__signin:hover {
+  color: var(--color-white);
+}
+
+@media (min-width: 640px) {
+  .hero-cinematic__title {
+    font-size: 3.5rem;
+  }
+
+  .hero-cinematic__cta {
+    flex-direction: row;
+  }
+}
+
+/* --- Free-video feature band (signed-out home) ----------------------------
+   The single free video presented as one wide, cinematic feature instead of
+   a lone small card in an empty row. */
+.feature-band {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.feature-card {
+  width: 100%;
+  max-width: 44rem;
+  text-align: left;
+}
+
+.feature-card__media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.feature-card__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--color-surface-text);
+}
+
+.feature-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.free-badge {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  z-index: 10;
+  padding: 0.25rem 0.875rem;
+  border-radius: var(--radius-chip);
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* --- Slim greeting band (signed-in homes) ---------------------------------
+   One-line, low-weight band above the content: greeting on the left, a
+   single primary action on the right. No marketing pitch — signed-in
+   visitors already know what the site is. */
+.band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--color-white);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.band__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.band__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.band__subtitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-text-muted);
+}
+
+.band__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.band .button {
+  height: 2.75rem;
+  padding: 0 1.5rem;
+  font-size: 0.9375rem;
+}
+
+/* --- Continue watching (signed-in, with courses) --------------------------
+   A horizontal card resuming the last video watched, with progress. */
+.continue-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+@media (min-width: 640px) {
+  .continue-card {
+    flex-direction: row;
+    align-items: stretch;
+  }
+}
+
+.continue-card__media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+@media (min-width: 640px) {
+  .continue-card__media {
+    width: 18rem;
+    aspect-ratio: auto;
+  }
+}
+
+.continue-card__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--color-surface-text);
+}
+
+.continue-card__label {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-brand);
+}
+
+.continue-card__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.continue-card__meta {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}

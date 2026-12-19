@@ -37,7 +37,7 @@ python3 -m http.server 8080
 
 | File | Screen (matches the real app) |
 | --- | --- |
-| [`index.html`](index.html) | Home, **signed out** — compact hero (name, tagline, Sign up / Sign in) **plus the full course catalog**. Every course is visible; each card links to the course detail page. (Header is hidden here, as in the app.) |
+| [`index.html`](index.html) | Home, **signed out** — compact hero (name, tagline, Sign up / Sign in) **plus the full course catalog**. Every course is visible; each card links to the course detail page. |
 | [`home-signed-in.html`](home-signed-in.html) | Home, **signed in, no courses** — "Browse courses" grid. Each card links to the course detail page. |
 | [`home-courses.html`](home-courses.html) | Home, **signed in, with courses** — "My Courses" (enrolled, with progress, → videos) + "More courses" (not enrolled, → course detail). |
 | [`course-detail.html`](course-detail.html) | **Course detail — the place to subscribe.** Course banner, description, price, "Proceed to payment" + "Have a code?" (opens the activation modal), and a locked syllabus. Shows the not-enrolled state. |
@@ -59,10 +59,33 @@ JavaScript, so each page just points at its own three targets and marks the
 current one as `.is-active`. The course detail page is a separate page and does
 not use the switcher.
 
+## Draft: cinematic hero concept (`hero-draft/`)
+
+A draft iteration exploring a stronger home-page proposition per visitor
+state, leaving the course sections unchanged:
+
+| File | Screen |
+| --- | --- |
+| [`hero-draft/index.html`](hero-draft/index.html) | Home, **signed out** — full-width cinematic hero (performance video/photo backdrop like the WordPress homepage) with a benefit-driven value proposition; "Sign in" demoted to a text link. Below it, the single free video as a wide feature band instead of a lone card, then the unchanged catalog. |
+| [`hero-draft/home-signed-in.html`](hero-draft/home-signed-in.html) | Home, **signed in, no courses** — no marketing hero; a slim greeting band with a "Watch the free lesson" hook, then the unchanged "Browse courses" grid. |
+| [`hero-draft/home-courses.html`](hero-draft/home-courses.html) | Home, **signed in, with courses** — slim "Welcome back" band plus an optional "Continue watching" card; "My Courses" / "More courses" unchanged. |
+| [`hero-draft/alt-split.html`](hero-draft/alt-split.html) | Home, **signed out — alternative "editorial split"** — value proposition and the free taster video share one horizontal section (copy left, taster as the hero visual right); warm cream surface, serif headline, gold accent panel, no background video. Styles in [`hero-draft/css/split.css`](hero-draft/css/split.css). |
+
+Its only extra styles live in [`hero-draft/css/hero.css`](hero-draft/css/hero.css)
+(loaded after `css/styles.css`), so nothing in the current wireframe changes.
+If the concept lands, the pieces to port into the app are the cinematic hero
+(reusing the WordPress YouTube embed) in `HomeSignedOut`, and the greeting /
+continue-watching bands in `HomeSignedIn`.
+
 ## Files
 
 ```
 wireframe/
+  hero-draft/
+    index.html            # draft home screens (see above)
+    home-signed-in.html
+    home-courses.html
+    css/hero.css
   index.html
   home-signed-in.html
   home-courses.html
@@ -107,6 +130,17 @@ tokens (and optionally a few component rules).
 - `--radius-card` / `--radius-control` — how round cards and buttons are
 - `--shadow-card` / `--shadow-card-hover` — card elevation
 - `--space-page-x` / `--space-page-y` / `--content-max` — layout density & width
+
+## Site menu header
+
+Every page carries the **site menu header** (`.site-menu` in
+[`css/styles.css`](css/styles.css)), mirroring the main WordPress site and the
+app's `SiteHeader`: logo left, uppercase accent-coloured links right on
+desktop, centred logo with a hamburger-revealed menu on mobile (hidden
+checkbox toggle — still no JavaScript). Menu items link to
+`catherineidalia.co.uk`; the logo links to the app home. Signed-in pages show
+the avatar circle standing in for the Clerk user button; the signed-out home
+does not.
 
 ## Notes on fidelity
 
