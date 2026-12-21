@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { auth } from '@clerk/nextjs/server'
-import { fetchCourse, fetchCatalog } from '@/app/lib/courses'
+import { fetchCourse, fetchCatalog, fetchCourses } from '@/app/lib/courses'
 import { fetchCourseVideos, fetchPublicCourseVideo } from '@/app/lib/courseVideos'
 import { pickCoursePlan, isActivationCodeOnlyPlan } from '@/app/lib/plans'
 import { getYouTubeVideoId } from '@/app/lib/youtube'
@@ -25,7 +25,8 @@ import type { Video } from '@/app/types/video'
  *   where they can subscribe. A free course's video (the "free sampler" from
  *   the home page) also offers a "Learn more" catalog below the player — the
  *   same course cards as the home page, restricted to courses with a payable
- *   subscription plan (activation-code-only courses can't be subscribed to).
+ *   subscription plan (activation-code-only courses can't be subscribed to) and
+ *   minus anything a signed-in viewer already owns.
  */
 export default async function CourseVideoPage({
   params,
@@ -130,12 +131,22 @@ export default async function CourseVideoPage({
   // Free-sampler playback is the discovery moment: suggest the catalog below
   // the player. Only courses with a payable subscription plan are listed
   // (see pickCoursePlan / isActivationCodeOnlyPlan); a catalog failure simply
-  // hides the section.
+  // hides the section. Signed-in viewers also skip the current course and
+  // anything they already own (GET /me/courses); signed-out viewers see the
+  // same list with no ownership lookup.
   let learnMoreCourses: Course[] = []
   if (courseIsFree) {
     try {
       const { courses } = await fetchCatalog()
+      const ownedIds = userId
+        ? new Set(
+            (await fetchCourses().catch(() => ({ courses: [] as Course[] }))).courses.map(
+              (course) => course.id,
+            ),
+          )
+        : new Set<string>()
       learnMoreCourses = courses.filter((course) => {
+        if (course.id === courseId || ownedIds.has(course.id)) return false
         const plan = pickCoursePlan(course.plans)
         return plan !== null && !plan.isFree && !isActivationCodeOnlyPlan(plan)
       })
