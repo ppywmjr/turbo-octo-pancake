@@ -18,6 +18,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/app/lib/courses', () => ({
   fetchCourse: vi.fn(),
   fetchCatalog: vi.fn(),
+  fetchCourses: vi.fn(),
 }))
 vi.mock('@/app/lib/courseVideos', () => ({
   fetchCourseVideos: vi.fn(),
@@ -51,7 +52,7 @@ vi.mock('@/app/components/organisms/CourseCatalogCard', () => ({
 }))
 
 import { auth } from '@clerk/nextjs/server'
-import { fetchCourse, fetchCatalog } from '@/app/lib/courses'
+import { fetchCourse, fetchCatalog, fetchCourses } from '@/app/lib/courses'
 import { fetchCourseVideos, fetchPublicCourseVideo } from '@/app/lib/courseVideos'
 import CourseVideoPage from '@/app/courses/[id]/videos/[videoId]/page'
 import type { Course, PlanSummary } from '@/app/types/course'
@@ -146,6 +147,7 @@ describe('Course video page (watch)', () => {
     vi.mocked(fetchPublicCourseVideo).mockResolvedValue({ status: 'ok', video: MOCK_VIDEO })
     vi.mocked(fetchCourseVideos).mockResolvedValue({ ...MOCK_VIDEO, progressSecs: 42 } as never)
     vi.mocked(fetchCatalog).mockResolvedValue(EMPTY_CATALOG)
+    vi.mocked(fetchCourses).mockResolvedValue(EMPTY_CATALOG)
   })
 
   afterEach(() => {
@@ -260,6 +262,8 @@ describe('Course video page (watch)', () => {
       const cards = screen.getAllByTestId('catalog-card')
       expect(cards).toHaveLength(1)
       expect(cards[0].getAttribute('data-course-id')).toBe('course-uuid-payable')
+      // Signed out: no ownership lookup is attempted.
+      expect(fetchCourses).not.toHaveBeenCalled()
     })
 
     it('hides the section when no course is payable', async () => {
@@ -308,6 +312,70 @@ describe('Course video page (watch)', () => {
 
       expect(fetchCatalog).not.toHaveBeenCalled()
       expect(screen.queryByRole('heading', { name: 'Learn more' })).toBeNull()
+    })
+  })
+
+  describe('signed in — free course "Learn more" catalog', () => {
+    beforeEach(() => {
+      vi.mocked(auth).mockResolvedValue({ userId: 'user-1' } as never)
+      vi.mocked(fetchCourse).mockResolvedValue(FREE_COURSE)
+    })
+
+    it('shows the same section, minus the current and owned courses', async () => {
+      vi.mocked(fetchCatalog).mockResolvedValue({
+        ...EMPTY_CATALOG,
+        courses: [
+          PAYABLE_COURSE,
+          {
+            ...FREE_COURSE,
+            id: 'course-uuid-owned',
+            title: 'Owned Course',
+            plans: [PAID_PLAN],
+          },
+          {
+            ...FREE_COURSE,
+            id: COURSE_ID,
+            title: 'This Free Course',
+            plans: [PAID_PLAN],
+          },
+        ],
+        total: 3,
+      })
+      vi.mocked(fetchCourses).mockResolvedValue({
+        ...EMPTY_CATALOG,
+        courses: [
+          {
+            ...FREE_COURSE,
+            id: 'course-uuid-owned',
+            title: 'Owned Course',
+            plans: [PAID_PLAN],
+          },
+        ],
+        total: 1,
+      })
+
+      render(await CourseVideoPage(makeParams()))
+
+      expect(screen.getByRole('heading', { name: 'Learn more' })).toBeTruthy()
+      const cards = screen.getAllByTestId('catalog-card')
+      expect(cards).toHaveLength(1)
+      expect(cards[0].getAttribute('data-course-id')).toBe('course-uuid-payable')
+    })
+
+    it('still lists payable courses when the ownership lookup fails', async () => {
+      vi.mocked(fetchCatalog).mockResolvedValue({
+        ...EMPTY_CATALOG,
+        courses: [PAYABLE_COURSE],
+        total: 1,
+      })
+      vi.mocked(fetchCourses).mockRejectedValue(new Error('Service unavailable'))
+
+      render(await CourseVideoPage(makeParams()))
+
+      expect(screen.getByRole('heading', { name: 'Learn more' })).toBeTruthy()
+      const cards = screen.getAllByTestId('catalog-card')
+      expect(cards).toHaveLength(1)
+      expect(cards[0].getAttribute('data-course-id')).toBe('course-uuid-payable')
     })
   })
 
