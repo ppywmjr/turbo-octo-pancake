@@ -81,8 +81,9 @@ export default function HomeHero() {
                     Learn belly dance and fusion from home
                 </h1>
                 <p className="max-w-[34rem] text-base leading-relaxed text-[var(--color-white)]/85 sm:text-lg">
-                    Step-by-step video courses with Catherine Idalia. Technique, choreography,
-                    performance skills and exploratory exercises.
+                    Get lifetime access to step-by-step video courses with Catherine Idalia.
+                    Courses feature technique, drills, choreography, performance skills and
+                    exploratory exercises.
                 </p>
                 <ButtonLink href="#courses" variant="secondary" size="md" className="mt-2">
                     Browse courses
