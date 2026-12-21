@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import type { Course } from '@/app/types/course'
 import { pickCoursePlan, formatPlanPrice, isActivationCodeOnlyPlan } from '@/app/lib/plans'
-import Card from '@/app/components/atoms/Card'
+import Card, { CARD_GEOMETRY } from '@/app/components/atoms/Card'
 import { CardTitle, BodyText, PriceText } from '@/app/components/atoms/text'
 
 /**
@@ -30,11 +30,15 @@ export default function CourseCatalogCard({ course }: { course: Course }) {
   )
 
   return (
-    <Card href={`/courses/${course.id}`} aspectRatio="aspect-[4/3]" ariaLabel={course.title}>
-      <div className="relative w-full flex-[3] overflow-hidden bg-[var(--color-surface)]">
+    <Card
+      href={`/courses/${course.id}`}
+      aspectRatio={CARD_GEOMETRY.tall.aspectRatio}
+      ariaLabel={course.title}
+    >
+      <div className={`relative w-full ${CARD_GEOMETRY.tall.imageFlex} overflow-hidden bg-[var(--color-surface)]`}>
         {imageSection}
       </div>
-      <div className="flex flex-col flex-[1] gap-2 p-4 bg-[var(--color-surface-text)]">
+      <div className={`flex flex-col ${CARD_GEOMETRY.tall.bodyFlex} gap-2 p-4 bg-[var(--color-surface-text)]`}>
         <CardTitle as="h3">{course.title}</CardTitle>
         {course.description && (
           <BodyText muted lineClamp={3}>

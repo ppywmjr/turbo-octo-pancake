@@ -31,6 +31,7 @@ export default function CourseCard({
       title={course.title}
       description={course.description}
       href={`/courses/${course.id}`}
+      geometry="tall"
       actionContent={
         showProgress ? (
           <div className="flex flex-col gap-2">
