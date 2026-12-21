@@ -484,6 +484,7 @@ describe('fetchPublicCourseVideo', () => {
     const headers = calledInit.headers as Record<string, string>
     expect(headers['Authorization']).toBeUndefined()
     expect(headers['x-internal-api-key']).toBe('test-internal-secret')
+    expect(headers['Accept']).toBe('application/json')
     expect(calledInit.cache).toBe('no-store')
     expect(result).toEqual({
       status: 'ok',
