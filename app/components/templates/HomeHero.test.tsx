@@ -46,7 +46,7 @@ describe('HomeHero', () => {
     ).toBeTruthy()
     expect(
       screen.getByText(
-        'Step-by-step video courses with Catherine Idalia. Technique, choreography, performance skills and exploratory exercises.',
+        'Get lifetime access to step-by-step video courses with Catherine Idalia. Courses feature technique, drills, choreography, performance skills and exploratory exercises.',
       ),
     ).toBeTruthy()
   })
