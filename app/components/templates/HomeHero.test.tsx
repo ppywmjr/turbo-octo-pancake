@@ -98,12 +98,35 @@ describe('HomeHero', () => {
     expect(iframe?.getAttribute('tabindex')).toBe('-1')
   })
 
-  it('hides the backdrop on small screens and under reduced motion', () => {
+  it('plays the backdrop on every screen size', () => {
     render(<HomeHero />)
 
     const backdrop = document.querySelector('iframe')?.parentElement
-    expect(backdrop?.className).toContain('hidden')
-    expect(backdrop?.className).toContain('sm:block')
+    // No breakpoint hiding — the video shows on mobile too.
+    const exactClasses = (backdrop?.className ?? '').split(/\s+/)
+    expect(exactClasses).not.toContain('hidden')
+    expect(exactClasses).not.toContain('sm:hidden')
+  })
+
+  it('hides the backdrop under reduced motion', () => {
+    render(<HomeHero />)
+
+    const backdrop = document.querySelector('iframe')?.parentElement
     expect(backdrop?.className).toContain('motion-reduce:hidden')
+  })
+
+  it('cover-crops the 16:9 embed so it fills the band without letterboxing', () => {
+    render(<HomeHero />)
+
+    const iframe = document.querySelector('iframe')
+    // Centred and oversized on the dominating axis, so the band crops the
+    // edges instead of showing black bars (portrait: width-bound via
+    // min-w, landscape: height-bound via min-h).
+    expect(iframe?.className).toContain('left-1/2')
+    expect(iframe?.className).toContain('top-1/2')
+    expect(iframe?.className).toContain('-translate-x-1/2')
+    expect(iframe?.className).toContain('-translate-y-1/2')
+    expect(iframe?.className).toContain('min-w-[177.78vh]')
+    expect(iframe?.className).toContain('min-h-[56.25vw]')
   })
 })

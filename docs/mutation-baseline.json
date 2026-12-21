@@ -1,7 +1,7 @@
 {
-  "timestamp": "2026-12-17T13:20:50.189Z",
-  "mutationScore": 98.1,
-  "totalMutants": 421,
-  "killedMutants": 413,
+  "timestamp": "2026-12-21T11:13:04.693Z",
+  "mutationScore": 98.3,
+  "totalMutants": 471,
+  "killedMutants": 463,
   "survivedMutants": 8
 }
