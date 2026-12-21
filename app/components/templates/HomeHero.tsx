@@ -36,10 +36,11 @@ const OVERLAY_SCRIM =
  * on course detail pages, so there is no sign-up button here.
  *
  * The backdrop is decorative: aria-hidden, pointer-events-none and out of
- * the tab order, so it never steals clicks or focus from the CTAs. It is
- * hidden on small screens (like the WordPress theme's elementor-hidden-mobile
- * background video) and under reduced-motion preferences, leaving the
- * gradient fallback.
+ * the tab order, so it never steals clicks or focus from the CTAs. It plays
+ * on every screen size — the 16:9 embed is oversized and centre-cropped so
+ * it covers the band like a background video (no letterbox bars on portrait
+ * phones) — and hides under reduced-motion preferences, leaving the gradient
+ * fallback.
  */
 export default function HomeHero() {
     return (
@@ -47,10 +48,13 @@ export default function HomeHero() {
             className="relative flex min-h-[58vh] items-center justify-center overflow-hidden px-6 py-16 text-center sm:py-20"
             style={{ backgroundImage: BACKDROP_GRADIENT }}
         >
-            {/* Backdrop video — hidden on mobile and for reduced motion */}
+            {/* Backdrop video — cover-cropped to fill the band; hidden for
+                reduced motion. The min-width/min-height pair keeps the iframe
+                at 16:9 whichever dimension dominates (portrait: width-bound,
+                landscape: height-bound), centred so the band crops the edges. */}
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 hidden sm:block motion-reduce:hidden"
+                className="pointer-events-none absolute inset-0 motion-reduce:hidden"
             >
                 <iframe
                     src={HERO_VIDEO_SRC}
@@ -58,7 +62,7 @@ export default function HomeHero() {
                     allow="autoplay; encrypted-media; picture-in-picture"
                     loading="eager"
                     tabIndex={-1}
-                    className="h-full w-full border-0 pointer-events-none"
+                    className="absolute left-1/2 top-1/2 h-full w-full min-h-[56.25vw] min-w-[177.78vh] -translate-x-1/2 -translate-y-1/2 border-0 pointer-events-none"
                 />
             </div>
 
