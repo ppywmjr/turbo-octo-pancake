@@ -5,8 +5,8 @@ import { render, screen, cleanup } from '@testing-library/react'
 vi.mock('server-only', () => ({}))
 
 // Mock child components
-vi.mock('@/app/components/molecules/HeroCTA', () => ({
-  default: () => <div data-testid="hero-cta" />,
+vi.mock('@/app/components/templates/HomeHero', () => ({
+  default: () => <div data-testid="home-hero" />,
 }))
 
 vi.mock('@/app/components/molecules/ErrorNotification', () => ({
@@ -111,21 +111,20 @@ function renderHome(courses: Course[], errorCode?: string, freeCourseVideos?: Vi
 describe('HomeSignedOut', () => {
   afterEach(cleanup)
 
-  it('does not render the brand hero, but keeps the auth CTA', () => {
+  it('renders the cinematic hero', () => {
     renderHome([])
 
-    expect(screen.queryByText('Catherine Idalia')).toBeNull()
-    expect(screen.queryByText('online dance courses')).toBeNull()
-    expect(screen.getByTestId('hero-cta')).toBeTruthy()
+    expect(screen.getByTestId('home-hero')).toBeTruthy()
   })
 
   describe('Watch for free section', () => {
-    it('features a free course above the catalog', () => {
+    it('features a free course above the catalog, in a labelled section without a heading', () => {
       renderHome([PAID_COURSE, FREE_COURSE])
 
-      const sections = screen.getAllByTestId('cards-section')
-      expect(sections[0].getAttribute('data-section-title')).toBe('Watch for free')
+      const section = screen.getByRole('region', { name: 'Watch for free' })
+      expect(section.querySelector('[data-testid="free-preview-card"]')).toBeTruthy()
       expect(screen.getByTestId('free-preview-card').getAttribute('data-course-id')).toBe('course-uuid-free')
+      expect(screen.queryByText('Watch for free')).toBeNull()
     })
 
     it('falls back to a paid course with a teaser video', () => {
@@ -144,7 +143,7 @@ describe('HomeSignedOut', () => {
       renderHome([PAID_COURSE])
 
       expect(screen.queryByTestId('free-preview-card')).toBeNull()
-      expect(screen.queryByText('Watch for free')).toBeNull()
+      expect(screen.queryByRole('region', { name: 'Watch for free' })).toBeNull()
     })
 
     it('renders on its own when there are no other courses', () => {
@@ -194,6 +193,15 @@ describe('HomeSignedOut', () => {
 
       const cards = screen.getAllByTestId('catalog-card')
       expect(cards).toHaveLength(2)
+    })
+
+    it('anchors the catalog with id="courses" so the hero CTA can scroll to it', () => {
+      renderHome([PAID_COURSE])
+
+      const section = document.getElementById('courses')
+      expect(section).toBeTruthy()
+      expect(section?.tagName).toBe('SECTION')
+      expect(section?.querySelector('[data-testid="cards-section"]')).toBeTruthy()
     })
 
     it('is absent when there are no courses and no free content', () => {

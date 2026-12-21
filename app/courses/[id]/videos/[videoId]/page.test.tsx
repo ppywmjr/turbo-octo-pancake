@@ -17,6 +17,7 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/app/lib/courses', () => ({
   fetchCourse: vi.fn(),
+  fetchCatalog: vi.fn(),
 }))
 vi.mock('@/app/lib/courseVideos', () => ({
   fetchCourseVideos: vi.fn(),
@@ -41,11 +42,19 @@ vi.mock('@/app/components/organisms/YoutubePlayer', () => ({
   ),
 }))
 
+vi.mock('@/app/components/organisms/CourseCatalogCard', () => ({
+  default: ({ course }: { course: { id: string; title: string } }) => (
+    <div data-testid="catalog-card" data-course-id={course.id}>
+      <span>{course.title}</span>
+    </div>
+  ),
+}))
+
 import { auth } from '@clerk/nextjs/server'
-import { fetchCourse } from '@/app/lib/courses'
+import { fetchCourse, fetchCatalog } from '@/app/lib/courses'
 import { fetchCourseVideos, fetchPublicCourseVideo } from '@/app/lib/courseVideos'
 import CourseVideoPage from '@/app/courses/[id]/videos/[videoId]/page'
-import type { Course } from '@/app/types/course'
+import type { Course, PlanSummary } from '@/app/types/course'
 import type { Video } from '@/app/types/video'
 
 const COURSE_ID = 'course-uuid-ballet'
@@ -85,6 +94,43 @@ const FREE_COURSE: Course = {
   teaserVideo: null,
 }
 
+const PAID_PLAN: PlanSummary = {
+  id: 'plan-uuid-paid',
+  name: 'Ballet Monthly',
+  pricePence: 1999,
+  billingInterval: 'monthly',
+  isFree: false,
+  isActive: true,
+}
+
+const ACTIVATION_CODE_ONLY_PLAN: PlanSummary = {
+  id: 'plan-uuid-code',
+  name: 'Invite only',
+  pricePence: null,
+  billingInterval: null,
+  isFree: false,
+  isActive: true,
+}
+
+const FREE_PLAN: PlanSummary = {
+  id: 'plan-uuid-free',
+  name: 'Free Starter',
+  pricePence: null,
+  billingInterval: null,
+  isFree: true,
+  isActive: true,
+}
+
+/** A course payable by subscription card — the only kind "Learn more" lists. */
+const PAYABLE_COURSE: Course = {
+  ...FREE_COURSE,
+  id: 'course-uuid-payable',
+  title: 'Payable Course',
+  plans: [PAID_PLAN],
+}
+
+const EMPTY_CATALOG = { courses: [] as Course[], hasMore: false, total: 0, offset: 0, limit: 20 }
+
 function makeParams(videoId = VIDEO_ID) {
   return { params: Promise.resolve({ id: COURSE_ID, videoId }) }
 }
@@ -99,6 +145,7 @@ describe('Course video page (watch)', () => {
     vi.mocked(fetchCourse).mockResolvedValue(PAID_COURSE)
     vi.mocked(fetchPublicCourseVideo).mockResolvedValue({ status: 'ok', video: MOCK_VIDEO })
     vi.mocked(fetchCourseVideos).mockResolvedValue({ ...MOCK_VIDEO, progressSecs: 42 } as never)
+    vi.mocked(fetchCatalog).mockResolvedValue(EMPTY_CATALOG)
   })
 
   afterEach(() => {
@@ -177,6 +224,90 @@ describe('Course video page (watch)', () => {
       expect(player()).toBeTruthy()
       expect(screen.queryByText(/this is a free preview/i)).toBeNull()
       expect(screen.queryByRole('link', { name: /see course & pricing/i })).toBeNull()
+    })
+  })
+
+  describe('signed out — free course "Learn more" catalog', () => {
+    beforeEach(() => {
+      vi.mocked(fetchCourse).mockResolvedValue(FREE_COURSE)
+    })
+
+    it('lists only courses with a payable subscription plan', async () => {
+      vi.mocked(fetchCatalog).mockResolvedValue({
+        ...EMPTY_CATALOG,
+        courses: [
+          PAYABLE_COURSE,
+          {
+            ...FREE_COURSE,
+            id: 'course-uuid-code-only',
+            title: 'Invite Only Course',
+            plans: [ACTIVATION_CODE_ONLY_PLAN],
+          },
+          {
+            ...FREE_COURSE,
+            id: 'course-uuid-free-plan',
+            title: 'Free Plan Course',
+            plans: [FREE_PLAN],
+          },
+          { ...FREE_COURSE, id: 'course-uuid-no-plans', title: 'No Plans Course' },
+        ],
+        total: 4,
+      })
+
+      render(await CourseVideoPage(makeParams()))
+
+      expect(screen.getByRole('heading', { name: 'Learn more' })).toBeTruthy()
+      const cards = screen.getAllByTestId('catalog-card')
+      expect(cards).toHaveLength(1)
+      expect(cards[0].getAttribute('data-course-id')).toBe('course-uuid-payable')
+    })
+
+    it('hides the section when no course is payable', async () => {
+      vi.mocked(fetchCatalog).mockResolvedValue({
+        ...EMPTY_CATALOG,
+        courses: [
+          {
+            ...FREE_COURSE,
+            id: 'course-uuid-code-only',
+            title: 'Invite Only Course',
+            plans: [ACTIVATION_CODE_ONLY_PLAN],
+          },
+        ],
+        total: 1,
+      })
+
+      render(await CourseVideoPage(makeParams()))
+
+      expect(screen.queryByRole('heading', { name: 'Learn more' })).toBeNull()
+      expect(screen.queryAllByTestId('catalog-card')).toHaveLength(0)
+    })
+
+    it('hides the section when the catalog fetch fails', async () => {
+      vi.mocked(fetchCatalog).mockRejectedValue(new Error('Service unavailable'))
+
+      render(await CourseVideoPage(makeParams()))
+
+      expect(player()).toBeTruthy()
+      expect(screen.queryByRole('heading', { name: 'Learn more' })).toBeNull()
+    })
+
+    it('is not shown for a paid course\'s teaser video', async () => {
+      vi.mocked(fetchCourse).mockResolvedValue(PAID_COURSE)
+
+      render(await CourseVideoPage(makeParams()))
+
+      expect(fetchCatalog).not.toHaveBeenCalled()
+      expect(screen.queryByRole('heading', { name: 'Learn more' })).toBeNull()
+      expect(screen.getByText(/this is a free preview/i)).toBeTruthy()
+    })
+
+    it('is not shown for subscription videos', async () => {
+      vi.mocked(fetchCourse).mockResolvedValue(PAID_COURSE)
+
+      render(await CourseVideoPage(makeParams(OTHER_VIDEO_ID)))
+
+      expect(fetchCatalog).not.toHaveBeenCalled()
+      expect(screen.queryByRole('heading', { name: 'Learn more' })).toBeNull()
     })
   })
 

@@ -7,20 +7,20 @@ This document provides an overview of the component structure and design pattern
 The application follows a modular component structure, primarily organized within the `app/components` directory using an atomic design system. Components are categorized based on their responsibility:
 
 *   **`atoms/`**: The smallest building blocks — `Button`, `ButtonLink`, `Card`, `ButtonBack`, `BrandDivider`, `Table`, and the text primitives in `atoms/text/` (`PageHeading`, `SectionHeading`, `CardTitle`, `BodyText`, `PriceText`, `BillingInfo`, `PageLabel`, `StatusBadge`, `LinkText`).
-*   **`molecules/`**: Combinations of atoms — `MediaCard`, `MediaCardSkeleton`, `ActivationCodeModal`, `ActivateCodeButton`, `SubscribeButton`, `SubscribeActions`, `HeroCTA`, `CookieModal`, `ErrorNotification`.
-*   **`organisms/`**: Larger feature components — `CourseCard` (enrolled course, with progress), `CourseCatalogCard` (catalog card with price), `VideoCard` (enrolled or locked), `YoutubePlayer`.
-*   **`templates/`**: Page-level layout structures — `CenterLayout`, `CardsSection`, `CardsGrid`, `SiteHeader`, `Footer`.
+*   **`molecules/`**: Combinations of atoms — `MediaCard`, `MediaCardSkeleton`, `ActivationCodeModal`, `ActivateCodeButton`, `SubscribeButton`, `SubscribeActions`, `CookieModal`, `ErrorNotification`.
+*   **`organisms/`**: Larger feature components — `CourseCard` (enrolled course, with progress), `CourseCatalogCard` (catalog card with price), `FreePreviewCard` (wide 16:9 free-lesson feature on the signed-out home), `VideoCard` (enrolled or locked), `YoutubePlayer`.
+*   **`templates/`**: Page-level layout structures — `CenterLayout`, `CardsSection`, `CardsGrid`, `HomeHero` (the signed-out home's cinematic video hero), `SiteHeader`, `Footer`.
 *   **`utilities/`**: Non-visual helpers — `AuthSync`.
 
 ### Pages
 
 *   **`app/page.tsx` + `app/HomeContent.tsx` + `app/home/`**: The adaptive home page. `HomeContent` (server) branches on auth state:
-    *   **Signed out** (`HomeSignedOut`): a compact hero (brand, tagline, Sign up / Sign in) plus the full course catalog — every course is visible to everyone.
+    *   **Signed out** (`HomeSignedOut`): a cinematic hero (`HomeHero` — muted looping performance video over a dark scrim, value proposition, a "Browse courses" CTA anchored to the catalog, and a small Clerk sign-in text link; no sign-up button — sign-up happens on course detail pages), then the free lesson as one wide `FreePreviewCard` (whole card is the link; free course preferred, else a paid course's teaser), then the full course catalog (id="courses") — every course is visible to everyone.
     *   **Signed in, no courses** (`HomeSignedIn`): a "Browse courses" grid.
     *   **Signed in, with courses** (`HomeSignedIn`): "My Courses" (enrolled courses with progress) plus "More courses" (not enrolled) — all cards link to the course detail page.
     *   `HomeSkeleton` is the Suspense fallback.
-*   **`app/courses/[id]/page.tsx`**: The course detail page — **the place to subscribe and to reach the videos**. It shows the course banner, description, price, and the subscribe actions ("Have a code?"), plus a locked preview grid of `VideoCard`s (padlock, no links, course thumbnail) for non-enrolled users. Enrolled users instead see a "Videos" grid of `VideoCard`s with per-video progress badges. Activation-code-only plans (invite-only, no price) render an "Invite only" explanation instead of a price. The page is public (reachable while signed out); the subscribe actions prompt sign-in first.
-*   **`app/courses/[id]/videos/`**: The course videos grid (kept for bookmarked URLs — the main flow reaches the same grid via the course detail page) and the video player page (protected — requires enrollment).
+*   **`app/courses/[id]/page.tsx`**: The course detail page — **the place to subscribe and to reach the videos**. Its banner plays the course's free sample video (`teaserVideo`, when its URL is a playable YouTube link) in place of the static thumbnail, using the webapp's `YoutubePlayer` with `trackProgress=false`; otherwise it shows the thumbnail. It also shows the description, price, and the subscribe actions ("Have a code?"), plus a locked preview grid of `VideoCard`s (padlock, no links, course thumbnail) for non-enrolled users — the teaser is never listed there, since the banner plays it. Enrolled users instead see a "Videos" grid of `VideoCard`s with per-video progress badges. Activation-code-only plans (invite-only, no price) render an "Invite only" explanation instead of a price. The page is public (reachable while signed out); the subscribe actions prompt sign-in first.
+*   **`app/courses/[id]/videos/`**: The course videos grid (kept for bookmarked URLs — the main flow reaches the same grid via the course detail page) and the video player page (subscription videos require enrollment; a paid course's teaser and a free course's videos play through the public endpoint). On a free-course video (the home page's free sampler), a "Learn more" section below the player lists the catalog — only courses with a payable subscription plan (not activation-code-only) — using the same `CourseCatalogCard`s as the home page.
 *   **`app/policies/`**: Static policy pages (terms of use, cookie policy).
 
 ## Key Journeys & Their Components
@@ -45,7 +45,7 @@ The application follows a modular component structure, primarily organized withi
 ### 1. Separation of Concerns
 The application maintains a clear separation between UI components and business logic.
 *   **UI Components**: Focus on rendering and user interactions (e.g., `SubscribeButton`, `ActivateCodeButton`).
-*   **Logic/Data Layer**: Complex operations, such as API calls to the external service, are handled by server-side helpers in `app/lib` (`plans.ts`, `courses.ts`, `courseVideos.ts`) and the BFF routes in `app/api`.
+*   **Logic/Data Layer**: Complex operations, such as API calls to the external service, are handled by server-side helpers in `app/lib` (`plans.ts`, `courses.ts`, `courseVideos.ts`, `youtube.ts`) and the BFF routes in `app/api`.
 
 ### 2. Client vs. Server Components (Next.js)
 The application makes strategic use of Next.js's component models:
@@ -66,7 +66,8 @@ The application takes a proactive approach to error handling and user feedback.
 
 | Component | Type | Primary Responsibility |
 | :--- | :--- | :--- |
-| `HeroCTA` | Client | Drives user engagement with Sign up / Sign in actions. |
+| `HomeHero` | Client | The signed-out home's cinematic hero: video backdrop, "Browse courses" CTA and a Clerk sign-in text link. |
+| `FreePreviewCard` | Server | Wide 16:9 free-lesson feature card; the whole card is the link to the free course or teaser watch page. |
 | `SubscribeButton` | Client | Initiates the checkout process via the BFF API route. |
 | `SubscribeActions` | Client | The course detail page's subscribe actions; prompts sign-in first when signed out. |
 | `ActivateCodeButton` | Client | "Have a code?" button + modal; submits codes to the BFF. |

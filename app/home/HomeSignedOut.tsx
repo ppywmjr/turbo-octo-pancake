@@ -1,4 +1,4 @@
-import HeroCTA from '@/app/components/molecules/HeroCTA'
+import HomeHero from '@/app/components/templates/HomeHero'
 import ErrorNotification from '@/app/components/molecules/ErrorNotification'
 import CardsSection from '@/app/components/templates/CardsSection'
 import CourseCatalogCard from '@/app/components/organisms/CourseCatalogCard'
@@ -7,15 +7,18 @@ import type { Course } from '@/app/types/course'
 import type { Video } from '@/app/types/video'
 
 /**
- * Home, signed out.
+ * Home, signed out — three compact bands:
  *
- * A compact CTA band (Sign up / Sign in), then — when any course
- * offers free content — a "Watch for free" feature card: a free course
- * (links to its detail page) takes priority, otherwise a paid course's teaser
- * video (links straight to the watch page). The full course catalog from the
- * public GET /courses endpoint follows below; every course is visible to
- * signed-out visitors — each card links to the course detail page, which is
- * the place to subscribe.
+ * 1. A cinematic hero (`HomeHero`): video backdrop, value proposition and a
+ *    single "Browse courses" action anchored to the catalog below. Sign-up
+ *    happens on course detail pages, so the hero only offers sign-in.
+ * 2. The free lesson: when any course offers free content — a free course
+ *    takes priority, otherwise a paid course's teaser video — one wide
+ *    feature card (`FreePreviewCard`, the whole card is the link). A free
+ *    course with exactly one video links straight to its watch page.
+ * 3. The full course catalog from the public GET /courses endpoint, anchored
+ *    as id="courses"; every course is visible to signed-out visitors — each
+ *    card links to the course detail page, which is the place to subscribe.
  */
 export default function HomeSignedOut({
     errorCode,
@@ -43,36 +46,45 @@ export default function HomeSignedOut({
 
     return (
         <main className="flex flex-1 flex-col bg-[var(--color-surface)]">
-            {/* Compact CTA band */}
-            <section className="flex flex-col items-center gap-6 px-8 py-4 text-center">
-                <ErrorNotification error={errorCode} />
-                <HeroCTA />
-            </section>
+            {/* 1. Cinematic hero */}
+            <HomeHero />
 
-            {/* Free feature + course catalog */}
-            {(featuredCourse !== null || courses.length > 0) && (
-                <section className="flex flex-1 flex-col items-center px-8 pb-16">
-                    <div className="w-full max-w-5xl flex flex-col gap-12">
-                        {featuredCourse && (
-                            <CardsSection
-                                title="Watch for free"
-                                cards={[
-                                    <FreePreviewCard
-                                        key={featuredCourse.id}
-                                        course={featuredCourse}
-                                        firstVideoId={singleVideoId}
-                                    />,
-                                ]}
-                            />
-                        )}
-                        {courses.length > 0 && (
-                            <CardsSection
-                                title="Courses"
-                                cards={courses.map((course) => (
-                                    <CourseCatalogCard key={course.id} course={course} />
-                                ))}
-                            />
-                        )}
+            {/* Auth error feedback (e.g. ?error=unauthorized after Clerk) */}
+            {errorCode !== undefined && (
+                <div className="flex justify-center px-6 pt-6 sm:px-8">
+                    <ErrorNotification error={errorCode} />
+                </div>
+            )}
+
+            {/* 2. Free lesson feature — no heading; the section's aria-label
+                   keeps the landmark meaningful for screen readers. */}
+            {featuredCourse && (
+                <section
+                    aria-label="Watch for free"
+                    className="flex justify-center px-6 pt-6 sm:px-8"
+                >
+                    <div className="w-full max-w-[44rem]">
+                        <FreePreviewCard
+                            course={featuredCourse}
+                            firstVideoId={singleVideoId}
+                        />
+                    </div>
+                </section>
+            )}
+
+            {/* 3. Course catalog — anchored as the hero's "Browse courses" target */}
+            {courses.length > 0 && (
+                <section
+                    id="courses"
+                    className="flex flex-1 flex-col items-center px-6 pt-6 pb-16 sm:px-8"
+                >
+                    <div className="w-full max-w-5xl">
+                        <CardsSection
+                            title="Courses"
+                            cards={courses.map((course) => (
+                                <CourseCatalogCard key={course.id} course={course} />
+                            ))}
+                        />
                     </div>
                 </section>
             )}

@@ -15,8 +15,8 @@ vi.mock('@/app/lib/courseVideos', () => ({
   fetchCourseProgress: vi.fn(),
   fetchCourseSyllabus: vi.fn(),
 }))
-vi.mock('@/app/components/molecules/HeroCTA', () => ({
-  default: () => <div data-testid="hero-cta" />,
+vi.mock('@/app/components/templates/HomeHero', () => ({
+  default: () => <div data-testid="home-hero" />,
 }))
 vi.mock('@/app/components/molecules/ErrorNotification', () => ({
   default: () => null,
@@ -119,16 +119,16 @@ describe('Home page', () => {
   // ── State 1: Not signed in ─────────────────────────────────────────────────
 
   describe('when the user is not signed in', () => {
-    it('renders the HeroCTA component', async () => {
+    it('renders the home hero', async () => {
       render(await Home(makeSearchParams()))
 
-      expect(screen.getByTestId('hero-cta')).toBeTruthy()
+      expect(screen.getByTestId('home-hero')).toBeTruthy()
     })
 
     it('renders without crashing when an error code is present in searchParams', async () => {
       render(await Home(makeSearchParams({ error: 'unauthorized' })))
 
-      expect(screen.getByTestId('hero-cta')).toBeTruthy()
+      expect(screen.getByTestId('home-hero')).toBeTruthy()
     })
 
     it('shows the "Courses" catalog heading', async () => {
@@ -185,11 +185,10 @@ describe('Home page', () => {
       expect(screen.queryByText('My Courses')).toBeNull()
     })
 
-    it('does not show the brand hero heading or tagline', async () => {
+    it('shows the courses catalog anchored with id="courses"', async () => {
       render(await Home(makeSearchParams()))
 
-      expect(screen.queryByText('Catherine Idalia')).toBeNull()
-      expect(screen.queryByText('online dance courses')).toBeNull()
+      expect(document.getElementById('courses')).toBeTruthy()
     })
   })
 
@@ -345,7 +344,7 @@ describe('Home page', () => {
 
       render(await Home(makeSearchParams()))
 
-      expect(screen.getByTestId('hero-cta')).toBeTruthy()
+      expect(screen.getByTestId('home-hero')).toBeTruthy()
       expect(screen.queryByRole('heading', { name: /courses/i })).toBeNull()
       expect(screen.queryByTestId('catalog-card')).toBeNull()
     })

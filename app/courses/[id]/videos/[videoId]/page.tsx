@@ -1,26 +1,18 @@
 import { redirect } from 'next/navigation'
 import { auth } from '@clerk/nextjs/server'
-import { fetchCourse } from '@/app/lib/courses'
+import { fetchCourse, fetchCatalog } from '@/app/lib/courses'
 import { fetchCourseVideos, fetchPublicCourseVideo } from '@/app/lib/courseVideos'
+import { pickCoursePlan, isActivationCodeOnlyPlan } from '@/app/lib/plans'
+import { getYouTubeVideoId } from '@/app/lib/youtube'
 import YoutubePlayer from '@/app/components/organisms/YoutubePlayer'
 import VideoUnlockCta from '@/app/components/molecules/VideoUnlockCta'
+import CourseCatalogCard from '@/app/components/organisms/CourseCatalogCard'
 import CenterLayout from '@/app/components/templates/CenterLayout'
+import CardsGrid from '@/app/components/templates/CardsGrid'
 import ButtonBack from '@/app/components/atoms/ButtonBack'
 import { SectionHeading, BodyText } from '@/app/components/atoms/text'
+import type { Course } from '@/app/types/course'
 import type { Video } from '@/app/types/video'
-
-function getYouTubeVideoId(url: string): string | null {
-  try {
-    const u = new URL(url)
-    if (u.hostname === 'youtu.be') return u.pathname.slice(1)
-    if (u.hostname === 'www.youtube.com' || u.hostname === 'youtube.com') {
-      return u.searchParams.get('v')
-    }
-    return null
-  } catch {
-    return null
-  }
-}
 
 /**
  * Watch page. Two flows:
@@ -30,7 +22,10 @@ function getYouTubeVideoId(url: string): string | null {
  * - Free-to-watch videos (free courses, or a paid course's teaser): the public
  *   endpoint, no auth needed, no progress reporting. Logged-out visitors who
  *   land on a locked video are redirected to the course detail page, which is
- *   where they can subscribe.
+ *   where they can subscribe. A free course's video (the "free sampler" from
+ *   the home page) also offers a "Learn more" catalog below the player — the
+ *   same course cards as the home page, restricted to courses with a payable
+ *   subscription plan (activation-code-only courses can't be subscribed to).
  */
 export default async function CourseVideoPage({
   params,
@@ -132,6 +127,23 @@ export default async function CourseVideoPage({
   const video = result.video
   const ytVideoId = getYouTubeVideoId(video.url)
 
+  // Free-sampler playback is the discovery moment: suggest the catalog below
+  // the player. Only courses with a payable subscription plan are listed
+  // (see pickCoursePlan / isActivationCodeOnlyPlan); a catalog failure simply
+  // hides the section.
+  let learnMoreCourses: Course[] = []
+  if (courseIsFree) {
+    try {
+      const { courses } = await fetchCatalog()
+      learnMoreCourses = courses.filter((course) => {
+        const plan = pickCoursePlan(course.plans)
+        return plan !== null && !plan.isFree && !isActivationCodeOnlyPlan(plan)
+      })
+    } catch {
+      learnMoreCourses = []
+    }
+  }
+
   return (
     <WatchLayout
       courseId={courseId}
@@ -139,6 +151,7 @@ export default async function CourseVideoPage({
       video={video}
       ytVideoId={ytVideoId}
       showUnlockCta={!courseIsFree}
+      learnMoreCourses={learnMoreCourses}
     >
       {ytVideoId && (
         <YoutubePlayer
@@ -160,6 +173,7 @@ function WatchLayout({
   video,
   ytVideoId,
   showUnlockCta = false,
+  learnMoreCourses = [],
   children,
 }: {
   courseId: string
@@ -167,6 +181,8 @@ function WatchLayout({
   video: Video
   ytVideoId: string | null
   showUnlockCta?: boolean
+  /** Courses with a payable subscription, offered under "Learn more". */
+  learnMoreCourses?: Course[]
   children: React.ReactNode
 }) {
   return (
@@ -185,6 +201,17 @@ function WatchLayout({
         )}
 
         {showUnlockCta && <VideoUnlockCta courseId={courseId} />}
+
+        {learnMoreCourses.length > 0 && (
+          <section className="w-full flex flex-col gap-6">
+            <SectionHeading as="h3">Learn more</SectionHeading>
+            <CardsGrid>
+              {learnMoreCourses.map((course) => (
+                <CourseCatalogCard key={course.id} course={course} />
+              ))}
+            </CardsGrid>
+          </section>
+        )}
       </>
     </CenterLayout>
   )
