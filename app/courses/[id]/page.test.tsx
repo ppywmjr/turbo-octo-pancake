@@ -49,6 +49,31 @@ vi.mock('@/app/components/molecules/ActivateCodeButton', () => ({
   default: () => <div data-testid="activate-code-button" />,
 }))
 
+vi.mock('@/app/components/organisms/YoutubePlayer', () => ({
+  default: ({
+    videoId,
+    ytVideoId,
+    title,
+    courseId,
+    trackProgress,
+  }: {
+    videoId: string
+    ytVideoId: string
+    title: string
+    courseId: string
+    trackProgress?: boolean
+  }) => (
+    <div
+      data-testid="youtube-player"
+      data-video-id={videoId}
+      data-yt-video-id={ytVideoId}
+      data-title={title}
+      data-course-id={courseId}
+      data-track-progress={String(trackProgress ?? true)}
+    />
+  ),
+}))
+
 import { auth } from '@clerk/nextjs/server'
 import { fetchCourse, fetchCourses } from '@/app/lib/courses'
 import { fetchCourseVideos, fetchCourseSyllabus } from '@/app/lib/courseVideos'
@@ -181,6 +206,50 @@ describe('Course detail page', () => {
 
       expect(screen.queryByAltText(MOCK_COURSE.title)).toBeNull()
       expect(screen.getByText('🎓')).toBeTruthy()
+    })
+
+    it('replaces the thumbnail with the webapp player when the course has a teaser', async () => {
+      vi.mocked(fetchCourse).mockResolvedValue({
+        ...MOCK_COURSE,
+        thumbnail: 'https://example.com/course.jpg',
+        teaserVideo: {
+          id: 'vid-teaser',
+          title: 'Free sampler',
+          url: 'https://www.youtube.com/watch?v=teaser123',
+          thumbnail: 'https://example.com/teaser.jpg',
+        },
+      })
+
+      render(await CourseDetailPage(makeParams()))
+
+      const player = screen.getByTestId('youtube-player')
+      expect(player.getAttribute('data-video-id')).toBe('vid-teaser')
+      expect(player.getAttribute('data-yt-video-id')).toBe('teaser123')
+      expect(player.getAttribute('data-title')).toBe('Free sampler')
+      expect(player.getAttribute('data-course-id')).toBe('course-uuid-ballet')
+      // No progress is reported for the free sample video.
+      expect(player.getAttribute('data-track-progress')).toBe('false')
+      // The static hero image is gone — the video takes its place.
+      expect(screen.queryByAltText(MOCK_COURSE.title)).toBeNull()
+    })
+
+    it('falls back to the thumbnail when the teaser is not a YouTube URL', async () => {
+      vi.mocked(fetchCourse).mockResolvedValue({
+        ...MOCK_COURSE,
+        thumbnail: 'https://example.com/course.jpg',
+        teaserVideo: {
+          id: 'vid-teaser',
+          title: 'Free sampler',
+          url: 'https://example.com/not-youtube.mp4',
+          thumbnail: 'https://example.com/teaser.jpg',
+        },
+      })
+
+      render(await CourseDetailPage(makeParams()))
+
+      expect(screen.queryByTestId('youtube-player')).toBeNull()
+      const img = await screen.findByAltText(MOCK_COURSE.title)
+      expect(img.getAttribute('src')).toBe('https://example.com/course.jpg')
     })
   })
 
@@ -484,11 +553,14 @@ describe('Course detail page', () => {
       vi.mocked(fetchCourseSyllabus).mockResolvedValue(LOCKED_VIDEOS)
     })
 
-    it('links the unlocked teaser card to its watch page', async () => {
+    it('plays the teaser in the banner and leaves it out of the grid', async () => {
       render(await CourseDetailPage(makeParams()))
 
-      const link = screen.getByRole('link', { name: /week 1/i })
-      expect(link.getAttribute('href')).toBe('/courses/course-uuid-ballet/videos/vid-1')
+      // The banner plays the teaser with the webapp player…
+      const player = screen.getByTestId('youtube-player')
+      expect(player.getAttribute('data-video-id')).toBe('vid-1')
+      // …so the grid doesn't list it again.
+      expect(screen.queryByText('Week 1 — Posture & Alignment')).toBeNull()
     })
 
     it('keeps the remaining videos locked (no links)', async () => {
@@ -499,10 +571,20 @@ describe('Course detail page', () => {
       expect(screen.getByText('Week 2 — Plié & Relevé')).toBeTruthy()
     })
 
-    it('shows the free-preview hint', async () => {
+    it('hides the free-preview hint when the teaser is the only unlocked video', async () => {
       render(await CourseDetailPage(makeParams()))
 
-      expect(screen.getByText(/watch the free preview below/i)).toBeTruthy()
+      expect(screen.queryByText(/watch the free preview below/i)).toBeNull()
+    })
+
+    it('hides the section when the teaser is the only video', async () => {
+      vi.mocked(fetchCourseSyllabus).mockResolvedValue([TEASER_VIDEO])
+
+      render(await CourseDetailPage(makeParams()))
+
+      expect(
+        screen.queryByRole('heading', { name: /what you'll learn/i }),
+      ).toBeNull()
     })
   })
 

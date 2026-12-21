@@ -54,9 +54,10 @@ describe('FreePreviewCard', () => {
   it('labels and links a free course to its detail page', () => {
     render(<FreePreviewCard course={BASE_COURSE} />)
 
-    expect(screen.getByText('Free course')).toBeTruthy()
+    expect(screen.getByText('Free')).toBeTruthy()
     const link = screen.getByRole('link')
     expect(link.getAttribute('href')).toBe('/courses/course-uuid-free')
+    expect(link.getAttribute('aria-label')).toBe('Free Sampler — Free course')
   })
 
   it('links a single-video free course straight to its watch page', () => {
@@ -77,6 +78,14 @@ describe('FreePreviewCard', () => {
     render(<FreePreviewCard course={TEASER_COURSE} />)
 
     expect(screen.getByText('Free preview')).toBeTruthy()
+    const link = screen.getByRole('link')
+    expect(link.getAttribute('aria-label')).toBe('Safra — Free preview')
+  })
+
+  it('renders the course title as a heading (no section heading surrounds the card)', () => {
+    render(<FreePreviewCard course={BASE_COURSE} />)
+
+    expect(screen.getByRole('heading', { name: 'Free Sampler' })).toBeTruthy()
   })
 
   it('links a teaser course straight to the teaser watch page', () => {

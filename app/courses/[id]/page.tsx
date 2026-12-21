@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation'
 import { fetchCourse, fetchCourses } from '@/app/lib/courses'
 import { pickCoursePlan, formatPlanPrice, formatBillingInterval, isActivationCodeOnlyPlan } from '@/app/lib/plans'
 import { fetchCourseVideos, fetchCourseSyllabus } from '@/app/lib/courseVideos'
+import { getYouTubeVideoId } from '@/app/lib/youtube'
+import YoutubePlayer from '@/app/components/organisms/YoutubePlayer'
 import CenterLayout from '@/app/components/templates/CenterLayout'
 import ButtonBack from '@/app/components/atoms/ButtonBack'
 import CardsGrid from '@/app/components/templates/CardsGrid'
@@ -27,9 +29,9 @@ import type { Video } from '@/app/types/video'
  *
  * - Not enrolled (signed out or signed in): price (from the chosen plan — see
  *   pickCoursePlan) + "Have a code?", and a preview grid of the course's videos
- *   driven by the public syllabus `isLocked` flag: free-course videos and a
- *   paid course's teaser video are playable (link to the watch page), the rest
- *   show a padlock. Both price and grid are hidden when the course has no
+ *   driven by the public syllabus `isLocked` flag: free-course videos are
+ *   playable (link to the watch page), the rest show a padlock. The teaser
+ *   video is never listed — the banner plays it. Both price and grid are hidden when the course has no
  *   active plans. Activation-
  *   code-only plans (invite-only, no price) render an explanation instead of
  *   a price — the course can't be purchased right now.
@@ -41,7 +43,10 @@ import type { Video } from '@/app/types/video'
  * The course banner sits at the very top of the page, directly below the
  * site header: a full-bleed hero on mobile (negative margins cancel
  * CenterLayout's padding), a rounded card centred over the content on
- * sm+ screens. The -mt utility must match CenterLayout's pt utility.
+ * sm+ screens. The -mt utility must match CenterLayout's pt utility. When
+ * the course has a free sample video (teaserVideo) with a playable YouTube
+ * URL, the banner plays that video with the webapp's own player
+ * (`YoutubePlayer`, no progress reporting) instead of the static thumbnail.
  */
 export default async function CourseDetailPage({
   params,
@@ -94,12 +99,29 @@ export default async function CourseDetailPage({
   const activationCodeOnly = plan !== null && isActivationCodeOnlyPlan(plan)
   const canPurchase = plan !== null && !plan.isFree && !activationCodeOnly
 
+  // The free sample video replaces the hero image when it has a playable
+  // YouTube URL; anything else falls back to the thumbnail.
+  const teaser = course.teaserVideo
+  const teaserVideoId = teaser ? getYouTubeVideoId(teaser.url) : null
+
+  // The teaser is never listed in the preview grid — the banner above plays
+  // it (or falls back to the thumbnail when its URL isn't playable).
+  const learnVideos = syllabus.filter((video) => video.id !== course.teaserVideo?.id)
+
   return (
     <CenterLayout>
       {/* Course banner — full-bleed hero on mobile (negative margins cancel
           CenterLayout's pt-4/px-8 padding), rounded card on sm+ */}
       <div className="relative -mx-8 -mt-4 aspect-video w-[calc(100%+4rem)] overflow-hidden bg-[var(--color-surface)] sm:mx-auto sm:mt-0 sm:w-full sm:max-w-3xl sm:rounded-2xl">
-        {course.thumbnail ? (
+        {teaser && teaserVideoId ? (
+          <YoutubePlayer
+            videoId={teaser.id}
+            ytVideoId={teaserVideoId}
+            title={teaser.title}
+            courseId={courseId}
+            trackProgress={false}
+          />
+        ) : course.thumbnail ? (
           <Image
             src={course.thumbnail}
             alt={course.title}
@@ -173,10 +195,10 @@ export default async function CourseDetailPage({
                 No videos found for this course.
               </BodyText>
             )
-          ) : syllabus.length > 0 ? (
+          ) : learnVideos.length > 0 ? (
             <section className="mt-4 flex flex-col gap-6">
               <SectionHeading as="h3">What you&apos;ll learn</SectionHeading>
-              {syllabus.some((video) => video.isLocked === false) && (
+              {learnVideos.some((video) => video.isLocked === false) && (
                 <BodyText muted>
                   {course.isFree
                     ? 'This course is free — every lesson is open to watch.'
@@ -184,7 +206,7 @@ export default async function CourseDetailPage({
                 </BodyText>
               )}
               <CardsGrid>
-                {syllabus.map((video) =>
+                {learnVideos.map((video) =>
                   // Only an explicit `isLocked: false` unlocks a card; anything
                   // else (locked, or a missing flag) renders the padlock.
                   video.isLocked === false ? (
