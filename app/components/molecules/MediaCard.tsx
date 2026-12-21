@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import Card from '@/app/components/atoms/Card'
+import Card, { CARD_GEOMETRY, type CardGeometry } from '@/app/components/atoms/Card'
 import { CardTitle, BodyText } from '@/app/components/atoms/text'
 
 export default function MediaCard({
@@ -9,6 +9,7 @@ export default function MediaCard({
     href,
     ariaLabel,
     actionContent,
+    geometry = 'default',
 }: {
     imageSection: ReactNode
     title: string
@@ -16,13 +17,17 @@ export default function MediaCard({
     href?: string
     ariaLabel?: string
     actionContent?: ReactNode
+    /** Card geometry variant — see CARD_GEOMETRY (course cards use 'tall'). */
+    geometry?: CardGeometry
 }) {
+    const { aspectRatio, imageFlex, bodyFlex } = CARD_GEOMETRY[geometry]
+
     const cardContent = (
         <>
-            <div className="relative w-full flex-[3] overflow-hidden bg-[var(--color-surface)]">
+            <div className={`relative w-full ${imageFlex} overflow-hidden bg-[var(--color-surface)]`}>
                 {imageSection}
             </div>
-            <div className="flex flex-col flex-[1] gap-2 p-4 bg-[var(--color-surface-text)]">
+            <div className={`flex flex-col ${bodyFlex} gap-2 p-4 bg-[var(--color-surface-text)]`}>
                 <CardTitle>{title}</CardTitle>
                 {description && (
                     <BodyText muted lineClamp={3}>
@@ -35,7 +40,7 @@ export default function MediaCard({
 
     if (href) {
         return (
-            <Card href={href} aspectRatio="aspect-[4/3]" ariaLabel={ariaLabel}>
+            <Card href={href} aspectRatio={aspectRatio} ariaLabel={ariaLabel}>
                 {cardContent}
                 {actionContent && (
                     <div className="px-4 pb-4">
@@ -47,7 +52,7 @@ export default function MediaCard({
     }
 
     return (
-        <Card aspectRatio="aspect-[4/3]" ariaLabel={ariaLabel}>
+        <Card aspectRatio={aspectRatio} ariaLabel={ariaLabel}>
             {cardContent}
             {actionContent && (
                 <div className="px-4 pb-4">

@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import type { Course } from '@/app/types/course'
 import Card from '@/app/components/atoms/Card'
-import { CardTitle, BodyText } from '@/app/components/atoms/text'
+import { CardTitle } from '@/app/components/atoms/text'
 
 /**
  * Featured "free lesson" card for the signed-out home page: one wide 16:9
@@ -14,6 +14,8 @@ import { CardTitle, BodyText } from '@/app/components/atoms/text'
  *   watch page.
  * - Paid course with a teaser video: links straight to the teaser's watch
  *   page, so a click lands the visitor in front of a playing video.
+ *
+ * The body shows the course title only — no description.
  *
  * Callers must only render this for courses that actually have free content
  * (a free course, or a teaser video). The caller owns the card's max-width.
@@ -79,13 +81,8 @@ export default function FreePreviewCard({
           {badge}
         </span>
       </div>
-      <div className="flex flex-col gap-1.5 p-5 bg-[var(--color-surface-text)]">
+      <div className="flex flex-col p-5 bg-[var(--color-surface-text)]">
         <CardTitle as="h2">{course.title}</CardTitle>
-        {course.description && (
-          <BodyText muted lineClamp={2}>
-            {course.description}
-          </BodyText>
-        )}
       </div>
     </Card>
   )

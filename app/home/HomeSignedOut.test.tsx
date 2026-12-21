@@ -66,6 +66,7 @@ const PAID_COURSE: Course = {
 
 const TEASER_COURSE: Course = {
   ...PAID_COURSE,
+  id: 'course-uuid-teaser',
   teaserVideo: {
     id: 'vid-teaser',
     title: 'Safra Lesson 1',
@@ -130,7 +131,7 @@ describe('HomeSignedOut', () => {
     it('falls back to a paid course with a teaser video', () => {
       renderHome([PAID_COURSE, TEASER_COURSE])
 
-      expect(screen.getByTestId('free-preview-card').getAttribute('data-course-id')).toBe('course-uuid-paid')
+      expect(screen.getByTestId('free-preview-card').getAttribute('data-course-id')).toBe('course-uuid-teaser')
     })
 
     it('prefers the free course when both exist', () => {
@@ -188,11 +189,29 @@ describe('HomeSignedOut', () => {
   })
 
   describe('course catalog', () => {
-    it('renders every course as a catalog card', () => {
+    it('renders the catalog without the featured sample course', () => {
       renderHome([PAID_COURSE, FREE_COURSE])
 
       const cards = screen.getAllByTestId('catalog-card')
-      expect(cards).toHaveLength(2)
+      expect(cards).toHaveLength(1)
+      expect(cards[0].getAttribute('data-course-id')).toBe('course-uuid-paid')
+      expect(screen.getByTestId('free-preview-card').getAttribute('data-course-id')).toBe('course-uuid-free')
+    })
+
+    it('excludes a featured teaser course from the catalog too', () => {
+      renderHome([PAID_COURSE, TEASER_COURSE])
+
+      const cards = screen.getAllByTestId('catalog-card')
+      expect(cards).toHaveLength(1)
+      expect(cards[0].getAttribute('data-course-id')).toBe('course-uuid-paid')
+    })
+
+    it('hides the catalog when the sample course is the only course', () => {
+      renderHome([FREE_COURSE])
+
+      expect(screen.getByTestId('free-preview-card')).toBeTruthy()
+      expect(screen.queryAllByTestId('catalog-card')).toHaveLength(0)
+      expect(document.getElementById('courses')).toBeNull()
     })
 
     it('anchors the catalog with id="courses" so the hero CTA can scroll to it', () => {

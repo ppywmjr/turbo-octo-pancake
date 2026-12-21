@@ -44,11 +44,11 @@ const TEASER_COURSE: Course = {
 describe('FreePreviewCard', () => {
   afterEach(cleanup)
 
-  it('renders the course title and description', () => {
+  it('renders the course title only — no description', () => {
     render(<FreePreviewCard course={BASE_COURSE} />)
 
     expect(screen.getByText('Free Sampler')).toBeTruthy()
-    expect(screen.getByText('A taste of the site')).toBeTruthy()
+    expect(screen.queryByText('A taste of the site')).toBeNull()
   })
 
   it('labels and links a free course to its detail page', () => {
@@ -106,11 +106,5 @@ describe('FreePreviewCard', () => {
     render(<FreePreviewCard course={{ ...BASE_COURSE, thumbnail: null }} />)
 
     expect(screen.getByText('🎓')).toBeTruthy()
-  })
-
-  it('omits the description when the course has none', () => {
-    render(<FreePreviewCard course={{ ...BASE_COURSE, description: null }} />)
-
-    expect(screen.queryByText('A taste of the site')).toBeNull()
   })
 })

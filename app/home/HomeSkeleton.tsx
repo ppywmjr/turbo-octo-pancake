@@ -11,7 +11,7 @@ export default function HomeSkeleton() {
                     <div className="h-8 bg-[var(--color-surface)] rounded w-40 animate-pulse" />
                     <CardsGrid>
                         {Array.from({ length: 3 }).map((_, i) => (
-                            <MediaCardSkeleton key={i} />
+                            <MediaCardSkeleton key={i} geometry="tall" />
                         ))}
                     </CardsGrid>
                 </div>
@@ -21,7 +21,7 @@ export default function HomeSkeleton() {
                     <div className="h-8 bg-[var(--color-surface)] rounded w-40 animate-pulse" />
                     <CardsGrid>
                         {Array.from({ length: 3 }).map((_, i) => (
-                            <MediaCardSkeleton key={i} />
+                            <MediaCardSkeleton key={i} geometry="tall" />
                         ))}
                     </CardsGrid>
                 </div>

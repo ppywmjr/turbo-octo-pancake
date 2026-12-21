@@ -16,9 +16,11 @@ import type { Video } from '@/app/types/video'
  *    takes priority, otherwise a paid course's teaser video — one wide
  *    feature card (`FreePreviewCard`, the whole card is the link). A free
  *    course with exactly one video links straight to its watch page.
- * 3. The full course catalog from the public GET /courses endpoint, anchored
- *    as id="courses"; every course is visible to signed-out visitors — each
- *    card links to the course detail page, which is the place to subscribe.
+ * 3. The course catalog from the public GET /courses endpoint, anchored
+ *    as id="courses" — minus the featured course, which the feature above
+ *    already presents (hidden entirely when nothing else remains). Every
+ *    course is otherwise visible to signed-out visitors — each card links
+ *    to the course detail page, which is the place to subscribe.
  */
 export default function HomeSignedOut({
     errorCode,
@@ -43,6 +45,12 @@ export default function HomeSignedOut({
         featuredCourse?.isFree && freeCourseVideos?.length === 1
             ? freeCourseVideos[0].id
             : null
+
+    // The featured course is already presented by the "Watch for free" band,
+    // so it is left out of the catalog below — the catalog shows everything
+    // else. When nothing else remains, the catalog (and its #courses anchor)
+    // is hidden rather than rendered empty.
+    const catalogCourses = courses.filter((course) => course.id !== featuredCourse?.id)
 
     return (
         <main className="flex flex-1 flex-col bg-[var(--color-surface)]">
@@ -73,7 +81,7 @@ export default function HomeSignedOut({
             )}
 
             {/* 3. Course catalog — anchored as the hero's "Browse courses" target */}
-            {courses.length > 0 && (
+            {catalogCourses.length > 0 && (
                 <section
                     id="courses"
                     className="flex flex-1 flex-col items-center px-6 pt-6 pb-16 sm:px-8"
@@ -81,7 +89,7 @@ export default function HomeSignedOut({
                     <div className="w-full max-w-5xl">
                         <CardsSection
                             title="Courses"
-                            cards={courses.map((course) => (
+                            cards={catalogCourses.map((course) => (
                                 <CourseCatalogCard key={course.id} course={course} />
                             ))}
                         />
