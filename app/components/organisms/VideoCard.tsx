@@ -1,7 +1,24 @@
 import Image from 'next/image'
 import type { Video } from '@/app/types/video'
 import MediaCard from '@/app/components/molecules/MediaCard'
-import { StatusBadge } from '@/app/components/atoms/text'
+import { StatusBadge, BodyText } from '@/app/components/atoms/text'
+
+/**
+ * Formats a drip-release instant (ISO, London-midnight anchored) as a
+ * human unlock date in the course's timezone, e.g. "18 January 2027".
+ * Returns null for unparseable values so the card simply omits the line.
+ */
+function formatUnlockDate(iso: string | null | undefined): string | null {
+  if (!iso) return null
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return null
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/London',
+  }).format(date)
+}
 
 function LockIcon({ className }: { className: string }) {
   return (
@@ -58,12 +75,21 @@ export default function VideoCard({
       </>
     )
 
+    // Daily-drip courses tell enrolled buyers *when* a locked video arrives;
+    // everyone else just sees the padlock.
+    const unlockLabel = formatUnlockDate(video.releasedAt)
+
     return (
       <MediaCard
         imageSection={imageSection}
         title={video.title}
         description={video.description}
         ariaLabel={video.title}
+        actionContent={
+          unlockLabel ? (
+            <BodyText muted>{`Unlocks ${unlockLabel}`}</BodyText>
+          ) : undefined
+        }
       />
     )
   }

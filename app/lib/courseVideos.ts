@@ -51,10 +51,17 @@ export async function fetchCourseVideos(
   return json.data.map((item: Record<string, unknown>) => ({
     id: item.id as string,
     title: item.title as string,
-    url: item.url as string,
+    // Drip courses serve `url: null` for videos not yet released to the
+    // viewer's cohort; locked cards never link to the player anyway.
+    url: (item.url as string) ?? '',
     thumbnail: item.thumbnail as string,
     watched: item.watched as boolean,
     progressSecs: (item.progressSecs as number) ?? 0,
+    // Carry the server-side lock flags through so the enrolled view can render
+    // unreleased drip videos as locked cards with their unlock date. Absent on
+    // older back ends → treat as unlocked (pre-drip behaviour).
+    isLocked: item.isLocked === true,
+    releasedAt: (item.releasedAt as string) ?? null,
   })) satisfies Video[]
 }
 
@@ -140,13 +147,14 @@ export async function fetchCourseSyllabus(courseId: string): Promise<Video[]> {
   return data.map((item: Record<string, unknown>) => ({
     id: item.id as string,
     title: item.title as string,
-    url: item.url as string,
+    url: (item.url as string) ?? '',
     thumbnail: item.thumbnail as string,
     watched: item.watched as boolean,
     progressSecs: (item.progressSecs as number) ?? 0,
     // Conservative default: only an explicit `isLocked: false` unlocks a video,
     // so responses from older back ends (no flag) render as fully locked.
     isLocked: item.isLocked !== false,
+    releasedAt: (item.releasedAt as string) ?? null,
   })) satisfies Video[]
 }
 

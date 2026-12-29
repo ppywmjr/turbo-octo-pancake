@@ -87,6 +87,8 @@ describe('fetchCourseVideos', () => {
       thumbnail: 'https://i.ytimg.com/vi/vid-1/hqdefault.jpg',
       watched: false,
       progressSecs: 0,
+      isLocked: false,
+      releasedAt: null,
     }])
   })
 
@@ -105,7 +107,29 @@ describe('fetchCourseVideos', () => {
     expect((calledInit.headers as Record<string, string>)['x-internal-api-key']).toBe('test-internal-secret')
     expect((calledInit.headers as Record<string, string>)['Accept']).toBe('application/json')
     expect(calledInit.cache).toBe('no-store')
-    expect(result).toEqual(MOCK_VIDEOS)
+    expect(result).toEqual(MOCK_VIDEOS.map((v) => ({ ...v, isLocked: false, releasedAt: null })))
+  })
+
+  it('maps drip lock flags and null urls through the authenticated mapping', async () => {
+    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: [
+            { id: 'vid-1', title: 'Unreleased', url: null, thumbnail: 't', watched: false, progressSecs: 0, isLocked: true },
+            { id: 'vid-2', title: 'Released', url: 'u2', thumbnail: 't', watched: false, progressSecs: 0, isLocked: false },
+          ],
+        }),
+        { status: 200 },
+      ),
+    )
+
+    const result = await fetchCourseVideos(COURSE_ID)
+
+    expect(result).toEqual([
+      { id: 'vid-1', title: 'Unreleased', url: '', thumbnail: 't', watched: false, progressSecs: 0, isLocked: true, releasedAt: null },
+      { id: 'vid-2', title: 'Released', url: 'u2', thumbnail: 't', watched: false, progressSecs: 0, isLocked: false, releasedAt: null },
+    ])
   })
 
   it('interpolates the courseId into the URL correctly', async () => {
@@ -293,7 +317,7 @@ describe('fetchCourseSyllabus', () => {
     expect(headers['x-internal-api-key']).toBe('test-internal-secret')
     expect(headers['Accept']).toBe('application/json')
     expect(calledInit.cache).toBe('no-store')
-    expect(result).toEqual(MOCK_VIDEOS.map((v) => ({ ...v, isLocked: true })))
+    expect(result).toEqual(MOCK_VIDEOS.map((v) => ({ ...v, isLocked: true, releasedAt: null })))
   })
 
   it('accepts a top-level array response', async () => {
@@ -304,7 +328,7 @@ describe('fetchCourseSyllabus', () => {
 
     const result = await fetchCourseSyllabus(COURSE_ID)
 
-    expect(result).toEqual(MOCK_VIDEOS.map((v) => ({ ...v, isLocked: true })))
+    expect(result).toEqual(MOCK_VIDEOS.map((v) => ({ ...v, isLocked: true, releasedAt: null })))
   })
 
   it('passes through the isLocked flag from the API', async () => {
@@ -349,7 +373,23 @@ describe('fetchCourseSyllabus', () => {
     const result = await fetchCourseSyllabus(COURSE_ID)
 
     expect(result).toEqual([
-      { id: 'vid-1', title: 'T', url: 'u', thumbnail: 't', watched: false, progressSecs: 0, isLocked: true },
+      { id: 'vid-1', title: 'T', url: 'u', thumbnail: 't', watched: false, progressSecs: 0, isLocked: true, releasedAt: null },
+    ])
+  })
+
+  it('maps a null url (locked drip video) to an empty string', async () => {
+    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ data: [{ id: 'vid-1', title: 'T', url: null, thumbnail: 't', watched: false, progressSecs: 0, isLocked: true }] }),
+        { status: 200 },
+      ),
+    )
+
+    const result = await fetchCourseSyllabus(COURSE_ID)
+
+    expect(result).toEqual([
+      { id: 'vid-1', title: 'T', url: '', thumbnail: 't', watched: false, progressSecs: 0, isLocked: true, releasedAt: null },
     ])
   })
 

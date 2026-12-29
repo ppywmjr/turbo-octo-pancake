@@ -13,4 +13,11 @@ export interface Video {
    * server-side instead.
    */
   isLocked?: boolean
+  /**
+   * ISO instant at which this video becomes watchable for the current viewer
+   * on a daily-drip course (London-midnight anchored). Null/absent for
+   * instant-release courses, non-enrolled viewers, and already-released
+   * videos. Supplied by the course videos endpoints.
+   */
+  releasedAt?: string | null
 }
