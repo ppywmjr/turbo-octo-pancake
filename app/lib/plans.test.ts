@@ -1,6 +1,10 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-import { pickCoursePlan, formatPlanPrice, formatBillingInterval, isActivationCodeOnlyPlan } from '@/app/lib/plans'
+// plans.ts imports serverFetch (for fetchCurrentCoursePlan), which pulls in
+// 'server-only' — stub it for the node test environment.
+vi.mock('server-only', () => ({}))
+
+import { pickCoursePlan, formatPlanPrice, formatBillingInterval, isActivationCodeOnlyPlan, fetchCurrentCoursePlan } from '@/app/lib/plans'
 import type { PlanSummary } from '@/app/types/course'
 
 const MOCK_PLAN_ACTIVE: PlanSummary = {
@@ -134,5 +138,71 @@ describe('formatBillingInterval', () => {
     expect(formatBillingInterval('weekly')).toBe('week')
     expect(formatBillingInterval('monthly')).toBe('month')
     expect(formatBillingInterval('yearly')).toBe('year')
+  })
+})
+
+describe('fetchCurrentCoursePlan', () => {
+  const originalEnv = process.env.SUBSCRIPTION_MANAGEMENT_URL
+  const originalSecret = process.env.INTERNAL_API_SECRET
+  const COURSE_ID = 'course-abc'
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+    process.env.INTERNAL_API_SECRET = 'test-internal-secret'
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    if (originalEnv === undefined) {
+      delete process.env.SUBSCRIPTION_MANAGEMENT_URL
+    } else {
+      process.env.SUBSCRIPTION_MANAGEMENT_URL = originalEnv
+    }
+    if (originalSecret === undefined) {
+      delete process.env.INTERNAL_API_SECRET
+    } else {
+      process.env.INTERNAL_API_SECRET = originalSecret
+    }
+  })
+
+  it('returns null without calling fetch when SUBSCRIPTION_MANAGEMENT_URL is not set', async () => {
+    delete process.env.SUBSCRIPTION_MANAGEMENT_URL
+
+    expect(await fetchCurrentCoursePlan(COURSE_ID)).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('fetches the current plan with the internal key and no-store caching', async () => {
+    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
+    const plan = { id: 'plan-1', name: 'Early Cohort', pricePence: 2500, isFree: false, isActive: true }
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify({ success: true, data: plan }), { status: 200 }),
+    )
+
+    const result = await fetchCurrentCoursePlan(COURSE_ID)
+
+    expect(result).toEqual(plan)
+    const [calledUrl, calledInit] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit]
+    expect(calledUrl).toBe(`http://localhost:3011/courses/${COURSE_ID}/plans/current`)
+    expect((calledInit.headers as Record<string, string>)['x-internal-api-key']).toBe('test-internal-secret')
+    expect((calledInit.headers as Record<string, string>)['Accept']).toBe('application/json')
+    expect(calledInit.cache).toBe('no-store')
+  })
+
+  it('returns null when the course has no active plans', async () => {
+    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify({ success: true, data: null }), { status: 200 }),
+    )
+
+    expect(await fetchCurrentCoursePlan(COURSE_ID)).toBeNull()
+  })
+
+  it('throws when the API responds with a non-ok status', async () => {
+    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }))
+
+    await expect(fetchCurrentCoursePlan(COURSE_ID)).rejects.toThrow('Current plan API responded with 503')
   })
 })

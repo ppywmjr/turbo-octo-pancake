@@ -2,7 +2,7 @@ import Image from 'next/image'
 import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 import { fetchCourse, fetchCourses } from '@/app/lib/courses'
-import { pickCoursePlan, formatPlanPrice, formatBillingInterval, isActivationCodeOnlyPlan } from '@/app/lib/plans'
+import { pickCoursePlan, fetchCurrentCoursePlan, formatPlanPrice, formatBillingInterval, isActivationCodeOnlyPlan } from '@/app/lib/plans'
 import { fetchCourseVideos, fetchCourseSyllabus } from '@/app/lib/courseVideos'
 import { getYouTubeVideoId } from '@/app/lib/youtube'
 import YoutubePlayer from '@/app/components/organisms/YoutubePlayer'
@@ -65,7 +65,16 @@ export default async function CourseDetailPage({
     redirect('/?error=course_not_found')
   }
 
-  const plan = pickCoursePlan(course.plans)
+  // Prefer the backend's date-window-aware selection (drip courses sell
+  // same-priced early/late plans and switch between them by date); fall back
+  // to the static cheapest-plan rule when the endpoint is unavailable.
+  let plan = pickCoursePlan(course.plans)
+  try {
+    const current = await fetchCurrentCoursePlan(courseId)
+    if (current) plan = current
+  } catch {
+    // Keep the fallback plan
+  }
 
   const { userId } = await auth()
 
@@ -181,13 +190,25 @@ export default async function CourseDetailPage({
               <section className="mt-4 flex flex-col gap-6">
                 <SectionHeading as="h3">Videos</SectionHeading>
                 <CardsGrid>
-                  {enrolledVideos.map((video) => (
-                    <VideoCard
-                      key={video.id}
-                      video={video}
-                      cardHref={`/courses/${courseId}/videos/${video.id}`}
-                    />
-                  ))}
+                  {enrolledVideos.map((video) =>
+                    // Daily-drip courses lock not-yet-released videos even for
+                    // enrolled buyers — render the padlock card with its
+                    // unlock date instead of linking to the player.
+                    video.isLocked ? (
+                      <VideoCard
+                        key={video.id}
+                        video={video}
+                        locked
+                        lockedThumbnail={course.thumbnail}
+                      />
+                    ) : (
+                      <VideoCard
+                        key={video.id}
+                        video={video}
+                        cardHref={`/courses/${courseId}/videos/${video.id}`}
+                      />
+                    ),
+                  )}
                 </CardsGrid>
               </section>
             ) : (

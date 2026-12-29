@@ -1,5 +1,6 @@
 import type { PlanSummary } from '@/app/types/course'
 import type { BillingInterval } from '@/app/types/plan'
+import { serverFetch } from '@/app/lib/serverFetch'
 
 const INTERVAL_LABELS: Record<BillingInterval, string> = {
   daily: 'day',
@@ -76,6 +77,40 @@ export function formatPlanPrice(plan: PlanSummary): string {
 
   const interval = plan.billingInterval ? ` / ${INTERVAL_LABELS[plan.billingInterval]}` : ''
   return `${formatted}${interval}`
+}
+
+/**
+ * Fetch the plan currently on sale for a course (GET /courses/:id/plans/current).
+ *
+ * Drip-release courses sell two same-priced plans — an early-cohort plan and
+ * a late-cohort plan — and the backend picks which one is current based on the
+ * cohort's date window. Using this endpoint keeps those dates server-side;
+ * callers should fall back to `pickCoursePlan` when this returns null or the
+ * fetch fails (e.g. older back end without the endpoint).
+ *
+ * Returns null when the course exists but has no active plans; throws on
+ * transport/HTTP errors so callers can decide on their fallback.
+ */
+export async function fetchCurrentCoursePlan(courseId: string): Promise<PlanSummary | null> {
+  const baseUrl = process.env.SUBSCRIPTION_MANAGEMENT_URL
+
+  if (!baseUrl) return null
+
+  const url = new URL(`/courses/${courseId}/plans/current`, baseUrl)
+
+  const res = await serverFetch(url.toString(), {
+    headers: {
+      Accept: 'application/json',
+    },
+    cache: 'no-store',
+  })
+
+  if (!res.ok) {
+    throw new Error(`Current plan API responded with ${res.status}`)
+  }
+
+  const json = await res.json()
+  return (json.data ?? null) as PlanSummary | null
 }
 
 /**
