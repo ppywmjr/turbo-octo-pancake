@@ -22,12 +22,14 @@ import {
  *
  * Spec: wireframe/user-journeys/error-unauthorized-access.html
  *
- * The videos/player routes are protected by the Clerk middleware (proxy.ts):
- *   - Scenario A (signed out): the visitor is redirected to Clerk's sign-in
- *     page, with a redirect back to the original video URL. (The wireframe
- *     shows the error page directly, but the middleware intercepts first —
- *     after signing in without a subscription the visitor reaches the same
- *     error state as Scenario B.)
+ * The videos/player routes are no longer walled by the Clerk middleware
+ * (proxy.ts only protects /videos):
+ *   - Scenario A (signed out): a locked video is served by the public video
+ *     endpoint, which answers 403 — the app bounces the visitor to the course
+ *     detail page (the subscribe funnel), never to a Clerk sign-in page. (The
+ *     wireframe shows a sign-in redirect, but the free-preview funnel
+ *     replaced it — after signing in without a subscription the visitor
+ *     reaches the same error state as Scenario B.)
  *   - Scenario B (signed in, no subscription): fetchCourseVideos() receives a
  *     401 from the backend and the app redirects to '/?error=unauthorized';
  *     the ErrorNotification component shows the banner.
@@ -45,12 +47,11 @@ const ERROR_MESSAGE =
   'You do not have permission to see that page. Please check that you are signed in and enrolled in the course for that page.'
 
 /**
- * Scenario A only needs *a* video URL: the Clerk middleware redirects to
- * sign-in before the page (and thus the video id) is ever resolved, so the
- * value is never looked up by either backend. The signed-out locked syllabus
- * doesn't expose video ids, so there is nothing backend-neutral to derive.
+ * The backend under test (mock server or real backend) — both listen on the
+ * same port, and Scenario A reads the public syllabus from it directly (see
+ * the test body for why).
  */
-const ANY_VIDEO_ID = 'video-1'
+const BACKEND_URL = process.env.MOCK_SERVER_URL ?? 'http://localhost:3011'
 
 test.describe('User Journey 10 — Error: Unauthorized Access', () => {
   // Pre-accept cookies so the consent modal (an orthogonal concern) doesn't
@@ -62,27 +63,38 @@ test.describe('User Journey 10 — Error: Unauthorized Access', () => {
     })
   })
 
-  test('signed out: a direct video URL redirects to sign-in', async ({ page }) => {
+  test('signed out: a locked video URL bounces to the course page, not a sign-in wall', async ({
+    page,
+  }) => {
     // ── Scenario A: Not Signed In ──────────────────────────────────────────
-    // Derive the backend-specific course id from the signed-out catalog, then
-    // navigate directly to a video's player page (e.g. via a shared link).
+    // Derive the backend-specific course id from the signed-out catalog.
     const home = new HomePage(page)
     await home.goto()
     const courseId = courseIdFromHref(
       await home.courseCard(COURSE_NAME).getAttribute('href'),
     )
-    const videoUrl = `/courses/${courseId}/videos/${ANY_VIDEO_ID}`
-    await page.goto(videoUrl)
 
-    // The Clerk middleware protects the videos routes: a signed-out visitor is
-    // redirected to Clerk's sign-in page.
-    await page.waitForURL(
-      (url) => url.hostname.endsWith('accounts.dev') && url.pathname.startsWith('/sign-in'),
-    )
+    // The signed-out UI never exposes video ids (locked syllabus cards are not
+    // links), so take a real one from the backend's public syllabus endpoint —
+    // the same contract in mock and real mode.
+    const syllabusRes = await fetch(`${BACKEND_URL}/courses/${courseId}/videos`)
+    const syllabusJson = (await syllabusRes.json()) as
+      | { data?: { id: string }[] }
+      | { id: string }[]
+    const syllabusVideos = Array.isArray(syllabusJson) ? syllabusJson : (syllabusJson.data ?? [])
+    const videoId = syllabusVideos[0]?.id
+    expect(videoId, 'expected the backend to seed at least one course video').toBeTruthy()
 
-    // After signing in, the visitor is sent back to the video they requested.
-    const redirectUrl = new URL(page.url()).searchParams.get('redirect_url') ?? ''
-    expect(new URL(redirectUrl).pathname).toBe(videoUrl)
+    // Navigate directly to the locked video's player page (e.g. via a shared
+    // link) as a signed-out visitor.
+    await page.goto(`/courses/${courseId}/videos/${videoId}`)
+
+    // No Clerk sign-in wall any more: the public video endpoint answers 403
+    // for a locked video and the app bounces the visitor to the course detail
+    // page — the subscribe funnel.
+    await page.waitForURL(`**/courses/${courseId}`)
+    const courseDetail = new CourseDetailPage(page)
+    await expect(courseDetail.courseTitle(COURSE_NAME)).toBeVisible()
   })
 
   test('signed in without a subscription: the 401 redirects home with an error banner', async ({

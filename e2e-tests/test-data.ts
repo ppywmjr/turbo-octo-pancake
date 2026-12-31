@@ -62,3 +62,35 @@ export function courseIdFromHref(href: string | null): string {
 export function videoIdFromHref(href: string | null): string {
   return idAfter(href, '/videos/', 'video id')
 }
+
+/**
+ * ── Drip-release fixtures (real-backend mode only) ─────────────────────────
+ *
+ * The drip course is NOT part of the shared seed: reimagined-garbanzo's
+ * scripts/e2e/drip-setup.ts creates it per test with fixed ids (and
+ * reset-state.mjs removes it again before every test), so these journeys
+ * never disturb the other journeys' catalogues or VRT baselines. Names and
+ * prices must match drip-setup.ts.
+ */
+export const DRIP_COURSE_NAME = 'Flutters Live Cohort'
+export const DRIP_PRICE = '£29.99 / month'
+export const DRIP_LESSON_TITLES = [
+  'Live Cohort — Lesson One',
+  'Live Cohort — Lesson Two',
+  'Live Cohort — Lesson Three',
+] as const
+export const DRIP_TEASER_TITLE = 'Live Cohort — Teaser'
+
+/**
+ * Formats an ISO instant the way VideoCard renders drip unlock dates
+ * (en-GB, Europe/London — e.g. "30 December 2026"), so specs can assert the
+ * exact "Unlocks {label}" text without duplicating timezone logic.
+ */
+export function unlockDateLabel(isoDate: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/London',
+  }).format(new Date(isoDate))
+}

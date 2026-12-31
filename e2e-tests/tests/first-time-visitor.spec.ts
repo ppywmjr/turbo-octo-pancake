@@ -1,18 +1,21 @@
 import { test, expect } from '../fixtures'
 import { HomePage } from '../pages/home-page'
 import { HomeSignedInPage } from '../pages/home-signed-in-page'
+import { CourseDetailPage } from '../pages/course-detail-page'
 import { ClerkSignInIframe } from '../pages/clerk-sign-in-iframe'
-import { ClerkSignUpIframe } from '../pages/clerk-sign-up-iframe'
 import { TEST_EMAIL, TEST_PASSWORD, TEST_VERIFICATION_CODE } from '../fixtures'
-import { COURSE_NAME, COURSE_PRICE, FREE_PLAN_NAME } from '../test-data'
+import { COURSE_NAME, COURSE_PRICE, FREE_PLAN_NAME, courseIdFromHref } from '../test-data'
 
 /**
  * User Journey 7 — First-Time Visitor (Signed Out)
  *
- * A new visitor lands on the site, sees the auth CTAs plus the full course
- * catalog, and authenticates via Clerk ("Sign up now" or "Sign in"). Clerk
- * redirects to "/" and the signed-in home page renders (a "Browse courses"
- * grid — a new user has no courses).
+ * A new visitor lands on the site, sees the cinematic hero, the free-preview
+ * band and the full course catalog, then authenticates via Clerk. Sign-up
+ * happens where the purchase happens — a signed-out subscribe action on a
+ * course detail page opens Clerk's sign-up modal — while returning users sign
+ * in from the hero's "Already have an account? Sign in" link. After signing
+ * in, Clerk redirects to "/" and the signed-in home page renders (a
+ * "Browse courses" grid — a new user has no courses).
  *
  * Spec: wireframe/user-journeys/first-time-visitor.html
  *
@@ -53,9 +56,13 @@ test.describe('User Journey 7 — First-Time Visitor (Signed Out)', () => {
     // ── Stage 1: Land on Home — Signed Out ─────────────────────────────────
     await home.goto()
 
-    // Both auth CTAs are on the home page (the brand hero was removed).
-    await expect(page.getByRole('button', { name: 'Sign up now' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
+    // The cinematic hero carries the value proposition. Its only auth
+    // affordance is the sign-in link — sign-up happens on course detail
+    // pages (there is no "Sign up now" button on home any more).
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Learn belly dance and fusion from home' }),
+    ).toBeVisible()
+    await expect(page.getByTestId('home-sign-in')).toBeVisible()
 
     // The full course catalog is visible to signed-out visitors — every
     // course is visible to everyone.
@@ -69,27 +76,37 @@ test.describe('User Journey 7 — First-Time Visitor (Signed Out)', () => {
     await expect(flutterCard).toContainText(COURSE_PRICE)
     await expect(flutterCard).toHaveAttribute('href', /^\/courses\/[^/]+$/)
 
+    // The free course is featured as the "Watch for free" band (the whole
+    // card is the link) rather than a plain catalog card.
     const freeCard = home.courseCard(FREE_PLAN_NAME)
     await expect(freeCard).toBeVisible()
     await expect(freeCard).toContainText('Free')
     await expect(freeCard).toHaveAttribute('href', /^\/courses\/[^/]+$/)
   })
 
-  test('clicking "Sign up now" opens the Clerk sign-up flow', async ({ page }) => {
+  test('starting a purchase opens the Clerk sign-up flow', async ({ page }) => {
     const home = new HomePage(page)
-    const signUp = new ClerkSignUpIframe(page)
+    const courseDetail = new CourseDetailPage(page)
 
     // ── Stage 2a: Sign Up (Clerk) ──────────────────────────────────────────
+    // Sign-up lives on the course detail page: a signed-out visitor who
+    // starts a purchase ("Proceed to payment") gets Clerk's sign-up modal —
+    // most visitors beginning a purchase are new users, and the modal still
+    // offers a sign-in link for returning ones.
     await home.goto()
-    await page.getByRole('button', { name: 'Sign up now' }).click()
+    const courseId = courseIdFromHref(
+      await home.courseCard(COURSE_NAME).getAttribute('href'),
+    )
+    await courseDetail.goto(courseId)
+    await courseDetail.proceedToPaymentButton.click()
 
-    // Clerk opens its sign-up flow in a cross-origin iframe (accounts.dev).
-    await signUp.waitForVisible(15_000)
+    // Clerk opens its sign-up flow as a dialog.
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible({ timeout: 15_000 })
 
     // The first step collects email + password ("Create your account").
-    await expect(signUp.createAccountHeading()).toBeVisible()
-    await expect(signUp.emailField()).toBeVisible()
-    await expect(signUp.passwordField()).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'Create your account' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Continue', exact: true })).toBeVisible()
   })
 
   test('signing in redirects to the signed-in home', async ({ page }) => {
@@ -98,7 +115,7 @@ test.describe('User Journey 7 — First-Time Visitor (Signed Out)', () => {
 
     // ── Stage 2b: Sign In (Clerk) ──────────────────────────────────────────
     await home.goto()
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await page.getByTestId('home-sign-in').click()
     await new ClerkSignInIframe(page).signIn(TEST_EMAIL, TEST_PASSWORD, TEST_VERIFICATION_CODE)
 
     // ── Stage 3: Redirected to Signed-In Home ──────────────────────────────

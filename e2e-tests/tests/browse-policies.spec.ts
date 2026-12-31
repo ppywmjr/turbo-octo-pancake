@@ -46,10 +46,16 @@ test.describe('User Journey 11 — Browse Policies', () => {
 
     // ── Stage 2: Cookie Policy Page ────────────────────────────────────────
     // Track client-side API requests while the page loads — the static policy
-    // page must not make any.
+    // page must not make any. Only the app's own BFF calls count: cross-origin
+    // traffic (Clerk's frontend API, and the home hero's YouTube iframe whose
+    // telemetry URLs contain "/api/stats/...") must not fail this assertion.
+    const appOrigin = new URL(page.url()).origin
     const apiRequests: string[] = []
     page.on('request', (req) => {
-      if (req.url().includes('/api/')) apiRequests.push(req.url())
+      const url = new URL(req.url())
+      if (url.origin === appOrigin && url.pathname.startsWith('/api/')) {
+        apiRequests.push(req.url())
+      }
     })
 
     await cookiePolicyLink.click()
@@ -80,9 +86,14 @@ test.describe('User Journey 11 — Browse Policies', () => {
     await expect(termsLink).toBeVisible()
 
     // ── Stage 3: Terms of Use Page ─────────────────────────────────────────
+    // Same-origin-only filter — see the cookie-policy test above.
+    const appOrigin = new URL(page.url()).origin
     const apiRequests: string[] = []
     page.on('request', (req) => {
-      if (req.url().includes('/api/')) apiRequests.push(req.url())
+      const url = new URL(req.url())
+      if (url.origin === appOrigin && url.pathname.startsWith('/api/')) {
+        apiRequests.push(req.url())
+      }
     })
 
     await termsLink.click()

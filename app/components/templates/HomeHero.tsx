@@ -45,6 +45,7 @@ const OVERLAY_SCRIM =
 export default function HomeHero() {
     return (
         <section
+            data-testid="home-hero"
             className="relative flex min-h-[58vh] items-center justify-center overflow-hidden px-6 py-16 text-center sm:py-20"
             style={{ backgroundImage: BACKDROP_GRADIENT }}
         >
@@ -89,7 +90,10 @@ export default function HomeHero() {
                     Browse courses
                 </ButtonLink>
                 <SignInButton forceRedirectUrl="/">
-                    <span className="mt-1 cursor-pointer text-sm text-[var(--color-white)]/75 underline underline-offset-[3px] transition-colors hover:text-[var(--color-white)]">
+                    <span
+                        data-testid="home-sign-in"
+                        className="mt-1 cursor-pointer text-sm text-[var(--color-white)]/75 underline underline-offset-[3px] transition-colors hover:text-[var(--color-white)]"
+                    >
                         Already have an account? Sign in
                     </span>
                 </SignInButton>
