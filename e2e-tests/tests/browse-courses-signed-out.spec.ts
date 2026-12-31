@@ -73,7 +73,12 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
     // dev indicator (rendered in nextjs-portal's shadow DOM, dev-only) is hidden
     // first so it can't make the shot flaky.
     await home.hideDevIndicator()
-    await expectScreenshot(home.mainContent, 'home-signed-out.png')
+    // The hero's looping YouTube embed is decorative and never renders the
+    // same frame twice — mask the whole hero band so the baseline is
+    // deterministic. The catalog below is what this journey baselines.
+    await expectScreenshot(home.mainContent, 'home-signed-out.png', {
+      mask: [home.page.getByTestId('home-hero')],
+    })
 
     // ── Stage 2: Course Detail (Signed Out) ─────────────────────────────────
     // Click the course card to open its detail page — still signed out.

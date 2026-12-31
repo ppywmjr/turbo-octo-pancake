@@ -114,15 +114,21 @@ test.describe('User Journey 3 — Browse Courses & Watch Videos (Signed In)', ()
     // formatTime() zero-pads, so 1s renders as "00:01").
     await player.waitForPlayerAt('00:01', 30_000)
 
-    // Start playback; while playing the client reports progress to the server
+    // The player auto-starts as soon as it is ready (YoutubePlayer's onReady
+    // calls playVideo), but the browser may block autoplay without a user
+    // gesture — so handle either state: click Play only if the button still
+    // shows "Play" (otherwise the player is already playing and the button
+    // reads "Pause"). While playing, the client reports progress to the server
     // (POST /api/courses/[id]/videos/[videoId]/progress) every 5 seconds.
     const progressRequest = page.waitForRequest(
       (req) =>
         req.method() === 'POST' &&
         req.url().includes(`/api/courses/${courseId}/videos/${watchVideoId}/progress`),
-      { timeout: 20_000 },
+      { timeout: 30_000 },
     )
-    await player.playButton().click()
+    const play = player.playButton()
+    await play.or(player.pauseButton()).waitFor({ state: 'visible', timeout: 20_000 })
+    if (await play.isVisible()) await play.click()
 
     const request = await progressRequest
     const body = request.postDataJSON()

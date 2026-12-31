@@ -14,6 +14,7 @@ import { expect, type Locator } from '@playwright/test'
 export async function expectScreenshot(
   locator: Locator,
   name: string,
+  options: { mask?: Locator[] } = {},
 ): Promise<void> {
   try {
     await expect
@@ -31,5 +32,5 @@ export async function expectScreenshot(
   } catch {
     // Best-effort: let toHaveScreenshot report any still-missing imagery.
   }
-  await expect(locator).toHaveScreenshot(name)
+  await expect(locator).toHaveScreenshot(name, options)
 }

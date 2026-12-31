@@ -108,7 +108,8 @@ test.describe('User Journey 9 — Cookie Consent Flow', () => {
     await cookieModal.waitForVisible()
     await cookieModal.accept()
 
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    // The home hero's sign-in link (see e2e-tests/fixtures/index.ts).
+    await page.getByTestId('home-sign-in').click()
     await new ClerkSignInIframe(page).signIn(TEST_EMAIL, TEST_PASSWORD, TEST_VERIFICATION_CODE)
     await page.waitForURL((url) => url.pathname === '/')
 

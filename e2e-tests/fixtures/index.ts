@@ -214,7 +214,10 @@ export const test = base.extend<SignedInFixtures, SignedInWorkerFixtures>({
     if (muteWebKitAudio) await page.addInitScript(muteWebKitAudio)
 
     await page.goto(APP_URL)
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    // The home hero's sign-in control (a Clerk SignInButton around a text
+    // link). It runs the full-page Clerk sign-in flow that ClerkSignInIframe
+    // drives — there is no standalone "Sign in" button any more.
+    await page.getByTestId('home-sign-in').click()
     await new ClerkSignInIframe(page).signIn(TEST_EMAIL, TEST_PASSWORD, TEST_VERIFICATION_CODE)
 
     const cookies = await context.cookies()

@@ -48,6 +48,11 @@ export class VideoPlayerPage {
     return this.page.getByRole('button', { name: 'Play', exact: true })
   }
 
+  /** The Pause button (shown instead of Play while the player is playing). */
+  pauseButton(): Locator {
+    return this.page.getByRole('button', { name: 'Pause', exact: true })
+  }
+
   /**
    * Wait until the YouTube player has loaded and the current-time readout shows
    * `time`. Because the readout only reflects the restored position once the

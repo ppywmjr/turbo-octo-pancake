@@ -309,6 +309,43 @@ function handlePublicSyllabus(courseId: string, res: ServerResponse) {
   sendJson(res, 200, { success: true, data: videos })
 }
 
+/**
+ * Public single-video read (no auth) — mirrors the real backend's contract:
+ * videos of a free course are served to anyone; a paid course's video is
+ * locked (403) unless it is the course's teaser video. The mock seed has no
+ * teasers, so paid-course videos are always 403 here — which is what makes
+ * the app bounce signed-out visitors from a locked watch URL to the course
+ * detail page (the subscribe funnel) instead of showing a sign-in wall.
+ */
+function handlePublicVideo(courseId: string, videoId: string, res: ServerResponse) {
+  const course = state.courses.find((c) => c.id === courseId)
+  if (!course) {
+    return sendJson(res, 404, { success: false, error: 'Course not found' })
+  }
+  const videos = seedVideos[courseId] ?? []
+  const video = videos.find((v) => v.id === videoId)
+  if (!video) {
+    return sendJson(res, 404, { success: false, error: 'Video not found' })
+  }
+  const isFreeCourse = state.planLinks.some(
+    (link) =>
+      link.courseId === courseId &&
+      state.plans.some((p) => p.id === link.planId && p.isFree),
+  )
+  if (!isFreeCourse) {
+    return sendJson(res, 403, { success: false, error: 'Subscription required' })
+  }
+  sendJson(res, 200, {
+    success: true,
+    data: {
+      id: video.id,
+      title: video.title,
+      url: video.url,
+      thumbnail: video.thumbnail,
+    },
+  })
+}
+
 function handleMyCourseVideos(req: IncomingMessage, courseId: string, res: ServerResponse) {
   const videos = getVideos(req, courseId)
   sendJson(res, 200, { success: true, data: videos })
@@ -395,6 +432,11 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   // show a locked syllabus preview to users who are not enrolled.
   if (method === 'GET' && segments.length === 3 && segments[0] === 'courses' && segments[2] === 'videos')
     return handlePublicSyllabus(segments[1], res)
+
+  // Public single-video endpoint (no auth) — used by the watch page's
+  // free-preview flow and to bounce signed-out visitors off locked videos.
+  if (method === 'GET' && segments.length === 4 && segments[0] === 'courses' && segments[2] === 'videos')
+    return handlePublicVideo(segments[1], segments[3], res)
 
   if (method === 'GET' && segments.length === 4 && segments[0] === 'me' && segments[1] === 'courses' && segments[3] === 'videos') {
     if (!requireCourseAccess(req, segments[2], res)) return

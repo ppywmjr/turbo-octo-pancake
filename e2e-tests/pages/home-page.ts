@@ -3,8 +3,8 @@ import type { Locator, Page } from '@playwright/test'
 /**
  * Page object for the home page (signed-out state).
  *
- * Covers the auth CTAs and the full course catalog shown to signed-out
- * visitors (see app/home/HomeSignedOut.tsx).
+ * Covers the hero's sign-in link, the free-preview band and the full course
+ * catalog shown to signed-out visitors (see app/home/HomeSignedOut.tsx).
  */
 export class HomePage {
   readonly page: Page
