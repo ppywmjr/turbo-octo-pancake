@@ -4,6 +4,7 @@ import { HomeSignedInPage } from '../pages/home-signed-in-page'
 import { CourseDetailPage } from '../pages/course-detail-page'
 import { ActivationCodeModal } from '../pages/activation-code-modal'
 import { CourseVideosPage } from '../pages/course-videos-page'
+import { backendAuthHeaders } from '../backend-auth'
 import {
   ACTIVATION_CODE,
   COURSE_NAME,
@@ -76,8 +77,11 @@ test.describe('User Journey 10 — Error: Unauthorized Access', () => {
 
     // The signed-out UI never exposes video ids (locked syllabus cards are not
     // links), so take a real one from the backend's public syllabus endpoint —
-    // the same contract in mock and real mode.
-    const syllabusRes = await fetch(`${BACKEND_URL}/courses/${courseId}/videos`)
+    // the same contract in mock and real mode. The real backend requires the
+    // internal API key on every route (the mock ignores it), so send it.
+    const syllabusRes = await fetch(`${BACKEND_URL}/courses/${courseId}/videos`, {
+      headers: backendAuthHeaders(),
+    })
     const syllabusJson = (await syllabusRes.json()) as
       | { data?: { id: string }[] }
       | { id: string }[]

@@ -78,15 +78,17 @@ export const plans: Plan[] = [
 
 /**
  * Courses. Each course's id is independent of any plan id; the commercial
- * side comes from the linked plans (see planLinks). Thumbnails mirror the
- * plans' so the rendered catalog matches the historical screenshots.
+ * side comes from the linked plans (see planLinks). Course thumbnails match
+ * the real backend's e2e seed (reimagined-garbanzo/scripts/e2e/start-server.ts)
+ * so the rendered catalog — and therefore the VRT baselines — is identical
+ * against either backend.
  */
 export const courses: Course[] = [
   {
     id: FLUTTER_COURSE_ID,
     title: 'Flutters Online Training Programme',
     description: 'Master Flutter development from scratch with hands-on projects.',
-    thumbnail: 'https://i.ytimg.com/vi/qnJ6LTcDHqs/hqdefault.jpg',
+    thumbnail: 'https://i.ytimg.com/vi/irhT5ktBg-4/hqdefault.jpg',
     sortOrder: 0,
   },
   {
