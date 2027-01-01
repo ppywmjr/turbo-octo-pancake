@@ -10,7 +10,7 @@ const cspHeader = `
   default-src 'self';
   script-src 'self' 'unsafe-inline' ${isDev ? "'unsafe-eval'" : ''} ${CLERK_FAPI} https://challenges.cloudflare.com https://www.youtube.com https://www.youtube-nocookie.com https://s.ytimg.com;
   connect-src 'self' ${CLERK_FAPI};
-  img-src 'self' https://img.clerk.com https://i.ytimg.com data:;
+  img-src 'self' https://img.clerk.com https://i.ytimg.com https://img.youtube.com data:;
   worker-src 'self' blob:;
   style-src 'self' 'unsafe-inline';
   frame-src 'self' https://challenges.cloudflare.com https://www.youtube.com https://www.youtube-nocookie.com;
