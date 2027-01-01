@@ -80,6 +80,26 @@ describe('NewVideoForm', () => {
     )
   })
 
+  it('never renders or submits a non-http(s) thumbnail URL', () => {
+    const { onCreated } = renderForm()
+
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Evil' } })
+    fireEvent.change(screen.getByLabelText('Video URL'), { target: { value: 'https://v.example/w' } })
+    fireEvent.change(screen.getByLabelText(/Thumbnail URL/), {
+      target: { value: 'javascript:alert(1)' },
+    })
+
+    // The typed text stays in the input for editing, but no preview renders.
+    expect(inputValue(/Thumbnail URL/)).toBe('javascript:alert(1)')
+    expect(screen.queryByAltText('Thumbnail preview')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add to draft' }))
+
+    expect(onCreated).toHaveBeenCalledWith(
+      expect.objectContaining({ thumbnail: '' }),
+    )
+  })
+
   it('validates title and URL, trimming before submitting', () => {
     const { onCreated } = renderForm()
 

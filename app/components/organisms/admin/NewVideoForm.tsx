@@ -29,6 +29,21 @@ function derivedThumbnail(url: string): string {
   return ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : ''
 }
 
+/**
+ * Admin-typed text (DOM input values) must never reach the DOM unvalidated —
+ * CodeQL js/xss-through-dom. Only http(s) URLs may be rendered as an image
+ * preview or submitted as the stored thumbnail; anything else (javascript:,
+ * data:, malformed) is treated as no thumbnail.
+ */
+function safeImageUrl(raw: string): string {
+  try {
+    const { protocol } = new URL(raw)
+    return protocol === 'http:' || protocol === 'https:' ? raw : ''
+  } catch {
+    return ''
+  }
+}
+
 export default function NewVideoForm({ onClose, onCreated }: NewVideoFormProps) {
   const [title, setTitle] = useState('')
   const [url, setUrl] = useState('')
@@ -47,6 +62,9 @@ export default function NewVideoForm({ onClose, onCreated }: NewVideoFormProps) 
 
   // Auto-derive the thumbnail from the URL until the admin overrides it.
   const effectiveThumbnail = thumbnailTouched ? thumbnail : derivedThumbnail(url)
+  // The input keeps the raw text for editing; only validated http(s) URLs
+  // are rendered as the preview.
+  const thumbnailPreview = safeImageUrl(effectiveThumbnail)
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -63,7 +81,7 @@ export default function NewVideoForm({ onClose, onCreated }: NewVideoFormProps) 
     onCreated({
       title: trimmedTitle,
       url: trimmedUrl,
-      thumbnail: effectiveThumbnail,
+      thumbnail: safeImageUrl(effectiveThumbnail),
     })
     onClose()
   }
@@ -137,10 +155,10 @@ export default function NewVideoForm({ onClose, onCreated }: NewVideoFormProps) 
               className={inputClass}
               placeholder="Auto-derived from a YouTube URL"
             />
-            {effectiveThumbnail && (
+            {thumbnailPreview && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={effectiveThumbnail}
+                src={thumbnailPreview}
                 alt="Thumbnail preview"
                 className="mt-2 h-20 w-32 object-cover rounded-lg bg-[var(--color-surface)]"
               />
