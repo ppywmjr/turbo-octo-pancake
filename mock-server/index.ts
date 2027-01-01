@@ -18,9 +18,15 @@
  *    courses from their plan subscriptions through the links;
  *  - the /me/… access checks are keyed off that derivation.
  *
- * Subscriptions and video progress are keyed by the Clerk session id, so each
- * signed-in session (e.g. each e2e device run) is isolated from the others —
- * no shared-state collisions between parallel runs.
+ * Subscriptions, video progress and the admin (/admin API) content edits are
+ * keyed by the Clerk session id, so each signed-in session (e.g. each e2e
+ * device run) is isolated from the others — no shared-state collisions
+ * between parallel runs.
+ *
+ * The /admin namespace mirrors the real backend's admin contract (see
+ * reimagined-garbanzo/src/routes/adminRoutes.ts): course list (drafts
+ * included), course video order/membership, teasers and the video library —
+ * backed by per-session content state seeded from ./data.ts.
  *
  * This is intentionally dependency-free (node:http only) and accepts any request
  * without validating the Clerk Bearer token / internal API key — it's a local
@@ -36,6 +42,7 @@ import {
   plans as seedPlans,
   planLinks as seedPlanLinks,
   videosByCourse as seedVideos,
+  libraryVideos as seedLibraryVideos,
   FLUTTER_PLAN_ID,
   type Course,
   type Plan,
@@ -61,6 +68,22 @@ interface CourseWithPlans extends Course {
   plans: PlanSummary[]
 }
 
+/**
+ * Per-session admin content state (the /admin API). Mirrors the real
+ * backend's course-video model: `courseVideos[courseId]` is the course's
+ * ordered video list (array order = position, 1-based), `libraryVideos` are
+ * the videos on no course, and `teasers` maps a course to its teaser video
+ * id. Keyed by Clerk session id like the other mutable state, so parallel
+ * e2e runs (and the per-test /__reset) never see each other's edits.
+ */
+interface AdminSessionState {
+  courseVideos: Record<string, Video[]>
+  libraryVideos: Video[]
+  teasers: Record<string, string | null>
+  /** Counter for ids of videos created through the admin API. */
+  createdCount: number
+}
+
 // ── In-memory state (deep-cloned from seed so restarts reset it) ─────────────
 const state: {
   plans: Plan[]
@@ -69,6 +92,8 @@ const state: {
   /** Plan subscriptions per Clerk session id. */
   subscribedPlansBySession: Map<string, string[]>
   videosBySession: Map<string, Record<string, Video[]>>
+  /** Admin (/admin API) content state per Clerk session id. */
+  adminBySession: Map<string, AdminSessionState>
 } = {
   plans: structuredClone(seedPlans),
   // The course catalog (id -> title/description), served by GET /courses.
@@ -84,6 +109,8 @@ const state: {
   // of the seeded videos, so one session's playback never leaks into another's
   // (e.g. parallel e2e device runs of the same journey).
   videosBySession: new Map(),
+  // Admin edits are isolated the same way — see AdminSessionState.
+  adminBySession: new Map(),
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -161,6 +188,112 @@ function catalogSorted(): Course[] {
   return [...state.courses].sort((a, b) => a.sortOrder - b.sortOrder)
 }
 
+/** Published courses only — what the public catalog serves. */
+function publishedSorted(): Course[] {
+  return catalogSorted().filter((course) => course.isPublished)
+}
+
+/** Whether a course is granted by a free plan (the mock's isFree proxy). */
+function isFreeCourse(courseId: string): boolean {
+  return state.planLinks.some(
+    (link) =>
+      link.courseId === courseId &&
+      state.plans.some((p) => p.id === link.planId && p.isFree),
+  )
+}
+
+// ── Admin (/admin API) helpers ──────────────────────────────────────────────
+
+/**
+ * The caller's admin content state (created on first access from the seed).
+ * Array order within `courseVideos[courseId]` IS the course order — the mock
+ * has no explicit position column, position = index + 1.
+ */
+function getAdminState(req: IncomingMessage): AdminSessionState {
+  const sessionId = getSessionId(req)
+  let adminState = state.adminBySession.get(sessionId)
+  if (!adminState) {
+    adminState = {
+      courseVideos: structuredClone(seedVideos),
+      libraryVideos: structuredClone(seedLibraryVideos),
+      teasers: {},
+      createdCount: 0,
+    }
+    state.adminBySession.set(sessionId, adminState)
+  }
+  return adminState
+}
+
+/** Every video the session's admin state knows, across courses + library. */
+function allAdminVideos(adminState: AdminSessionState): Video[] {
+  return [
+    ...Object.values(adminState.courseVideos).flat(),
+    ...adminState.libraryVideos,
+  ]
+}
+
+/** Find a video by id across courses and the library. */
+function findAdminVideo(
+  adminState: AdminSessionState,
+  videoId: string,
+): Video | undefined {
+  return allAdminVideos(adminState).find((v) => v.id === videoId)
+}
+
+/** Remove a video from whichever course/library list holds it. */
+function removeAdminVideo(adminState: AdminSessionState, videoId: string): Video | undefined {
+  for (const courseId of Object.keys(adminState.courseVideos)) {
+    const list = adminState.courseVideos[courseId]
+    const index = list.findIndex((v) => v.id === videoId)
+    if (index !== -1) return list.splice(index, 1)[0]
+  }
+  const libIndex = adminState.libraryVideos.findIndex((v) => v.id === videoId)
+  if (libIndex !== -1) return adminState.libraryVideos.splice(libIndex, 1)[0]
+  return undefined
+}
+
+/** A video in admin API shape, with its 1-based position within a course. */
+function adminVideoShape(video: Video, position: number) {
+  return {
+    id: video.id,
+    title: video.title,
+    url: video.url,
+    thumbnail: video.thumbnail,
+    position,
+  }
+}
+
+/** Resolve a course's teaser video object (if set) to its API shape. */
+function adminTeaserVideo(
+  adminState: AdminSessionState,
+  courseId: string,
+): { id: string; title: string; url: string; thumbnail: string } | null {
+  const teaserId = adminState.teasers[courseId]
+  if (!teaserId) return null
+  const video = findAdminVideo(adminState, teaserId)
+  if (!video) return null
+  return { id: video.id, title: video.title, url: video.url, thumbnail: video.thumbnail }
+}
+
+/** A course in the admin API shape (management fields included). */
+function adminCourseShape(
+  adminState: AdminSessionState,
+  course: Course,
+) {
+  return {
+    id: course.id,
+    title: course.title,
+    description: course.description,
+    thumbnail: course.thumbnail,
+    sortOrder: course.sortOrder,
+    isFree: isFreeCourse(course.id),
+    isPublished: course.isPublished,
+    videoCount: (adminState.courseVideos[course.id] ?? []).length,
+    teaserVideo: adminTeaserVideo(adminState, course.id),
+    plans: plansForCourse(course.id),
+  }
+}
+
 /** The caller's plan subscriptions (per session; created on first access). */
 function getSubscribedPlans(req: IncomingMessage): string[] {
   const sessionId = getSessionId(req)
@@ -235,7 +368,8 @@ function handlePlans(res: ServerResponse) {
 function handleCatalog(url: URL, res: ServerResponse) {
   const limit = Number(url.searchParams.get('limit') ?? 20) || 20
   const offset = Number(url.searchParams.get('offset') ?? 0) || 0
-  const all = catalogSorted().map(courseWithPlans)
+  // Public catalog: published courses only (drafts are admin-only).
+  const all = publishedSorted().map(courseWithPlans)
   const total = all.length
   const page = all.slice(offset, offset + limit)
   sendJson(res, 200, {
@@ -247,7 +381,8 @@ function handleCatalog(url: URL, res: ServerResponse) {
 
 function handleCourse(courseId: string, res: ServerResponse) {
   const course = state.courses.find((c) => c.id === courseId)
-  if (!course) {
+  // Unpublished courses 404 publicly, mirroring the real backend.
+  if (!course || !course.isPublished) {
     return sendJson(res, 404, { success: false, error: 'Course not found' })
   }
   sendJson(res, 200, { success: true, data: courseWithPlans(course) })
@@ -390,6 +525,347 @@ function handleSignup(_req: IncomingMessage, res: ServerResponse) {
   res.writeHead(202).end()
 }
 
+// ── Admin handlers (/admin API + GET /me) ────────────────────────────────────
+//
+// These mirror the real backend's admin contract (reimagined-garbanzo's
+// src/routes/adminRoutes.ts) closely enough for the admin e2e journeys:
+// same paths, envelopes, status codes and error messages. Content edits are
+// per-session (AdminSessionState), so parallel journeys never see them.
+
+/** GET /me — the caller's profile. The mock has no real users: always a
+ *  super admin, which is what the admin gate (and the e2e journeys) need. */
+function handleMe(_req: IncomingMessage, res: ServerResponse) {
+  sendJson(res, 200, {
+    success: true,
+    data: {
+      id: 'mock-user',
+      email: 'mock@example.com',
+      displayName: null,
+      superAdmin: true,
+    },
+  })
+}
+
+function parsePage(url: URL): { limit: number; offset: number } {
+  return {
+    limit: Number(url.searchParams.get('limit') ?? 20) || 20,
+    offset: Number(url.searchParams.get('offset') ?? 0) || 0,
+  }
+}
+
+function sendPage(
+  res: ServerResponse,
+  items: unknown[],
+  { limit, offset }: { limit: number; offset: number },
+) {
+  const total = items.length
+  sendJson(res, 200, {
+    success: true,
+    data: items.slice(offset, offset + limit),
+    pagination: { total, limit, offset, hasMore: offset + limit < total },
+  })
+}
+
+/** GET /admin/courses — every course (drafts included) for the admin list. */
+function handleAdminCourses(req: IncomingMessage, url: URL, res: ServerResponse) {
+  const adminState = getAdminState(req)
+  const all = catalogSorted().map((course) => adminCourseShape(adminState, course))
+  sendPage(res, all, parsePage(url))
+}
+
+/** GET /admin/courses/:id — one course (draft or published). */
+function handleAdminCourse(req: IncomingMessage, courseId: string, res: ServerResponse) {
+  const adminState = getAdminState(req)
+  const course = state.courses.find((c) => c.id === courseId)
+  if (!course) {
+    return sendJson(res, 404, { success: false, error: 'Course not found' })
+  }
+  sendJson(res, 200, { success: true, data: adminCourseShape(adminState, course) })
+}
+
+/** GET /admin/courses/:id/videos — the ordered course videos. */
+function handleAdminCourseVideos(req: IncomingMessage, courseId: string, url: URL, res: ServerResponse) {
+  const adminState = getAdminState(req)
+  if (!state.courses.some((c) => c.id === courseId)) {
+    return sendJson(res, 404, { success: false, error: 'Course not found' })
+  }
+  const videos = (adminState.courseVideos[courseId] ?? []).map((video, index) =>
+    adminVideoShape(video, index + 1),
+  )
+  sendPage(res, videos, parsePage(url))
+}
+
+/**
+ * POST /admin/courses/:id/videos — attach an existing video ({videoId}) or
+ * create-and-attach a new one ({video: {title, url, thumbnail?}}).
+ */
+async function handleAddCourseVideo(
+  req: IncomingMessage,
+  courseId: string,
+  res: ServerResponse,
+) {
+  const body = await readBody(req)
+  const adminState = getAdminState(req)
+  if (!state.courses.some((c) => c.id === courseId)) {
+    return sendJson(res, 404, { success: false, error: 'Course not found' })
+  }
+
+  const courseList = (adminState.courseVideos[courseId] ??= [])
+
+  if (typeof body.videoId === 'string') {
+    const video = findAdminVideo(adminState, body.videoId)
+    if (!video) {
+      return sendJson(res, 404, { success: false, error: 'Video not found' })
+    }
+    if (courseList.some((v) => v.id === video.id)) {
+      return sendJson(res, 409, { success: false, error: 'Video is already on this course' })
+    }
+    // Attach: move it out of the library (it is on a course now) and append.
+    removeAdminVideo(adminState, video.id)
+    courseList.push(video)
+    return sendJson(res, 201, {
+      success: true,
+      data: adminVideoShape(video, courseList.length),
+    })
+  }
+
+  const videoBody = body.video as
+    | { title?: unknown; url?: unknown; thumbnail?: unknown }
+    | undefined
+  if (
+    !videoBody ||
+    typeof videoBody.title !== 'string' ||
+    !videoBody.title ||
+    typeof videoBody.url !== 'string' ||
+    !videoBody.url
+  ) {
+    return sendJson(res, 400, { success: false, error: 'Invalid input' })
+  }
+  const video: Video = {
+    // UUID-shaped like the real backend's generated ids (the admin BFF's
+    // apply-draft validation assumes uuid-shaped video ids).
+    id: `b2000000-0000-4000-8000-${String(adminState.createdCount++).padStart(12, '0')}`,
+    title: videoBody.title,
+    url: videoBody.url,
+    thumbnail: typeof videoBody.thumbnail === 'string' ? videoBody.thumbnail : '',
+    watched: false,
+    progressSecs: 0,
+  }
+  courseList.push(video)
+  return sendJson(res, 201, {
+    success: true,
+    data: adminVideoShape(video, courseList.length),
+  })
+}
+
+/**
+ * DELETE /admin/courses/:id/videos/:videoId — detach. The video moves to the
+ * library (it becomes a detached video, like the real backend), it is not
+ * deleted.
+ */
+function handleRemoveCourseVideo(
+  req: IncomingMessage,
+  courseId: string,
+  videoId: string,
+  res: ServerResponse,
+) {
+  const adminState = getAdminState(req)
+  const courseList = adminState.courseVideos[courseId] ?? []
+  const index = courseList.findIndex((v) => v.id === videoId)
+  if (index === -1) {
+    return sendJson(res, 404, { success: false, error: 'Video is not on this course' })
+  }
+  const [video] = courseList.splice(index, 1)
+  // Detached videos live on in the library.
+  if (!adminState.libraryVideos.some((v) => v.id === video.id)) {
+    adminState.libraryVideos.push(video)
+  }
+  // A detached teaser stops being the teaser.
+  if (adminState.teasers[courseId] === videoId) {
+    adminState.teasers[courseId] = null
+  }
+  res.writeHead(204).end()
+}
+
+/** PUT /admin/courses/:id/video-order — full reorder (exact permutation). */
+async function handleVideoOrder(
+  req: IncomingMessage,
+  courseId: string,
+  res: ServerResponse,
+) {
+  const body = await readBody(req)
+  const adminState = getAdminState(req)
+  if (!state.courses.some((c) => c.id === courseId)) {
+    return sendJson(res, 404, { success: false, error: 'Course not found' })
+  }
+  const courseList = adminState.courseVideos[courseId] ?? []
+  const videoIds = body.videoIds
+  if (
+    !Array.isArray(videoIds) ||
+    videoIds.length === 0 ||
+    !videoIds.every((id) => typeof id === 'string')
+  ) {
+    return sendJson(res, 400, {
+      success: false,
+      error: 'videoIds must be a non-empty array of video IDs',
+    })
+  }
+  const currentIds = courseList.map((v) => v.id)
+  const proposed = new Set(videoIds)
+  const isPermutation =
+    videoIds.length === currentIds.length &&
+    currentIds.every((id) => proposed.has(id))
+  if (!isPermutation) {
+    return sendJson(res, 400, {
+      success: false,
+      error: 'videoIds must be an exact reordering of the course videos',
+    })
+  }
+  const byId = new Map(courseList.map((v) => [v.id, v]))
+  adminState.courseVideos[courseId] = videoIds.map((id) => byId.get(id as string)!)
+  sendJson(res, 200, { success: true, data: { videoIds } })
+}
+
+/** PUT /admin/courses/:id/teaser — set ({videoId}) or clear ({videoId: null}). */
+async function handleTeaser(
+  req: IncomingMessage,
+  courseId: string,
+  res: ServerResponse,
+) {
+  const body = await readBody(req)
+  const adminState = getAdminState(req)
+  if (!state.courses.some((c) => c.id === courseId)) {
+    return sendJson(res, 404, { success: false, error: 'Course not found' })
+  }
+  if (!('videoId' in body) || (body.videoId !== null && typeof body.videoId !== 'string')) {
+    return sendJson(res, 400, { success: false, error: 'videoId must be a UUID or null' })
+  }
+  if (body.videoId === null) {
+    adminState.teasers[courseId] = null
+    return sendJson(res, 200, { success: true, data: { teaserVideoId: null } })
+  }
+  const onCourse = (adminState.courseVideos[courseId] ?? []).some(
+    (v) => v.id === body.videoId,
+  )
+  if (!onCourse) {
+    return sendJson(res, 400, { success: false, error: 'Teaser video must belong to this course' })
+  }
+  adminState.teasers[courseId] = body.videoId
+  sendJson(res, 200, { success: true, data: { teaserVideoId: body.videoId } })
+}
+
+/** GET /admin/videos — library search (title substring, detached filter). */
+function handleAdminVideos(req: IncomingMessage, url: URL, res: ServerResponse) {
+  const adminState = getAdminState(req)
+  const search = url.searchParams.get('search')?.toLowerCase()
+  const detachedOnly = url.searchParams.get('detached') === 'true'
+
+  const courseTitleById = new Map(state.courses.map((c) => [c.id, c.title]))
+  const rows: Array<{
+    id: string
+    title: string
+    url: string
+    thumbnail: string
+    courseCount: number
+    courses: Array<{ id: string; title: string }>
+  }> = []
+
+  const pushRow = (video: Video, courses: Array<{ id: string; title: string }>) => {
+    if (search && !video.title.toLowerCase().includes(search)) return
+    if (detachedOnly && courses.length > 0) return
+    rows.push({
+      id: video.id,
+      title: video.title,
+      url: video.url,
+      thumbnail: video.thumbnail,
+      courseCount: courses.length,
+      courses,
+    })
+  }
+
+  for (const [courseId, videos] of Object.entries(adminState.courseVideos)) {
+    const title = courseTitleById.get(courseId) ?? courseId
+    for (const video of videos) {
+      pushRow(video, [{ id: courseId, title }])
+    }
+  }
+  for (const video of adminState.libraryVideos) {
+    pushRow(video, [])
+  }
+
+  const { limit, offset } = parsePage(url)
+  sendPage(res, rows, { limit, offset })
+}
+
+/** POST /admin/videos — create a library video (starts detached). */
+async function handleCreateVideo(req: IncomingMessage, res: ServerResponse) {
+  const body = await readBody(req)
+  if (
+    typeof body.title !== 'string' ||
+    !body.title ||
+    typeof body.url !== 'string' ||
+    !body.url
+  ) {
+    return sendJson(res, 400, { success: false, error: 'Invalid input' })
+  }
+  const adminState = getAdminState(req)
+  const video: Video = {
+    // UUID-shaped like the real backend's generated ids (the admin BFF's
+    // apply-draft validation assumes uuid-shaped video ids).
+    id: `b2000000-0000-4000-8000-${String(adminState.createdCount++).padStart(12, '0')}`,
+    title: body.title,
+    url: body.url,
+    thumbnail: typeof body.thumbnail === 'string' ? body.thumbnail : '',
+    watched: false,
+    progressSecs: 0,
+  }
+  adminState.libraryVideos.push(video)
+  sendJson(res, 201, {
+    success: true,
+    data: {
+      id: video.id,
+      title: video.title,
+      url: video.url,
+      thumbnail: video.thumbnail,
+    },
+  })
+}
+
+/** PATCH /admin/videos/:id — update title/url/thumbnail. */
+async function handleUpdateVideo(
+  req: IncomingMessage,
+  videoId: string,
+  res: ServerResponse,
+) {
+  const body = await readBody(req)
+  const adminState = getAdminState(req)
+  const video = findAdminVideo(adminState, videoId)
+  if (!video) {
+    return sendJson(res, 404, { success: false, error: 'Video not found' })
+  }
+  if (
+    typeof body.title === 'string' &&
+    body.title
+  ) {
+    video.title = body.title
+  }
+  if (typeof body.url === 'string' && body.url) {
+    video.url = body.url
+  }
+  if (typeof body.thumbnail === 'string') {
+    video.thumbnail = body.thumbnail
+  }
+  sendJson(res, 200, {
+    success: true,
+    data: {
+      id: video.id,
+      title: video.title,
+      url: video.url,
+      thumbnail: video.thumbnail,
+    },
+  })
+}
+
 /**
  * Dev convenience: clear per-session state (subscriptions + video progress).
  * Accepts an optional `{ sessionId }` JSON body to clear a single Clerk
@@ -403,9 +879,11 @@ async function handleReset(req: IncomingMessage, res: ServerResponse) {
   if (sessionId) {
     state.subscribedPlansBySession.delete(sessionId)
     state.videosBySession.delete(sessionId)
+    state.adminBySession.delete(sessionId)
   } else {
     state.subscribedPlansBySession.clear()
     state.videosBySession.clear()
+    state.adminBySession.clear()
   }
   sendJson(res, 200, { success: true })
 }
@@ -424,6 +902,64 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   if (method === 'GET' && segments.join('/') === 'me/courses') return handleMyCourses(req, url, res)
   if (method === 'POST' && segments.join('/') === 'me/subscriptions')
     return handleSubscriptions(req, res)
+
+  // ── Admin API (mirrors the real backend's /admin namespace) ──
+  if (method === 'GET' && segments.join('/') === 'me') return handleMe(req, res)
+  if (method === 'GET' && segments.join('/') === 'admin/courses')
+    return handleAdminCourses(req, url, res)
+  if (method === 'GET' && segments.length === 3 && segments[0] === 'admin' && segments[1] === 'courses')
+    return handleAdminCourse(req, segments[2], res)
+  if (
+    method === 'GET' &&
+    segments.length === 4 &&
+    segments[0] === 'admin' &&
+    segments[1] === 'courses' &&
+    segments[3] === 'videos'
+  )
+    return handleAdminCourseVideos(req, segments[2], url, res)
+  if (
+    method === 'POST' &&
+    segments.length === 4 &&
+    segments[0] === 'admin' &&
+    segments[1] === 'courses' &&
+    segments[3] === 'videos'
+  )
+    return handleAddCourseVideo(req, segments[2], res)
+  if (
+    method === 'DELETE' &&
+    segments.length === 5 &&
+    segments[0] === 'admin' &&
+    segments[1] === 'courses' &&
+    segments[3] === 'videos'
+  )
+    return handleRemoveCourseVideo(req, segments[2], segments[4], res)
+  if (
+    method === 'PUT' &&
+    segments.length === 4 &&
+    segments[0] === 'admin' &&
+    segments[1] === 'courses' &&
+    segments[3] === 'video-order'
+  )
+    return handleVideoOrder(req, segments[2], res)
+  if (
+    method === 'PUT' &&
+    segments.length === 4 &&
+    segments[0] === 'admin' &&
+    segments[1] === 'courses' &&
+    segments[3] === 'teaser'
+  )
+    return handleTeaser(req, segments[2], res)
+  if (method === 'GET' && segments.join('/') === 'admin/videos')
+    return handleAdminVideos(req, url, res)
+  if (method === 'POST' && segments.join('/') === 'admin/videos')
+    return handleCreateVideo(req, res)
+  if (
+    method === 'PATCH' &&
+    segments.length === 3 &&
+    segments[0] === 'admin' &&
+    segments[1] === 'videos'
+  )
+    return handleUpdateVideo(req, segments[2], res)
 
   if (method === 'GET' && segments.length === 2 && segments[0] === 'courses')
     return handleCourse(segments[1], res)

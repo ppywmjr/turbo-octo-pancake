@@ -8,8 +8,8 @@
  *
  * Both seed the same user-visible values (course/plan names, price, video
  * titles, activation codes), which is what the journeys assert. The ids,
- * however, are backend-specific: the mock uses slugs ("plan-flutter", "vid-1")
- * while the real backend uses UUIDs. Tests therefore never hardcode ids —
+ * however, are backend-specific (both use UUID-shaped ids, but different
+ * ones). Tests therefore never hardcode ids —
  * they derive them from the DOM (card hrefs) with the helpers below.
  */
 
@@ -80,6 +80,32 @@ export const DRIP_LESSON_TITLES = [
   'Live Cohort — Lesson Three',
 ] as const
 export const DRIP_TEASER_TITLE = 'Live Cohort — Teaser'
+
+/**
+ * ── Admin fixtures (real-backend mode only) ──────────────────────────────
+ *
+ * The admin journeys (admin-video-management.spec.ts) need content the
+ * shared seed does not otherwise carry. reimagined-garbanzo's
+ * scripts/e2e/start-server.ts seeds it and reset-state.mjs restores it
+ * between tests; the names must match those scripts.
+ *
+ * The e2e Clerk user is seeded as a SUPER ADMIN for these journeys — the
+ * flag only affects the /admin layout, so the other journeys are unaffected.
+ */
+
+/** Library video attached to no course ("add existing video" target,
+ *  detached-filter fixture). */
+export const ADMIN_LIBRARY_VIDEO_TITLE = 'Flutter Basics — Deployment & Shipping'
+
+/** Unpublished course — the admin course list's Draft-badge fixture. */
+export const ADMIN_DRAFT_COURSE_NAME = 'E2E Admin Draft Course'
+
+/** The seeded Flutters-course videos, in seeded position order. */
+export const ADMIN_COURSE_VIDEO_TITLES = [
+  WATCHED_VIDEO_TITLE,
+  IN_PROGRESS_VIDEO_TITLE,
+  UNTOUCHED_VIDEO_TITLE,
+] as const
 
 /**
  * Formats an ISO instant the way VideoCard renders drip unlock dates

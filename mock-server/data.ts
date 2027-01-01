@@ -33,6 +33,12 @@ export interface Course {
   description: string | null
   thumbnail: string | null
   sortOrder: number
+  /**
+   * Unpublished courses are invisible to the public catalog (GET /courses and
+   * GET /courses/:id filter them out, like the real backend) but appear in the
+   * admin course list with a Draft badge.
+   */
+  isPublished: boolean
 }
 
 export interface Video {
@@ -48,6 +54,8 @@ export const FLUTTER_PLAN_ID = 'c0a8a1b2-3d4e-4f5a-9b7c-1e2d3f4a5b60'
 export const FREE_PLAN_ID = 'd1b9b2c3-4e5f-4a6b-8c7d-2f3e4a5b6c71'
 export const FLUTTER_COURSE_ID = 'e2c0c3d4-5f6a-4b7c-9d8e-3a4f5b6c7d82'
 export const FREE_COURSE_ID = 'f3d1d4e5-6a7b-4c8d-ae9f-4b5a6c7d8e93'
+/** Unpublished fixture course — the admin course list's Draft-badge target. */
+export const DRAFT_COURSE_ID = 'a4e5f6b7-8c9d-4e0f-a1b2-c3d4e5f6a7b8'
 
 /**
  * Plans. The e2e journeys feature the course named exactly
@@ -90,6 +98,7 @@ export const courses: Course[] = [
     description: 'Master Flutter development from scratch with hands-on projects.',
     thumbnail: 'https://i.ytimg.com/vi/irhT5ktBg-4/hqdefault.jpg',
     sortOrder: 0,
+    isPublished: true,
   },
   {
     id: FREE_COURSE_ID,
@@ -97,6 +106,17 @@ export const courses: Course[] = [
     description: 'A free plan to explore the platform.',
     thumbnail: 'https://i.ytimg.com/vi/Zb-nruUTCGo/hqdefault.jpg',
     sortOrder: 1,
+    isPublished: true,
+  },
+  {
+    // Admin fixture: never appears in the public catalog (isPublished false),
+    // shows a Draft badge in the admin course list. No videos, no plan link.
+    id: DRAFT_COURSE_ID,
+    title: 'E2E Admin Draft Course',
+    description: 'Admin e2e fixture — never published.',
+    thumbnail: null,
+    sortOrder: 9,
+    isPublished: false,
   },
 ]
 
@@ -118,7 +138,9 @@ export const planLinks: { planId: string; courseId: string }[] = [
 export const videosByCourse: Record<string, Video[]> = {
   [FLUTTER_COURSE_ID]: [
     {
-      id: 'vid-1',
+      // UUID-shaped ids throughout: the real backend validates video ids with
+      // z.uuid(), and the admin BFF's apply-draft check assumes it too.
+      id: 'a1b2c3d4-0000-4000-8000-000000000001',
       title: 'Flutter Basics — Getting Started',
       url: 'https://www.youtube.com/watch?v=bjgqwBQ8-7g',
       thumbnail: 'https://i.ytimg.com/vi/bjgqwBQ8-7g/hqdefault.jpg',
@@ -126,7 +148,7 @@ export const videosByCourse: Record<string, Video[]> = {
       progressSecs: 0,
     },
     {
-      id: 'vid-2',
+      id: 'a1b2c3d4-0000-4000-8000-000000000002',
       title: 'Flutter Basics — Widgets & Layouts',
       url: 'https://www.youtube.com/watch?v=DN22xptfnes',
       thumbnail: 'https://i.ytimg.com/vi/DN22xptfnes/hqdefault.jpg',
@@ -134,7 +156,7 @@ export const videosByCourse: Record<string, Video[]> = {
       progressSecs: 81,
     },
     {
-      id: 'vid-3',
+      id: 'a1b2c3d4-0000-4000-8000-000000000003',
       title: 'Flutter Basics — State Management',
       url: 'https://www.youtube.com/watch?v=BMkwmQmUa_g',
       thumbnail: 'https://i.ytimg.com/vi/BMkwmQmUa_g/hqdefault.jpg',
@@ -143,3 +165,19 @@ export const videosByCourse: Record<string, Video[]> = {
     },
   ],
 }
+
+/**
+ * Library videos that sit on NO course — the admin area's "add existing
+ * video" target and detached-filter fixture (mirrors the real backend's e2e
+ * seed). Public pages never list these (videos surface via courses only).
+ */
+export const libraryVideos: Video[] = [
+  {
+    id: 'a1b2c3d4-0000-4000-8000-000000000004',
+    title: 'Flutter Basics — Deployment & Shipping',
+    url: 'https://www.youtube.com/watch?v=9msIs0eu3KM',
+    thumbnail: 'https://i.ytimg.com/vi/9msIs0eu3KM/hqdefault.jpg',
+    watched: false,
+    progressSecs: 0,
+  },
+]
