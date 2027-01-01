@@ -97,6 +97,28 @@ describe('CourseVideoManager (draft editing)', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('move up reorders rows locally', () => {
+    render(<CourseVideoManager courseId={COURSE_ID} videos={VIDEOS} teaserVideoId={null} />)
+
+    fireEvent.click(screen.getByLabelText('Move Second Video up'))
+
+    const rows = screen.getAllByRole('listitem')
+    expect(rows[0].textContent).toContain('Second Video')
+    expect(rows[1].textContent).toContain('First Video')
+    expect(fetch).not.toHaveBeenCalled()
+    expect(saveButton().textContent).toBe('Save changes')
+  })
+
+  it('unsetting the teaser clears the badge, draft-local', () => {
+    render(<CourseVideoManager courseId={COURSE_ID} videos={VIDEOS} teaserVideoId="v1" />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Unset teaser' }))
+
+    expect(screen.queryByText('Teaser')).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+    expect(saveButton().textContent).toBe('Save changes')
+  })
+
   it('Save posts the whole draft once and resets to clean', async () => {
     const fetchMock = stubFetch(() => applyDraftOk())
     render(<CourseVideoManager courseId={COURSE_ID} videos={VIDEOS} teaserVideoId={null} />)
@@ -245,6 +267,65 @@ describe('CourseVideoManager (draft editing)', () => {
       expect.stringContaining('apply-draft'),
       expect.anything(),
     )
+  })
+
+  it('relabels new rows with their real ids after a successful Save', async () => {
+    stubFetch((_url, init) => {
+      const body = JSON.parse((init as RequestInit).body as string)
+      return jsonResponse(200, {
+        success: true,
+        data: {
+          videoIds: body.videoIds,
+          newVideoIdMap: { [body.newVideos[0].tempId]: 'real-new-id' },
+          teaserVideoId: 'v2',
+        },
+      })
+    })
+    render(<CourseVideoManager courseId={COURSE_ID} videos={VIDEOS} teaserVideoId={null} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add new video' }))
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Brand New Lesson' } })
+    fireEvent.change(screen.getByLabelText('Video URL'), {
+      target: { value: 'https://www.youtube.com/watch?v=abc123' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Add to draft' }))
+    fireEvent.click(saveButton())
+
+    await waitFor(() => {
+      expect(saveButton().textContent).toBe('Saved')
+    })
+    // The row survives the save, now a real (not "New") video.
+    expect(screen.getByText('Brand New Lesson')).toBeDefined()
+    expect(screen.queryByText('New')).toBeNull()
+    // The saved teaser from the response is adopted.
+    expect(screen.getByRole('button', { name: 'Unset teaser' })).toBeDefined()
+  })
+
+  it('tolerates a success response without newVideoIdMap or teaserVideoId', async () => {
+    stubFetch(() => jsonResponse(200, { success: true, data: { videoIds: ['v2', 'v1'] } }))
+    render(<CourseVideoManager courseId={COURSE_ID} videos={VIDEOS} teaserVideoId={null} />)
+
+    fireEvent.click(screen.getByLabelText('Move First Video down'))
+    fireEvent.click(saveButton())
+
+    await waitFor(() => {
+      expect(saveButton().textContent).toBe('Saved')
+    })
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: 'Unset teaser' })).toBeNull()
+  })
+
+  it('shows a generic error when Save fails with a non-Error rejection', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue('boom'))
+    render(<CourseVideoManager courseId={COURSE_ID} videos={VIDEOS} teaserVideoId={null} />)
+
+    fireEvent.click(screen.getByLabelText('Move First Video down'))
+    fireEvent.click(saveButton())
+
+    expect(await screen.findByRole('alert')).toBeDefined()
+    expect(screen.getByRole('alert').textContent).toContain('Could not save the changes')
+    // The draft is intact and still dirty.
+    expect(saveButton().textContent).toBe('Save changes')
   })
 
   it('renders the empty state for a course with no videos', () => {

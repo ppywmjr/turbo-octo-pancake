@@ -242,6 +242,30 @@ describe('POST /api/admin/courses/[id]/apply-draft', () => {
     expect(create?.body).toMatchObject({ video: { title: 'Fresh' } })
   })
 
+  it('maps a teaser temp id to the newly created video id', async () => {
+    const { calls } = stubBackend({ currentVideos: [] })
+
+    // The teaser is a not-yet-created video: its temp id must be resolved
+    // to the real id before the teaser PUT.
+    const res = await POST(
+      makeRequest({
+        videoIds: [TEMP_ID, V1],
+        newVideos: [{ tempId: TEMP_ID, title: 'Fresh', url: 'https://example.com/fresh' }],
+        teaserVideoId: TEMP_ID,
+      }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(200)
+    const json = (await res.json()) as {
+      data: { videoIds: string[]; newVideoIdMap: Record<string, string>; teaserVideoId: string | null }
+    }
+    expect(json.data.teaserVideoId).toBe(V3)
+
+    const teaser = calls.find((c) => c.path.endsWith('/teaser'))
+    expect(teaser?.body).toEqual({ videoId: V3 })
+  })
+
   it('tolerates already-done responses so a retry converges', async () => {
     stubBackend({
       currentVideos: [V1],

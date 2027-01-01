@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-library/react'
 
 import type { AdminLibraryVideo } from '@/app/types/admin'
 import AddExistingVideoModal from '@/app/components/organisms/admin/AddExistingVideoModal'
@@ -116,6 +116,117 @@ describe('AddExistingVideoModal', () => {
 
     expect(await screen.findByRole('alert')).toBeDefined()
     expect(screen.getByRole('alert').textContent).toContain('Search failed (500)')
+  })
+
+  it('ignores keys other than Escape', async () => {
+    const { onClose } = renderModal()
+
+    fireEvent.keyDown(window, { key: 'a' })
+    fireEvent.keyDown(window, { key: 'Enter' })
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toBeDefined()
+  })
+
+  it('accepts a bare-array response from the BFF', async () => {
+    stubSearch(LIBRARY)
+    renderModal()
+
+    expect(await screen.findByText('Library Gem')).toBeDefined()
+  })
+
+  it('treats a response without a data array as no results', async () => {
+    const fetchMock = stubSearch({ success: true })
+    renderModal()
+
+    // Wait for the debounced search to actually land before asserting.
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+    expect(await screen.findByText(/No videos found/)).toBeDefined()
+  })
+
+  it('names the query in the empty-state message', async () => {
+    stubSearch({ success: true, data: [] })
+    renderModal()
+
+    fireEvent.change(screen.getByLabelText('Search videos by title'), {
+      target: { value: 'gem' },
+    })
+
+    expect(await screen.findByText(/No videos found for/)).toBeDefined()
+  })
+
+  it('ignores aborted searches without showing an error', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValue(new DOMException('The user aborted a request.', 'AbortError'))
+    vi.stubGlobal('fetch', fetchMock)
+    renderModal()
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+    // Let the rejection settle before asserting no error surfaced.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('shows the searching indicator while the request is in flight', async () => {
+    let resolveFetch!: (res: Response) => void
+    const fetchMock = vi.fn().mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveFetch = resolve
+        }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    renderModal()
+
+    // After the debounce, the request is pending → the indicator shows.
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+    expect(await screen.findByText('Searching…')).toBeDefined()
+
+    // Letting the response land clears the indicator.
+    resolveFetch(jsonResponse(200, { success: true, data: LIBRARY }))
+    expect(await screen.findByText('Library Gem')).toBeDefined()
+    expect(screen.queryByText('Searching…')).toBeNull()
+  })
+
+  it('skips state updates when the request settles after unmount', async () => {
+    let resolveFetch!: (res: Response) => void
+    const fetchMock = vi.fn().mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveFetch = resolve
+        }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const { unmount } = render(
+      <AddExistingVideoModal attachedIds={[]} onClose={vi.fn()} onAdded={vi.fn()} />,
+    )
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+    unmount()
+
+    // The aborted controller means the finally block must not touch state.
+    resolveFetch(jsonResponse(200, { success: true, data: LIBRARY }))
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+  })
+
+  it('shows a generic message when the failure is not an Error', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue('string failure'))
+    renderModal()
+
+    expect(await screen.findByRole('alert')).toBeDefined()
+    expect(screen.getByRole('alert').textContent).toContain('Search failed')
   })
 
   it('closes on Cancel, Escape and overlay click', async () => {
