@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { adminProxy } from '@/app/lib/adminBff'
+import { adminProxy, readJsonBody } from '@/app/lib/adminBff'
 
 /**
  * BFF: video library. GET proxies the admin search (query params pass
@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => null)
+  const body = await readJsonBody(req)
   const parsed = CreateVideoBody.safeParse(body)
   if (!parsed.success) {
     return NextResponse.json({ error: 'Invalid input' }, { status: 400 })

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { adminProxy } from '@/app/lib/adminBff'
+import { adminProxy, readJsonBody } from '@/app/lib/adminBff'
 
 /**
  * BFF: set or clear a course's teaser video. `{ videoId }` sets it (the video
@@ -20,7 +20,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: 'Invalid course ID' }, { status: 400 })
   }
 
-  const body = await req.json().catch(() => null)
+  const body = await readJsonBody(req)
   const parsed = TeaserBody.safeParse(body)
   if (!parsed.success) {
     return NextResponse.json({ error: 'Invalid input' }, { status: 400 })

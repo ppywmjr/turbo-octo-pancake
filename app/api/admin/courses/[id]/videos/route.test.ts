@@ -85,6 +85,96 @@ describe('POST /api/admin/courses/[id]/videos', () => {
   it('returns 400 when neither videoId nor video is given', async () => {
     const res = await POST(makeRequest({}), makeParams())
     expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'Invalid input' })
+  })
+
+  it('returns 400 when both videoId and video are given', async () => {
+    const res = await POST(
+      makeRequest({ videoId: VIDEO_ID, video: { title: 'X', url: 'https://x.example' } }),
+      makeParams(),
+    )
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'Invalid input' })
+  })
+
+  it('returns 400 for an invalid course id', async () => {
+    stubBackend()
+
+    const req = new Request('http://localhost/api/admin/courses/not-a-uuid/videos', {
+      method: 'POST',
+      body: JSON.stringify({ videoId: VIDEO_ID }),
+    }) as NextRequest
+    const res = await POST(req, { params: Promise.resolve({ id: 'not-a-uuid' }) })
+
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'Invalid course ID' })
+  })
+
+  it('returns 400 for a malformed JSON body', async () => {
+    stubBackend()
+
+    const req = new Request(`http://localhost/api/admin/courses/${COURSE_ID}/videos`, {
+      method: 'POST',
+      body: 'not-json{',
+    }) as NextRequest
+    const res = await POST(req, makeParams())
+    expect(res.status).toBe(400)
+  })
+
+  it('accepts title, url and thumbnail at their length boundaries', async () => {
+    stubBackend({ mutationStatus: 201 })
+
+    const res = await POST(
+      makeRequest({
+        video: {
+          title: 't'.repeat(200),
+          url: 'u'.repeat(2000),
+          thumbnail: 'x'.repeat(2000),
+        },
+      }),
+      makeParams(),
+    )
+    expect(res.status).toBe(201)
+  })
+
+  it('accepts a short thumbnail (guards max() against a min() mutant)', async () => {
+    stubBackend({ mutationStatus: 201 })
+
+    const res = await POST(
+      makeRequest({ video: { title: 'New', url: 'https://x.example', thumbnail: 'https://t.example' } }),
+      makeParams(),
+    )
+    expect(res.status).toBe(201)
+  })
+
+  it('returns 400 when the new-video title exceeds 200 characters', async () => {
+    stubBackend()
+
+    const res = await POST(
+      makeRequest({ video: { title: 't'.repeat(201), url: 'https://x.example' } }),
+      makeParams(),
+    )
+    expect(res.status).toBe(400)
+  })
+
+  it('returns 400 when the new-video url exceeds 2000 characters', async () => {
+    stubBackend()
+
+    const res = await POST(
+      makeRequest({ video: { title: 'New', url: 'u'.repeat(2001) } }),
+      makeParams(),
+    )
+    expect(res.status).toBe(400)
+  })
+
+  it('returns 400 for an invalid new-video body (empty title)', async () => {
+    stubBackend()
+
+    const res = await POST(
+      makeRequest({ video: { title: '', url: 'https://x.example' } }),
+      makeParams(),
+    )
+    expect(res.status).toBe(400)
   })
 
   it('returns 401 when there is no auth token', async () => {

@@ -252,4 +252,46 @@ describe('CourseVideoManager (draft editing)', () => {
 
     expect(screen.getByText(/No videos yet/)).toBeDefined()
   })
+
+  it('warns on page close only while the draft is dirty', () => {
+    render(<CourseVideoManager courseId={COURSE_ID} videos={VIDEOS} teaserVideoId={null} />)
+
+    const cleanEvent = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(cleanEvent)
+    expect(cleanEvent.defaultPrevented).toBe(false)
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Detach' })[0])
+
+    const dirtyEvent = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(dirtyEvent)
+    expect(dirtyEvent.defaultPrevented).toBe(true)
+  })
+
+  it('survives an unparseable save response with an error, keeping the draft', async () => {
+    stubFetch(() => new Response('not json at all', { status: 200 }))
+    render(<CourseVideoManager courseId={COURSE_ID} videos={VIDEOS} teaserVideoId={null} />)
+
+    // Make the draft dirty with a local-only reorder.
+    fireEvent.click(screen.getByLabelText('Move First Video down'))
+    fireEvent.click(saveButton())
+
+    expect(await screen.findByRole('alert')).toBeDefined()
+    // The draft is intact: both rows still there, still dirty.
+    expect(screen.getByText('First Video')).toBeDefined()
+    expect(screen.getByText('Second Video')).toBeDefined()
+    expect(saveButton().textContent).toBe('Save changes')
+  })
+
+  it('clears the teaser-cleared notice when another video becomes teaser', () => {
+    render(<CourseVideoManager courseId={COURSE_ID} videos={VIDEOS} teaserVideoId="v1" />)
+
+    // Detach the teaser row → notice appears.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Detach' })[0])
+    expect(screen.getByText(/Teaser cleared/)).toBeDefined()
+
+    // Setting the remaining row as teaser clears the notice.
+    fireEvent.click(screen.getByRole('button', { name: 'Set teaser' }))
+    expect(screen.queryByText(/Teaser cleared/)).toBeNull()
+    expect(screen.getByText('Teaser')).toBeDefined()
+  })
 })
