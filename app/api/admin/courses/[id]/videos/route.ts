@@ -1,0 +1,49 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { adminProxy } from '@/app/lib/adminBff'
+
+/**
+ * BFF: add a video to a course. Accepts either `{ videoId }` (attach an
+ * existing library video) or `{ video: { title, url, thumbnail? } }` (create
+ * and attach in one call). Proxied to POST /admin/courses/:id/videos.
+ */
+
+const CreateVideoBody = z.object({
+  title: z.string().min(1).max(200),
+  url: z.string().min(1).max(2000),
+  thumbnail: z.string().max(2000).optional(),
+})
+
+const AddCourseVideoBody = z
+  .object({
+    videoId: z.string().uuid().optional(),
+    video: CreateVideoBody.optional(),
+  })
+  .refine((d) => d.videoId !== undefined || d.video !== undefined, {
+    message: 'Either videoId or video is required',
+  })
+  .refine((d) => !(d.videoId && d.video), {
+    message: 'Provide either videoId or video, not both',
+  })
+
+const uuidSchema = z.string().uuid()
+
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  if (!uuidSchema.safeParse(id).success) {
+    return NextResponse.json({ error: 'Invalid course ID' }, { status: 400 })
+  }
+
+  const body = await req.json().catch(() => null)
+  const parsed = AddCourseVideoBody.safeParse(body)
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Invalid input' }, { status: 400 })
+  }
+
+  const result = await adminProxy('POST', `/courses/${id}/videos`, parsed.data)
+  if (result.kind === 'error') {
+    return NextResponse.json({ error: result.error }, { status: result.status })
+  }
+  const data = await result.response.json()
+  return NextResponse.json(data, { status: result.response.status })
+}
