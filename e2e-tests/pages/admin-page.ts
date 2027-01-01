@@ -1,0 +1,235 @@
+import { expect, type Locator, type Page } from '@playwright/test'
+
+/**
+ * Page object for the admin area (/admin — course list, video manager,
+ * video library). Real-backend mode only for now: the mock server has no
+ * /admin endpoints (see admin-video-management.spec.ts).
+ *
+ * The video manager is draft-based: rows mutate locally until "Save changes"
+ * applies the whole draft, so most journeys follow
+ * mutate → assert draft → save → reload → assert persisted.
+ */
+export class AdminPage {
+  readonly page: Page
+
+  constructor(page: Page) {
+    this.page = page
+  }
+
+  // ── Navigation ──────────────────────────────────────────────────────────
+
+  /** The admin course list. */
+  async gotoCourses(): Promise<void> {
+    await this.page.goto('/admin')
+  }
+
+  /** The video library. */
+  async gotoLibrary(): Promise<void> {
+    await this.page.goto('/admin/videos')
+  }
+
+  /** The admin shell's nav (rendered only past the super-admin gate). */
+  adminNav(): Locator {
+    return this.page.getByRole('navigation', { name: 'Admin' })
+  }
+
+  // ── Course list ──────────────────────────────────────────────────────────
+
+  /** A course row on the list (scoped by its title heading). */
+  courseRow(name: string): Locator {
+    return this.page
+      .locator('li')
+      .filter({ has: this.page.getByRole('heading', { name, exact: true }) })
+  }
+
+  /** The "Manage videos" link inside a course row. */
+  manageVideosLink(name: string): Locator {
+    return this.courseRow(name).getByRole('link', { name: 'Manage videos' })
+  }
+
+  /** Open a course's video manager from the list. */
+  async openCourse(name: string): Promise<void> {
+    await this.manageVideosLink(name).click()
+    await expect(this.videoList()).toBeVisible()
+  }
+
+  // ── Video manager ────────────────────────────────────────────────────────
+
+  /** The ordered course-video list. */
+  videoList(): Locator {
+    return this.page.getByRole('list', { name: 'Course videos' })
+  }
+
+  /** A manager row, scoped by its (unique) video title. */
+  videoRow(title: string): Locator {
+    return this.videoList().locator('li').filter({ hasText: title })
+  }
+
+  /** The row titles in DOM order — the manager's core assertion surface. */
+  async videoTitles(): Promise<string[]> {
+    const rows = this.videoList().locator('li')
+    const count = await rows.count()
+    const titles: string[] = []
+    for (let i = 0; i < count; i++) {
+      titles.push(
+        ((await rows.nth(i).locator('span.truncate').first().textContent()) ?? '').trim(),
+      )
+    }
+    return titles
+  }
+
+  moveUp(title: string): Locator {
+    return this.page.getByRole('button', { name: `Move ${title} up` })
+  }
+
+  moveDown(title: string): Locator {
+    return this.page.getByRole('button', { name: `Move ${title} down` })
+  }
+
+  async clickMoveDown(title: string): Promise<void> {
+    await this.moveDown(title).click()
+  }
+
+  /** Pointer-drag a row's handle down by ~one row (dnd-kit, 5px activation). */
+  async dragRowDown(title: string): Promise<void> {
+    const handle = this.page.getByRole('button', { name: `Reorder ${title}` })
+    await handle.scrollIntoViewIfNeeded()
+    const box = await handle.boundingBox()
+    if (!box) throw new Error(`Drag handle for "${title}" has no bounding box`)
+    const startX = box.x + box.width / 2
+    const startY = box.y + box.height / 2
+    await this.page.mouse.move(startX, startY)
+    await this.page.mouse.down()
+    // Steps keep the pointer moving past dnd-kit's 5px activation distance.
+    await this.page.mouse.move(startX, startY + 90, { steps: 12 })
+    await this.page.waitForTimeout(150) // let the sortable settle
+    await this.page.mouse.up()
+    // dnd-kit keeps a pointer listener attached for a few hundred ms after
+    // the drop and calls preventDefault() on pointerdown, which suppresses
+    // the compatibility `click` event — an immediate click on any button
+    // (e.g. Save) would be silently swallowed. Waiting out the cleanup
+    // window makes post-drag interactions deterministic (verified empirically).
+    await this.page.waitForTimeout(500)
+  }
+
+  detach(title: string): Locator {
+    return this.videoRow(title).getByRole('button', { name: 'Detach' })
+  }
+
+  async clickDetach(title: string): Promise<void> {
+    await this.detach(title).click()
+  }
+
+  setTeaser(title: string): Locator {
+    return this.videoRow(title).getByRole('button', { name: 'Set teaser' })
+  }
+
+  unsetTeaser(title: string): Locator {
+    return this.videoRow(title).getByRole('button', { name: 'Unset teaser' })
+  }
+
+  /** A row's "New"/"Teaser" badge (exact text — avoids matching the url). */
+  rowBadge(title: string, badge: 'New' | 'Teaser'): Locator {
+    return this.videoRow(title).getByText(badge, { exact: true })
+  }
+
+  // Toolbar.
+  addExistingButton(): Locator {
+    return this.page.getByRole('button', { name: 'Add existing video' })
+  }
+
+  addNewButton(): Locator {
+    return this.page.getByRole('button', { name: 'Add new video' })
+  }
+
+  discardButton(): Locator {
+    return this.page.getByRole('button', { name: 'Discard' })
+  }
+
+  saveButton(): Locator {
+    return this.page.getByRole('button', { name: /Save changes|Saved|Saving/ })
+  }
+
+  unsavedChanges(): Locator {
+    return this.page.getByText('Unsaved changes')
+  }
+
+  /** Click Save and wait until the draft is committed (button flips to Saved). */
+  async save(): Promise<void> {
+    await this.saveButton().click()
+    await expect(this.saveButton()).toHaveText('Saved', { timeout: 30_000 })
+  }
+
+  // ── Add-existing-video modal ─────────────────────────────────────────────
+
+  modalSearchInput(): Locator {
+    return this.page.getByLabel('Search videos by title')
+  }
+
+  /** A result row inside the open modal (scoped to the dialog — the manager's
+   *  <li> rows also carry the listitem role, but never contain an unattached
+   *  video's title). */
+  modalResult(title: string): Locator {
+    return this.page
+      .getByRole('dialog')
+      .getByRole('listitem')
+      .filter({ hasText: title })
+  }
+
+  /** Type into the modal search and wait for the debounced result row. */
+  async searchLibrary(term: string, resultTitle: string): Promise<void> {
+    await this.modalSearchInput().fill(term)
+    await expect(this.modalResult(resultTitle)).toBeVisible({ timeout: 10_000 })
+  }
+
+  /** Click the exact "Add" button on a modal result row. */
+  async addResultToDraft(title: string): Promise<void> {
+    await this.modalResult(title).getByRole('button', { name: 'Add', exact: true }).click()
+  }
+
+  // ── Add-new-video modal ──────────────────────────────────────────────────
+
+  newVideoTitleInput(): Locator {
+    return this.page.getByLabel('Title', { exact: true })
+  }
+
+  newVideoUrlInput(): Locator {
+    return this.page.getByLabel('Video URL', { exact: true })
+  }
+
+  thumbnailPreview(): Locator {
+    return this.page.getByAltText('Thumbnail preview')
+  }
+
+  addToDraftButton(): Locator {
+    return this.page.getByRole('button', { name: 'Add to draft' })
+  }
+
+  // ── Video library ────────────────────────────────────────────────────────
+
+  librarySearchInput(): Locator {
+    return this.page.locator('input[name="q"]')
+  }
+
+  detachedCheckbox(): Locator {
+    return this.page.locator('input[name="detached"]')
+  }
+
+  filterButton(): Locator {
+    return this.page.getByRole('button', { name: 'Filter' })
+  }
+
+  /** A library row, scoped by its (unique) video title. */
+  libraryRow(title: string): Locator {
+    return this.page.locator('li').filter({ hasText: title })
+  }
+
+  editButton(title: string): Locator {
+    return this.libraryRow(title).getByRole('button', { name: 'Edit' })
+  }
+
+  /** A library row's "Detached" badge. */
+  libraryDetachedBadge(title: string): Locator {
+    return this.libraryRow(title).getByText('Detached', { exact: true })
+  }
+}
