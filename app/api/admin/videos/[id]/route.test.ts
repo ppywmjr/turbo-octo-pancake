@@ -119,6 +119,17 @@ describe('PATCH /api/admin/videos/[id]', () => {
     expect(await res.json()).toEqual({ error: 'Invalid input' })
   })
 
+  it('returns 400 for a non-http(s) url or thumbnail', async () => {
+    stubBackend()
+
+    const url = await PATCH(makeRequest({ url: 'javascript:alert(1)' }), makeParams())
+    expect(url.status).toBe(400)
+    expect(await url.json()).toEqual({ error: 'Invalid input' })
+
+    const thumb = await PATCH(makeRequest({ thumbnail: 'data:text/html,x' }), makeParams())
+    expect(thumb.status).toBe(400)
+  })
+
   it('returns 400 for a malformed JSON body', async () => {
     stubBackend()
 

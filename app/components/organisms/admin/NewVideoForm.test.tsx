@@ -100,6 +100,33 @@ describe('NewVideoForm', () => {
     )
   })
 
+  it('rejects a non-http(s) video URL', () => {
+    const { onCreated } = renderForm()
+
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Evil' } })
+    fireEvent.change(screen.getByLabelText('Video URL'), { target: { value: 'javascript:alert(1)' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add to draft' }))
+
+    expect(screen.getByRole('alert').textContent).toContain('http:// or https://')
+    expect(onCreated).not.toHaveBeenCalled()
+  })
+
+  it('keeps pre-encoded escapes in thumbnail URLs intact (signed CDN links)', () => {
+    const { onCreated } = renderForm()
+
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Signed' } })
+    fireEvent.change(screen.getByLabelText('Video URL'), { target: { value: 'https://v.example/w' } })
+    fireEvent.change(screen.getByLabelText(/Thumbnail URL/), {
+      target: { value: 'https://cdn.example/t%20h.jpg?sig=a%2Bb' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Add to draft' }))
+
+    // %20 / %2B must not become %2520 / %252B.
+    expect(onCreated).toHaveBeenCalledWith(
+      expect.objectContaining({ thumbnail: 'https://cdn.example/t%20h.jpg?sig=a%2Bb' }),
+    )
+  })
+
   it('validates title and URL, trimming before submitting', () => {
     const { onCreated } = renderForm()
 

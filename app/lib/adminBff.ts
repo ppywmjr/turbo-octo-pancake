@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { z } from 'zod'
 import { auth } from '@clerk/nextjs/server'
 import { serverFetch } from '@/app/lib/serverFetch'
 
@@ -105,6 +106,34 @@ export async function readJsonBody(req: Request): Promise<unknown> {
     return null
   }
 }
+
+/**
+ * http(s) URL check shared by the admin BFF schemas. The client (NewVideoForm)
+ * applies the same rule, but the BFF is reachable directly — this is where it
+ * is enforced, because a stored javascript:/data: URL would later be rendered
+ * in admin views.
+ */
+function isHttpUrl(value: string): boolean {
+  try {
+    const { protocol } = new URL(value)
+    return protocol === 'http:' || protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+/** Required http(s) URL, 1–2000 characters. */
+export const httpUrlSchema = z
+  .string()
+  .min(1)
+  .max(2000)
+  .refine(isHttpUrl, { message: 'must be an http(s) URL' })
+
+/** Same, but '' is allowed for an absent value (e.g. no thumbnail). */
+export const emptyOrHttpUrlSchema = z
+  .string()
+  .max(2000)
+  .refine((v) => v === '' || isHttpUrl(v), { message: 'must be an http(s) URL' })
 
 export type AdminProxyResult =
   | { kind: 'error'; status: number; error: string }

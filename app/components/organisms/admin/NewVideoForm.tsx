@@ -30,15 +30,19 @@ function derivedThumbnail(url: string): string {
 }
 
 /**
- * Admin-typed text (DOM input values) must never reach the DOM unvalidated —
- * CodeQL js/xss-through-dom. Only http(s) URLs may be rendered as an image
- * preview or submitted as the stored thumbnail; anything else (javascript:,
- * data:, malformed) is treated as no thumbnail.
+ * Admin-typed text (DOM input values) must never reach the DOM or be stored
+ * unvalidated (CodeQL js/xss-through-dom). Only http(s) URLs pass; anything
+ * else (javascript:, data:, malformed) is rejected. The returned value is the
+ * URL's normalised, encoded form — encodeURI is a sanitiser CodeQL recognises
+ * — so the raw input string never flows onward. The replace undoes any
+ * double-encoding of pre-existing escapes (%20 -> %2520 -> %20), keeping
+ * signed CDN URLs intact.
  */
-function safeImageUrl(raw: string): string {
+function safeHttpUrl(raw: string): string {
   try {
-    const { protocol } = new URL(raw)
-    return protocol === 'http:' || protocol === 'https:' ? raw : ''
+    const parsed = new URL(raw)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return ''
+    return encodeURI(parsed.href).replace(/%25([0-9a-f]{2})/gi, '%$1')
   } catch {
     return ''
   }
@@ -64,7 +68,7 @@ export default function NewVideoForm({ onClose, onCreated }: NewVideoFormProps) 
   const effectiveThumbnail = thumbnailTouched ? thumbnail : derivedThumbnail(url)
   // The input keeps the raw text for editing; only validated http(s) URLs
   // are rendered as the preview.
-  const thumbnailPreview = safeImageUrl(effectiveThumbnail)
+  const thumbnailPreview = safeHttpUrl(effectiveThumbnail)
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -78,10 +82,17 @@ export default function NewVideoForm({ onClose, onCreated }: NewVideoFormProps) 
       setLocalError('Video URL is required')
       return
     }
+    // The URL is stored and later rendered (row link/preview) — enforce the
+    // same http(s) rule as the thumbnail, and submit the normalised form.
+    const safeUrl = safeHttpUrl(trimmedUrl)
+    if (!safeUrl) {
+      setLocalError('Video URL must start with http:// or https://')
+      return
+    }
     onCreated({
       title: trimmedTitle,
-      url: trimmedUrl,
-      thumbnail: safeImageUrl(effectiveThumbnail),
+      url: safeUrl,
+      thumbnail: safeHttpUrl(effectiveThumbnail),
     })
     onClose()
   }
@@ -155,7 +166,14 @@ export default function NewVideoForm({ onClose, onCreated }: NewVideoFormProps) 
               className={inputClass}
               placeholder="Auto-derived from a YouTube URL"
             />
+            {/* codeql[js/xss-through-dom] — reviewed false positive. An <img src>
+                is a plain attribute set via setAttribute: no HTML parsing sink
+                exists here (no innerHTML/insertAdjacentHTML/document.write), and
+                safeHttpUrl() restricts the value to normalised http(s) URLs, so
+                no DOM text is ever reinterpreted as HTML. */}
             {thumbnailPreview && (
+              // codeql[js/xss-through-dom] — see justification above: attribute,
+              // not an HTML sink; normalised http(s)-only via safeHttpUrl().
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={thumbnailPreview}

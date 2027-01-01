@@ -9,7 +9,7 @@ vi.mock('@/app/lib/serverFetch', () => ({
 
 import { auth } from '@clerk/nextjs/server'
 import { serverFetch } from '@/app/lib/serverFetch'
-import { requireAdminSession, adminFetch, adminProxy } from '@/app/lib/adminBff'
+import { requireAdminSession, adminFetch, adminProxy, httpUrlSchema, emptyOrHttpUrlSchema } from '@/app/lib/adminBff'
 
 const BACKEND = 'http://localhost:3011'
 
@@ -161,6 +161,39 @@ describe('app/lib/adminBff', () => {
       const [, init] = vi.mocked(serverFetch).mock.calls[0] as unknown as [string, RequestInit]
       expect(init.body).toBeUndefined()
       expect(init.method).toBe('GET')
+    })
+  })
+
+  describe('http URL schemas', () => {
+    it.each(['https://a.example/v', 'http://a.example', 'https://a.example/x?y=1#z'])(
+      'accepts %s',
+      (url) => {
+        expect(httpUrlSchema.safeParse(url).success).toBe(true)
+        expect(emptyOrHttpUrlSchema.safeParse(url).success).toBe(true)
+      },
+    )
+
+    it.each([
+      'javascript:alert(1)',
+      'data:text/html,<script>alert(1)</script>',
+      'ftp://a.example/f',
+      'not a url',
+      '',
+    ])('rejects %s as a required url', (url) => {
+      expect(httpUrlSchema.safeParse(url).success).toBe(false)
+    })
+
+    it('allows an empty value only for the optional/thumbnail schema', () => {
+      expect(emptyOrHttpUrlSchema.safeParse('').success).toBe(true)
+      expect(httpUrlSchema.safeParse('').success).toBe(false)
+    })
+
+    it('enforces the 2000-character limit', () => {
+      const maxUrl = 'https://u.example/' + 'u'.repeat(2000 - 18)
+      expect(maxUrl).toHaveLength(2000)
+      expect(httpUrlSchema.safeParse(maxUrl).success).toBe(true)
+      expect(httpUrlSchema.safeParse(maxUrl + 'u').success).toBe(false)
+      expect(emptyOrHttpUrlSchema.safeParse(maxUrl + 'u').success).toBe(false)
     })
   })
 
