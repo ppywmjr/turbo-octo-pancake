@@ -57,14 +57,15 @@ Prefer the `ai:*` scripts when running from an agent: they truncate output to ke
 ### Current files
 
 <!-- AUTO:APP:BEGIN -->
-- `app/api/` — auth/, courses/, me/, plans/
+- `app/admin/` — courses/, layout.test.tsx, layout.tsx, page.tsx, videos/
+- `app/api/` — admin/, auth/, courses/, me/, plans/
 - `app/checkout/` — cancel/, success/
 - `app/components/` — atoms/, molecules/, organisms/, templates/, utilities/
 - `app/courses/` — [id]/
 - `app/home/` — HomeSignedIn.test.tsx, HomeSignedIn.tsx, HomeSignedOut.test.tsx, HomeSignedOut.tsx, HomeSkeleton.test.tsx, HomeSkeleton.tsx
-- `app/lib/` — cookies/, courseVideos.test.ts, courseVideos.ts, courses.test.ts, courses.ts, mocks/, plans.test.ts, plans.ts, schemas.test.ts, schemas.ts, serverFetch.mock.ts, serverFetch.test.ts, serverFetch.ts, youtube.test.ts, youtube.ts
+- `app/lib/` — admin.test.ts, admin.ts, adminBff.test.ts, adminBff.ts, cookies/, courseVideos.test.ts, courseVideos.ts, courses.test.ts, courses.ts, mocks/, plans.test.ts, plans.ts, schemas.test.ts, schemas.ts, serverFetch.mock.ts, serverFetch.test.ts, serverFetch.ts, youtube.test.ts, youtube.ts
 - `app/policies/` — cookie-policy/, terms-of-use/
-- `app/types/` — course.ts, plan.ts, video.ts
+- `app/types/` — admin.ts, course.ts, plan.ts, video.ts
 - `app/globals.css`
 - `app/HomeContent.tsx`
 - `app/icon.svg`
