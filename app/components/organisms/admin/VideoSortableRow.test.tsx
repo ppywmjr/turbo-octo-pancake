@@ -19,9 +19,11 @@ const VIDEO: VideoDraft = {
   thumbnail: 'https://example.com/v1.jpg',
 }
 
-type RowProps = Omit<React.ComponentProps<typeof VideoSortableRow>, 'video'>
+type RowProps = Partial<Omit<React.ComponentProps<typeof VideoSortableRow>, 'video'>> & {
+  video?: VideoDraft
+}
 
-function renderRow(props: Partial<RowProps> & { video?: VideoDraft } = {}) {
+function renderRow(props: RowProps = {}) {
   const handlers = {
     onMoveUp: vi.fn(),
     onMoveDown: vi.fn(),
@@ -37,11 +39,6 @@ function renderRow(props: Partial<RowProps> & { video?: VideoDraft } = {}) {
       isTeaser={props.isTeaser ?? false}
       disabled={props.disabled ?? false}
       {...handlers}
-      {...(props.index !== undefined ? { index: props.index } : {})}
-      {...(props.total !== undefined ? { total: props.total } : {})}
-      {...(props.isTeaser !== undefined ? { isTeaser: props.isTeaser } : {})}
-      {...(props.disabled !== undefined ? { disabled: props.disabled } : {})}
-      {...(props.video !== undefined ? { video: props.video } : {})}
     />,
   )
   return handlers
