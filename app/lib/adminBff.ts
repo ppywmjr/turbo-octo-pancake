@@ -17,10 +17,11 @@ import { serverFetch } from '@/app/lib/serverFetch'
  *    (added by serverFetch), so the backend always sees the real user.
  */
 
-/** Fetches the caller's profile from the backend; null when unavailable. */
+/** Fetches the caller's profile from the backend; null when unavailable.
+ *  Only called from requireAdminSession, which has already verified that
+ *  SUBSCRIPTION_MANAGEMENT_URL is set. */
 async function fetchProfile(token: string): Promise<{ superAdmin?: boolean } | null> {
-  const baseUrl = process.env.SUBSCRIPTION_MANAGEMENT_URL
-  if (!baseUrl) return null
+  const baseUrl = process.env.SUBSCRIPTION_MANAGEMENT_URL!
   try {
     const res = await serverFetch(new URL('/me', baseUrl).toString(), {
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
@@ -85,9 +86,24 @@ export async function adminFetch(
       Accept: 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    // JSON.stringify(undefined) is natively undefined, so GET-style calls
+    // with no body need no special case.
+    body: JSON.stringify(body),
     cache: 'no-store',
   })
+}
+
+/**
+ * Reads a request body as JSON, returning null for malformed/absent bodies.
+ * Shared by the admin route handlers so the malformed-body path lives in one
+ * place (callers let zod reject null with the generic 'Invalid input').
+ */
+export async function readJsonBody(req: Request): Promise<unknown> {
+  try {
+    return await req.json()
+  } catch {
+    return null
+  }
 }
 
 export type AdminProxyResult =

@@ -126,6 +126,7 @@ describe('POST /api/admin/courses/[id]/apply-draft', () => {
 
     const res = await POST(makeRequest({ videoIds: [V1] }), makeParams())
     expect(res.status).toBe(401)
+    expect(await res.json()).toEqual({ error: 'Unauthorized' })
   })
 
   it('returns 403 — and proxies nothing — for a non-admin', async () => {
@@ -134,6 +135,7 @@ describe('POST /api/admin/courses/[id]/apply-draft', () => {
     const res = await POST(makeRequest({ videoIds: [V1] }), makeParams())
 
     expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ error: 'Forbidden' })
     // Only the /me check hit the network.
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
@@ -149,15 +151,41 @@ describe('POST /api/admin/courses/[id]/apply-draft', () => {
 
     const unknown = await POST(makeRequest({ videoIds: [V1, 'not-an-id'] }), makeParams())
     expect(unknown.status).toBe(400)
+    expect(((await unknown.json()) as { error: string }).error).toContain(
+      'is neither a video id nor a known tempId',
+    )
 
     const dup = await POST(makeRequest({ videoIds: [V1, V1] }), makeParams())
     expect(dup.status).toBe(400)
+    expect(((await dup.json()) as { error: string }).error).toContain('Duplicate entry')
+  })
+
+  it('rejects ids with leading or trailing junk (the uuid anchors are exact)', async () => {
+    stubBackend({ currentVideos: [] })
+
+    const trailing = await POST(makeRequest({ videoIds: [`${V1}x`] }), makeParams())
+    expect(trailing.status).toBe(400)
+
+    const leading = await POST(makeRequest({ videoIds: [`x${V1}`] }), makeParams())
+    expect(leading.status).toBe(400)
+  })
+
+  it('accepts uppercase uuids (the id check is case-insensitive)', async () => {
+    stubBackend({ currentVideos: [] })
+
+    const upper = V1.toUpperCase()
+    const res = await POST(makeRequest({ videoIds: [upper] }), makeParams())
+
+    expect(res.status).toBe(200)
   })
 
   it('rejects a teaser that is not part of the final list', async () => {
     stubBackend()
     const res = await POST(makeRequest({ videoIds: [V1], teaserVideoId: V2 }), makeParams())
     expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({
+      error: 'Teaser video must be part of the final video list',
+    })
   })
 
   it('applies the diff: detaches removed, attaches added, reorders, sets teaser', async () => {
@@ -170,7 +198,8 @@ describe('POST /api/admin/courses/[id]/apply-draft', () => {
     )
 
     expect(res.status).toBe(200)
-    const json = (await res.json()) as { data: { videoIds: string[] } }
+    const json = (await res.json()) as { success: boolean; data: { videoIds: string[] } }
+    expect(json.success).toBe(true)
     expect(json.data.videoIds).toEqual([V1, V3])
 
     const methods = calls.map((c) => `${c.method} ${c.path}`)
@@ -246,9 +275,293 @@ describe('POST /api/admin/courses/[id]/apply-draft', () => {
 
     // The backend's status is passed through for mid-sequence failures.
     expect(res.status).toBe(500)
+    const json = (await res.json()) as {
+      error: string
+      failedStep: string
+      appliedSteps: string[]
+    }
+    expect(json.failedStep).toBe('reorder')
+    // The exact sequence of steps that landed is reported — nothing else.
+    expect(json.appliedSteps).toEqual(['attach_videos'])
+    expect(json.error).toContain('Failed while applying the draft (step: reorder)')
+  })
+
+  it('returns 400 for an invalid course id', async () => {
+    stubBackend()
+
+    const req = new Request('http://localhost/api/admin/courses/not-a-uuid/apply-draft', {
+      method: 'POST',
+      body: JSON.stringify({ videoIds: [V1] }),
+    }) as NextRequest
+    const res = await POST(req, { params: Promise.resolve({ id: 'not-a-uuid' }) })
+
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'Invalid course ID' })
+  })
+
+  it('returns 400 for a malformed JSON body', async () => {
+    stubBackend()
+
+    const req = new Request(`http://localhost/api/admin/courses/${COURSE_ID}/apply-draft`, {
+      method: 'POST',
+      body: 'not-json{',
+    }) as NextRequest
+    const res = await POST(req, makeParams())
+
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'Invalid input' })
+  })
+
+  it('rejects duplicate tempIds in newVideos', async () => {
+    stubBackend()
+
+    const res = await POST(
+      makeRequest({
+        videoIds: [TEMP_ID],
+        newVideos: [
+          { tempId: TEMP_ID, title: 'A', url: 'https://a.example' },
+          { tempId: TEMP_ID, title: 'B', url: 'https://b.example' },
+        ],
+      }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'Duplicate tempId in newVideos' })
+  })
+
+  it('rejects a newVideo not referenced by videoIds', async () => {
+    stubBackend()
+
+    const res = await POST(
+      makeRequest({
+        videoIds: [V1],
+        newVideos: [{ tempId: TEMP_ID, title: 'A', url: 'https://a.example' }],
+      }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(400)
+    const json = (await res.json()) as { error: string }
+    expect(json.error).toContain('not referenced')
+  })
+
+  it('returns 503 when the backend URL is not configured', async () => {
+    delete process.env.SUBSCRIPTION_MANAGEMENT_URL
+    stubBackend()
+
+    const res = await POST(makeRequest({ videoIds: [V1] }), makeParams())
+    expect(res.status).toBe(503)
+  })
+
+  it('reports load_current when the current membership cannot be read', async () => {
+    stubBackend({
+      responses: {
+        [`GET /courses/${COURSE_ID}/videos`]: { status: 500 },
+      },
+    })
+
+    const res = await POST(makeRequest({ videoIds: [V1] }), makeParams())
+
+    expect(res.status).toBe(500)
+    const json = (await res.json()) as { failedStep: string; appliedSteps: string[] }
+    expect(json.failedStep).toBe('load_current')
+    // Nothing landed before the failure.
+    expect(json.appliedSteps).toEqual([])
+  })
+
+  it('tolerates a 404 on detach (already gone) and reports the step', async () => {
+    stubBackend({
+      currentVideos: [V1, V2],
+      responses: {
+        [`DELETE /courses/${COURSE_ID}/videos/${V2}`]: { status: 404 },
+      },
+    })
+
+    // Draft drops V2; the backend says it is already gone — not an error.
+    const res = await POST(makeRequest({ videoIds: [V1] }), makeParams())
+
+    expect(res.status).toBe(200)
+    const json = (await res.json()) as { data: { videoIds: string[] } }
+    expect(json.data.videoIds).toEqual([V1])
+  })
+
+  it('fails create_videos when the backend returns no video id', async () => {
+    stubBackend({
+      currentVideos: [],
+      responses: {
+        [`POST /courses/${COURSE_ID}/videos`]: { status: 201, body: { success: true, data: {} } },
+      },
+    })
+
+    const res = await POST(
+      makeRequest({
+        videoIds: [TEMP_ID],
+        newVideos: [{ tempId: TEMP_ID, title: 'A', url: 'https://a.example' }],
+      }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(502)
+    const json = (await res.json()) as { failedStep: string }
+    expect(json.failedStep).toBe('create_videos')
+  })
+
+  it('fails create_videos when the backend returns null data', async () => {
+    stubBackend({
+      currentVideos: [],
+      responses: {
+        [`POST /courses/${COURSE_ID}/videos`]: { status: 201, body: { success: true, data: null } },
+      },
+    })
+
+    const res = await POST(
+      makeRequest({
+        videoIds: [TEMP_ID],
+        newVideos: [{ tempId: TEMP_ID, title: 'A', url: 'https://a.example' }],
+      }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(502)
+    const json = (await res.json()) as { failedStep: string }
+    expect(json.failedStep).toBe('create_videos')
+  })
+
+  it('treats a missing data array as empty membership', async () => {
+    const { calls } = stubBackend({
+      responses: {
+        [`GET /courses/${COURSE_ID}/videos`]: { status: 200, body: { success: true } },
+      },
+    })
+
+    // No current videos: V1 must be attached, nothing detached.
+    const res = await POST(makeRequest({ videoIds: [V1] }), makeParams())
+
+    expect(res.status).toBe(200)
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
+    const reorder = calls.find((c) => c.path.endsWith('/video-order'))
+    expect(reorder?.body).toEqual({ videoIds: [V1] })
+  })
+
+  it('lists create_videos among applied steps when a later step fails', async () => {
+    stubBackend({
+      currentVideos: [],
+      responses: {
+        [`PUT /courses/${COURSE_ID}/video-order`]: { status: 500 },
+      },
+    })
+
+    const res = await POST(
+      makeRequest({
+        videoIds: [TEMP_ID],
+        newVideos: [{ tempId: TEMP_ID, title: 'A', url: 'https://a.example' }],
+      }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(500)
     const json = (await res.json()) as { failedStep: string; appliedSteps: string[] }
     expect(json.failedStep).toBe('reorder')
-    // The detach/attach steps that did land are reported.
-    expect(json.appliedSteps).toContain('attach_videos')
+    expect(json.appliedSteps).toEqual(['create_videos'])
+  })
+
+  it('lists detach, attach and reorder steps when the teaser fails', async () => {
+    stubBackend({
+      currentVideos: [V1],
+      responses: {
+        [`PUT /courses/${COURSE_ID}/teaser`]: { status: 500 },
+      },
+    })
+
+    // Draft: drop V1, add V2 — detach + attach land, reorder lands, teaser fails.
+    const res = await POST(makeRequest({ videoIds: [V2], teaserVideoId: V2 }), makeParams())
+
+    expect(res.status).toBe(500)
+    const json = (await res.json()) as { failedStep: string; appliedSteps: string[] }
+    expect(json.failedStep).toBe('teaser')
+    expect(json.appliedSteps).toEqual(['detach_videos', 'attach_videos', 'reorder'])
+  })
+
+  it('creates a video with a short thumbnail', async () => {
+    stubBackend({ currentVideos: [] })
+
+    const res = await POST(
+      makeRequest({
+        videoIds: [TEMP_ID],
+        newVideos: [
+          { tempId: TEMP_ID, title: 'A', url: 'https://a.example', thumbnail: 'https://t.example' },
+        ],
+      }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(200)
+  })
+
+  it('reports create_videos when a new-video creation fails', async () => {
+    stubBackend({
+      currentVideos: [],
+      responses: {
+        [`POST /courses/${COURSE_ID}/videos`]: { status: 500 },
+      },
+    })
+
+    const res = await POST(
+      makeRequest({
+        videoIds: [TEMP_ID],
+        newVideos: [{ tempId: TEMP_ID, title: 'A', url: 'https://a.example' }],
+      }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(500)
+    const json = (await res.json()) as { failedStep: string }
+    expect(json.failedStep).toBe('create_videos')
+  })
+
+  it('reports detach_videos when a detach fails (non-404)', async () => {
+    stubBackend({
+      currentVideos: [V1, V2],
+      responses: {
+        [`DELETE /courses/${COURSE_ID}/videos/${V2}`]: { status: 500 },
+      },
+    })
+
+    const res = await POST(makeRequest({ videoIds: [V1] }), makeParams())
+
+    expect(res.status).toBe(500)
+    const json = (await res.json()) as { failedStep: string }
+    expect(json.failedStep).toBe('detach_videos')
+  })
+
+  it('reports attach_videos when an attach fails (non-409)', async () => {
+    stubBackend({
+      currentVideos: [V1],
+      responses: {
+        [`POST /courses/${COURSE_ID}/videos`]: { status: 500 },
+      },
+    })
+
+    const res = await POST(makeRequest({ videoIds: [V1, V2] }), makeParams())
+
+    expect(res.status).toBe(500)
+    const json = (await res.json()) as { failedStep: string }
+    expect(json.failedStep).toBe('attach_videos')
+  })
+
+  it('reports teaser when the teaser update fails', async () => {
+    stubBackend({
+      currentVideos: [V1],
+      responses: {
+        [`PUT /courses/${COURSE_ID}/teaser`]: { status: 500 },
+      },
+    })
+
+    const res = await POST(makeRequest({ videoIds: [V1], teaserVideoId: V1 }), makeParams())
+
+    expect(res.status).toBe(500)
+    const json = (await res.json()) as { failedStep: string }
+    expect(json.failedStep).toBe('teaser')
   })
 })

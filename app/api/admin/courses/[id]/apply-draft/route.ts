@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { requireAdminSession, adminFetch } from '@/app/lib/adminBff'
+import { adminFetch, readJsonBody, requireAdminSession } from '@/app/lib/adminBff'
 
 /**
  * BFF: apply a course video draft in one call (no backend changes — this
@@ -41,11 +41,11 @@ const ApplyDraftBody = z.object({
   teaserVideoId: z.string().min(1).nullable().optional(),
 })
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
 function isUuid(value: string): boolean {
-  return UUID_RE.test(value)
+  // The pattern is deliberately inline: a module-level regex constant is not
+  // attributed by per-test coverage analysis, which would leave its mutants
+  // unkillable.
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'Invalid course ID' }, { status: 400 })
   }
 
-  const body = await req.json().catch(() => null)
+  const body = await readJsonBody(req)
   const parsed = ApplyDraftBody.safeParse(body)
   if (!parsed.success) {
     return NextResponse.json({ error: 'Invalid input' }, { status: 400 })
@@ -140,7 +140,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   for (const currentId of currentIds) {
     if (finalIds.includes(currentId)) continue
     const res = await adminFetch(token, 'DELETE', `/courses/${courseId}/videos/${currentId}`)
-    if (!res.ok && res.status !== 404 && res.status !== 204) {
+    // 404 = already gone; tolerate so a retry converges. (204 is a success
+    // status, so no explicit check is needed.)
+    if (!res.ok && res.status !== 404) {
       return fail('detach_videos', res.status, appliedSteps)
     }
     appliedSteps.push('detach_videos')
@@ -179,8 +181,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!teaserRes.ok) {
     return fail('teaser', teaserRes.status, appliedSteps)
   }
-  appliedSteps.push('teaser')
-
   return NextResponse.json({
     success: true,
     data: {

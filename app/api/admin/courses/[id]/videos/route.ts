@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { adminProxy } from '@/app/lib/adminBff'
+import { adminProxy, readJsonBody } from '@/app/lib/adminBff'
 
 /**
  * BFF: add a video to a course. Accepts either `{ videoId }` (attach an
@@ -19,12 +19,10 @@ const AddCourseVideoBody = z
     videoId: z.string().uuid().optional(),
     video: CreateVideoBody.optional(),
   })
-  .refine((d) => d.videoId !== undefined || d.video !== undefined, {
-    message: 'Either videoId or video is required',
-  })
-  .refine((d) => !(d.videoId && d.video), {
-    message: 'Provide either videoId or video, not both',
-  })
+  // No custom messages: the handler answers with a generic 'Invalid input',
+  // so zod's message strings are never observable.
+  .refine((d) => d.videoId !== undefined || d.video !== undefined)
+  .refine((d) => !(d.videoId && d.video))
 
 const uuidSchema = z.string().uuid()
 
@@ -34,7 +32,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'Invalid course ID' }, { status: 400 })
   }
 
-  const body = await req.json().catch(() => null)
+  const body = await readJsonBody(req)
   const parsed = AddCourseVideoBody.safeParse(body)
   if (!parsed.success) {
     return NextResponse.json({ error: 'Invalid input' }, { status: 400 })

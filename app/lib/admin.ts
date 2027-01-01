@@ -35,6 +35,9 @@ async function adminGet<T>(path: string): Promise<T | null> {
   const headers = await adminAuthHeaders()
   if (!baseUrl || !headers) return null
 
+  // Network failures intentionally propagate: an admin-page fetch should
+  // surface a backend outage, not masquerade as "not an admin" (which would
+  // redirect to the generic unauthorized notice).
   const res = await serverFetch(new URL(path, baseUrl).toString(), {
     headers,
     cache: 'no-store',
