@@ -354,6 +354,23 @@ describe('POST /api/admin/courses/[id]/apply-draft', () => {
     expect(await res.json()).toEqual({ error: 'Duplicate tempId in newVideos' })
   })
 
+  it('rejects a newVideo with a non-http(s) url', async () => {
+    const { fetchMock } = stubBackend()
+
+    const res = await POST(
+      makeRequest({
+        videoIds: [TEMP_ID],
+        newVideos: [{ tempId: TEMP_ID, title: 'A', url: 'javascript:alert(1)' }],
+      }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'Invalid input' })
+    // The invalid draft never reaches the backend.
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('rejects a newVideo not referenced by videoIds', async () => {
     stubBackend()
 

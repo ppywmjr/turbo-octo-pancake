@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { adminProxy, readJsonBody } from '@/app/lib/adminBff'
+import { adminProxy, readJsonBody, httpUrlSchema, emptyOrHttpUrlSchema } from '@/app/lib/adminBff'
 
 /**
  * BFF: add a video to a course. Accepts either `{ videoId }` (attach an
@@ -10,8 +10,8 @@ import { adminProxy, readJsonBody } from '@/app/lib/adminBff'
 
 const CreateVideoBody = z.object({
   title: z.string().min(1).max(200),
-  url: z.string().min(1).max(2000),
-  thumbnail: z.string().max(2000).optional(),
+  url: httpUrlSchema,
+  thumbnail: emptyOrHttpUrlSchema.optional(),
 })
 
 const AddCourseVideoBody = z

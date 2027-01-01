@@ -186,6 +186,8 @@ describe('POST /api/admin/videos', () => {
     ['missing url', { title: 'New' }],
     ['empty title', { title: '', url: 'https://n.example' }],
     ['empty url', { title: 'New', url: '' }],
+    ['javascript url', { title: 'New', url: 'javascript:alert(1)' }],
+    ['data url', { title: 'New', url: 'data:text/html,<script>alert(1)</script>' }],
   ])('returns 400 Invalid input for %s', async (_name, body) => {
     stubBackend()
 
@@ -201,8 +203,9 @@ describe('POST /api/admin/videos', () => {
     const res = await POST(
       makePostRequest({
         title: 't'.repeat(200),
-        url: 'u'.repeat(2000),
-        thumbnail: 'x'.repeat(2000),
+        // Exactly 2000 chars, and a valid http(s) URL.
+        url: 'https://u.example/' + 'u'.repeat(1982),
+        thumbnail: 'https://t.example/' + 'x'.repeat(1982),
       }),
     )
 

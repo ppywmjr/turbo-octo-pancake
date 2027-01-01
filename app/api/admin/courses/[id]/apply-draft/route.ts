@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { adminFetch, readJsonBody, requireAdminSession } from '@/app/lib/adminBff'
+import { adminFetch, readJsonBody, requireAdminSession, httpUrlSchema, emptyOrHttpUrlSchema } from '@/app/lib/adminBff'
 
 /**
  * BFF: apply a course video draft in one call (no backend changes — this
@@ -29,8 +29,8 @@ import { adminFetch, readJsonBody, requireAdminSession } from '@/app/lib/adminBf
 const NewVideoSchema = z.object({
   tempId: z.string().uuid(),
   title: z.string().min(1).max(200),
-  url: z.string().min(1).max(2000),
-  thumbnail: z.string().max(2000).optional(),
+  url: httpUrlSchema,
+  thumbnail: emptyOrHttpUrlSchema.optional(),
 })
 
 const ApplyDraftBody = z.object({

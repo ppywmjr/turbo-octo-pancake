@@ -128,13 +128,28 @@ describe('POST /api/admin/courses/[id]/videos', () => {
       makeRequest({
         video: {
           title: 't'.repeat(200),
-          url: 'u'.repeat(2000),
-          thumbnail: 'x'.repeat(2000),
+          // Exactly 2000 chars, and valid http(s) URLs.
+          url: 'https://u.example/' + 'u'.repeat(1982),
+          thumbnail: 'https://t.example/' + 'x'.repeat(1982),
         },
       }),
       makeParams(),
     )
     expect(res.status).toBe(201)
+  })
+
+  it('returns 400 for a non-http(s) new-video url', async () => {
+    const fetchMock = stubBackend()
+
+    const res = await POST(
+      makeRequest({ video: { title: 'New', url: 'javascript:alert(1)' } }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'Invalid input' })
+    // Nothing was proxied to the backend.
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('accepts a short thumbnail (guards max() against a min() mutant)', async () => {
