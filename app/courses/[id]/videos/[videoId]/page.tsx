@@ -1,15 +1,18 @@
 import { redirect } from 'next/navigation'
 import { auth } from '@clerk/nextjs/server'
-import { fetchCourse, fetchCatalog, fetchCourses } from '@/app/lib/courses'
-import { fetchCourseVideos, fetchPublicCourseVideo } from '@/app/lib/courseVideos'
-import { pickCoursePlan, isActivationCodeOnlyPlan } from '@/app/lib/plans'
+import { fetchCourse, fetchSuggestedCourses } from '@/app/lib/courses'
+import {
+  fetchCourseVideos,
+  fetchCourseSyllabus,
+  fetchPublicCourseVideo,
+} from '@/app/lib/courseVideos'
 import { getYouTubeVideoId } from '@/app/lib/youtube'
 import YoutubePlayer from '@/app/components/organisms/YoutubePlayer'
 import VideoUnlockCta from '@/app/components/molecules/VideoUnlockCta'
-import CourseCatalogCard from '@/app/components/organisms/CourseCatalogCard'
+import CourseSuggestions from '@/app/components/molecules/CourseSuggestions'
 import CenterLayout from '@/app/components/templates/CenterLayout'
-import CardsGrid from '@/app/components/templates/CardsGrid'
 import ButtonBack from '@/app/components/atoms/ButtonBack'
+import ButtonLink from '@/app/components/atoms/ButtonLink'
 import { SectionHeading, BodyText } from '@/app/components/atoms/text'
 import type { Course } from '@/app/types/course'
 import type { Video } from '@/app/types/video'
@@ -22,11 +25,17 @@ import type { Video } from '@/app/types/video'
  * - Free-to-watch videos (free courses, or a paid course's teaser): the public
  *   endpoint, no auth needed, no progress reporting. Logged-out visitors who
  *   land on a locked video are redirected to the course detail page, which is
- *   where they can subscribe. A free course's video (the "free sampler" from
- *   the home page) also offers a "Learn more" catalog below the player — the
- *   same course cards as the home page, restricted to courses with a payable
- *   subscription plan (activation-code-only courses can't be subscribed to) and
- *   minus anything a signed-in viewer already owns.
+ *   where they can subscribe.
+ *
+ * Below the player, every watch page offers two things:
+ * - Previous/next video buttons through the course's ordered video list, so a
+ *   viewer can walk the course lesson by lesson. Locked videos (subscription
+ *   walls, drip-release locks) are skipped, so the buttons always land on a
+ *   watchable video.
+ * - The "Find your next course" catalog (`fetchSuggestedCourses`): courses
+ *   with a payable subscription plan (activation-code-only courses can't be
+ *   subscribed to), minus the current course and anything a signed-in viewer
+ *   already owns.
  */
 export default async function CourseVideoPage({
   params,
@@ -81,12 +90,30 @@ export default async function CourseVideoPage({
 
     const ytVideoId = getYouTubeVideoId(video.url)
 
+    // Course playlist (for prev/next) and catalog suggestions — both
+    // best-effort: a failure simply hides that part of the page.
+    const [playlist, suggestedCourses] = await Promise.all([
+      fetchCourseVideos(courseId).catch(() => null),
+      fetchSuggestedCourses({ excludeCourseId: courseId, userId }).catch(
+        () => [] as Course[],
+      ),
+    ])
+    const { prevVideo, nextVideo } = findVideoNeighbors(
+      Array.isArray(playlist) ? playlist : [],
+      videoId,
+      // Enrolled viewers may still hit drip locks — skip those videos.
+      (candidate) => candidate.isLocked !== true,
+    )
+
     return (
       <WatchLayout
         courseId={courseId}
         courseTitle={courseTitle}
         video={video}
         ytVideoId={ytVideoId}
+        prevVideo={prevVideo}
+        nextVideo={nextVideo}
+        suggestedCourses={suggestedCourses}
       >
         {ytVideoId && (
           <YoutubePlayer
@@ -128,32 +155,20 @@ export default async function CourseVideoPage({
   const video = result.video
   const ytVideoId = getYouTubeVideoId(video.url)
 
-  // Free-sampler playback is the discovery moment: suggest the catalog below
-  // the player. Only courses with a payable subscription plan are listed
-  // (see pickCoursePlan / isActivationCodeOnlyPlan); a catalog failure simply
-  // hides the section. Signed-in viewers also skip the current course and
-  // anything they already own (GET /me/courses); signed-out viewers see the
-  // same list with no ownership lookup.
-  let learnMoreCourses: Course[] = []
-  if (courseIsFree) {
-    try {
-      const { courses } = await fetchCatalog()
-      const ownedIds = userId
-        ? new Set(
-            (await fetchCourses().catch(() => ({ courses: [] as Course[] }))).courses.map(
-              (course) => course.id,
-            ),
-          )
-        : new Set<string>()
-      learnMoreCourses = courses.filter((course) => {
-        if (course.id === courseId || ownedIds.has(course.id)) return false
-        const plan = pickCoursePlan(course.plans)
-        return plan !== null && !plan.isFree && !isActivationCodeOnlyPlan(plan)
-      })
-    } catch {
-      learnMoreCourses = []
-    }
-  }
+  // The public syllabus drives the prev/next buttons (locked videos — anything
+  // behind a subscription wall or a drip lock — are skipped), and the catalog
+  // powers the "Find your next course" band below. Both are best-effort.
+  const [syllabus, suggestedCourses] = await Promise.all([
+    fetchCourseSyllabus(courseId).catch(() => [] as Video[]),
+    fetchSuggestedCourses({ excludeCourseId: courseId, userId }).catch(
+      () => [] as Course[],
+    ),
+  ])
+  const { prevVideo, nextVideo } = findVideoNeighbors(syllabus, videoId, (candidate) =>
+    // Public syllabus is conservative: only an explicit `isLocked: false`
+    // marks a video as watchable without a subscription.
+    candidate.isLocked === false,
+  )
 
   return (
     <WatchLayout
@@ -162,7 +177,9 @@ export default async function CourseVideoPage({
       video={video}
       ytVideoId={ytVideoId}
       showUnlockCta={!courseIsFree}
-      learnMoreCourses={learnMoreCourses}
+      prevVideo={prevVideo}
+      nextVideo={nextVideo}
+      suggestedCourses={suggestedCourses}
     >
       {ytVideoId && (
         <YoutubePlayer
@@ -177,6 +194,30 @@ export default async function CourseVideoPage({
   )
 }
 
+/**
+ * Find the previous/next watchable videos around `currentId` in an ordered
+ * video list. Videos that fail `isWatchable` (subscription walls, drip locks)
+ * are skipped, so the buttons always point at a video the viewer can open.
+ */
+function findVideoNeighbors(
+  videos: Video[],
+  currentId: string,
+  isWatchable: (video: Video) => boolean,
+): { prevVideo: Video | null; nextVideo: Video | null } {
+  const index = videos.findIndex((video) => video.id === currentId)
+  if (index === -1) return { prevVideo: null, nextVideo: null }
+
+  let prevVideo: Video | null = null
+  let nextVideo: Video | null = null
+  for (let i = index - 1; i >= 0 && prevVideo === null; i -= 1) {
+    if (isWatchable(videos[i])) prevVideo = videos[i]
+  }
+  for (let i = index + 1; i < videos.length && nextVideo === null; i += 1) {
+    if (isWatchable(videos[i])) nextVideo = videos[i]
+  }
+  return { prevVideo, nextVideo }
+}
+
 /** Shared shell for both watch flows: back link, heading, player or fallback. */
 function WatchLayout({
   courseId,
@@ -184,7 +225,9 @@ function WatchLayout({
   video,
   ytVideoId,
   showUnlockCta = false,
-  learnMoreCourses = [],
+  prevVideo = null,
+  nextVideo = null,
+  suggestedCourses = [],
   children,
 }: {
   courseId: string
@@ -192,8 +235,11 @@ function WatchLayout({
   video: Video
   ytVideoId: string | null
   showUnlockCta?: boolean
-  /** Courses with a payable subscription, offered under "Learn more". */
-  learnMoreCourses?: Course[]
+  /** Neighbouring watchable videos in the course, for prev/next navigation. */
+  prevVideo?: Video | null
+  nextVideo?: Video | null
+  /** Courses with a payable subscription, offered under "Find your next course". */
+  suggestedCourses?: Course[]
   children: React.ReactNode
 }) {
   return (
@@ -211,18 +257,41 @@ function WatchLayout({
           </div>
         )}
 
+        {(prevVideo || nextVideo) && (
+          <nav
+            aria-label="Course videos"
+            className="flex w-full items-center justify-between gap-4"
+          >
+            {prevVideo ? (
+              <ButtonLink
+                href={`/courses/${courseId}/videos/${prevVideo.id}`}
+                variant="secondary"
+                size="sm"
+                ariaLabel={`Previous video: ${prevVideo.title}`}
+              >
+                ← Previous video
+              </ButtonLink>
+            ) : (
+              <span />
+            )}
+            {nextVideo ? (
+              <ButtonLink
+                href={`/courses/${courseId}/videos/${nextVideo.id}`}
+                variant="secondary"
+                size="sm"
+                ariaLabel={`Next video: ${nextVideo.title}`}
+              >
+                Next video →
+              </ButtonLink>
+            ) : (
+              <span />
+            )}
+          </nav>
+        )}
+
         {showUnlockCta && <VideoUnlockCta courseId={courseId} />}
 
-        {learnMoreCourses.length > 0 && (
-          <section className="w-full flex flex-col gap-6">
-            <SectionHeading as="h3">Learn more</SectionHeading>
-            <CardsGrid>
-              {learnMoreCourses.map((course) => (
-                <CourseCatalogCard key={course.id} course={course} />
-              ))}
-            </CardsGrid>
-          </section>
-        )}
+        <CourseSuggestions courses={suggestedCourses} />
       </>
     </CenterLayout>
   )

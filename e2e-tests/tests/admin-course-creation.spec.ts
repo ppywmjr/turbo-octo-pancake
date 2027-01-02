@@ -33,6 +33,9 @@ test.describe('Admin course creation (real backend)', () => {
     await expect(admin.unlistedHint()).toBeVisible()
     await expect(admin.addNewButton()).toHaveCount(0)
 
+    // The sort order field explains what it does on the create form too.
+    await expect(admin.sortOrderHint()).toBeVisible()
+
     await admin.titleInput().fill(E2E_CREATED_COURSE_NAME)
     await admin.detailsDescriptionInput().fill(CREATED_DESCRIPTION)
     await admin.createCourseButton().click()
@@ -69,6 +72,12 @@ test.describe('Admin course creation (real backend)', () => {
     await signedInPage.reload()
     await expect(admin.titleInput()).toHaveValue(renamed)
     await expect(admin.detailsDescriptionInput()).toHaveValue(edited)
+
+    // The sort order edit persists too.
+    await admin.sortOrderInput().fill('3')
+    await admin.saveDetails()
+    await signedInPage.reload()
+    await expect(admin.sortOrderInput()).toHaveValue('3')
 
     await admin.gotoCourses()
     await expect(admin.courseRow(renamed)).toBeVisible()

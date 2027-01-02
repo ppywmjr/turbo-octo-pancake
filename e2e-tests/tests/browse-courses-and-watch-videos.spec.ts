@@ -3,6 +3,7 @@ import { HomeSignedInPage } from '../pages/home-signed-in-page'
 import { CourseDetailPage } from '../pages/course-detail-page'
 import { ActivationCodeModal } from '../pages/activation-code-modal'
 import { VideoPlayerPage } from '../pages/video-player-page'
+import { stubYouTube } from '../youtube-stub'
 import {
   ACTIVATION_CODE,
   COURSE_NAME,
@@ -53,6 +54,11 @@ test.describe('User Journey 3 — Browse Courses & Watch Videos (Signed In)', ()
     const courseDetail = new CourseDetailPage(page)
     const modal = new ActivationCodeModal(page)
     const player = new VideoPlayerPage(page)
+
+    // Deterministic player: this journey asserts playback-driven progress
+    // reporting, which shouldn't depend on the real YouTube CDN or autoplay
+    // policy (see youtube-stub.ts).
+    await stubYouTube(page)
 
     // ── Setup: enroll in the course (reaches the "with courses" state) ─────
     // Load the signed-in home first (no courses yet), then open the course and
@@ -109,6 +115,15 @@ test.describe('User Journey 3 — Browse Courses & Watch Videos (Signed In)', ()
     await expect(player.backToCourseLink).toBeVisible()
     await expect(player.heading(COURSE_NAME, UNTOUCHED_VIDEO_TITLE)).toBeVisible()
     await expect(player.seekBar).toBeVisible()
+
+    // Prev/next navigation: this is the course's LAST video, so only
+    // "Previous video" is offered — pointing at the in-progress lesson.
+    await expect(player.prevVideoLink()).toBeVisible()
+    await expect(player.prevVideoLink()).toHaveAttribute(
+      'href',
+      `/courses/${courseId}/videos/${inProgressVideoId}`,
+    )
+    await expect(player.nextVideoLink()).toHaveCount(0)
 
     // The player loads and positions (an untouched video starts at the top;
     // formatTime() zero-pads, so 1s renders as "00:01").

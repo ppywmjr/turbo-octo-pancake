@@ -43,6 +43,16 @@ export class VideoPlayerPage {
     return this.page.getByText(time, { exact: true })
   }
 
+  /** The "← Previous video" button (hidden on the course's first video). */
+  prevVideoLink(): Locator {
+    return this.page.getByRole('link', { name: /Previous video/ })
+  }
+
+  /** The "Next video →" button (hidden on the course's last video). */
+  nextVideoLink(): Locator {
+    return this.page.getByRole('link', { name: /Next video/ })
+  }
+
   /** The Play button (its aria-label toggles to "Pause" while playing). */
   playButton(): Locator {
     return this.page.getByRole('button', { name: 'Play', exact: true })

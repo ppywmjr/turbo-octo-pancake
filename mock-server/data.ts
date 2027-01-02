@@ -170,6 +170,27 @@ export const videosByCourse: Record<string, Video[]> = {
       progressSecs: 0,
     },
   ],
+  // The free course's videos — the signed-out watch journeys' fixtures
+  // (prev/next navigation and the "Find your next course" band on
+  // free-course pages). Mirrored by the real backend's e2e seed.
+  [FREE_COURSE_ID]: [
+    {
+      id: 'a1b2c3d4-0000-4000-8000-000000000005',
+      title: 'Free Starter — Welcome Aboard',
+      url: 'https://www.youtube.com/watch?v=bjgqwBQ8-7g',
+      thumbnail: 'https://i.ytimg.com/vi/bjgqwBQ8-7g/hqdefault.jpg',
+      watched: false,
+      progressSecs: 0,
+    },
+    {
+      id: 'a1b2c3d4-0000-4000-8000-000000000006',
+      title: 'Free Starter — Your First App',
+      url: 'https://www.youtube.com/watch?v=DN22xptfnes',
+      thumbnail: 'https://i.ytimg.com/vi/DN22xptfnes/hqdefault.jpg',
+      watched: false,
+      progressSecs: 0,
+    },
+  ],
 }
 
 /**

@@ -63,8 +63,10 @@ interface PlanSummary {
   isActive: boolean
 }
 
-/** A course as returned by the API: course fields + its linked active plans. */
+/** A course as returned by the API: course fields + freeness + its linked active plans. */
 interface CourseWithPlans extends Course {
+  /** Derived from the linked free plan — the real backend stores it on the course. */
+  isFree: boolean
   plans: PlanSummary[]
 }
 
@@ -178,9 +180,9 @@ function plansForCourse(courseId: string): PlanSummary[] {
     }))
 }
 
-/** A course with its commercial info attached. */
+/** A course with its commercial info (and derived freeness) attached. */
 function courseWithPlans(course: Course): CourseWithPlans {
-  return { ...course, plans: plansForCourse(course.id) }
+  return { ...course, isFree: isFreeCourse(course.id), plans: plansForCourse(course.id) }
 }
 
 /** The catalog sorted by sortOrder (the order courses are published). */
@@ -437,13 +439,18 @@ async function handleSubscriptions(req: IncomingMessage, res: ServerResponse) {
 }
 
 /**
- * Public syllabus (no auth): serves the static seed. Only titles matter for
- * the locked preview on the course detail page; progress is per-session and
- * never exposed here.
+ * Public syllabus (no auth): serves the static seed with the real backend's
+ * `isLocked` contract — a free course's videos are unlocked for everyone (the
+ * mock seed has no teasers, so "free" is the only unlock path), everything
+ * else is locked. Progress is per-session and never exposed here.
  */
 function handlePublicSyllabus(courseId: string, res: ServerResponse) {
   const videos = seedVideos[courseId] ?? []
-  sendJson(res, 200, { success: true, data: videos })
+  const isLocked = !isFreeCourse(courseId)
+  sendJson(res, 200, {
+    success: true,
+    data: videos.map((video) => ({ ...video, isLocked })),
+  })
 }
 
 /**
@@ -464,12 +471,7 @@ function handlePublicVideo(courseId: string, videoId: string, res: ServerRespons
   if (!video) {
     return sendJson(res, 404, { success: false, error: 'Video not found' })
   }
-  const isFreeCourse = state.planLinks.some(
-    (link) =>
-      link.courseId === courseId &&
-      state.plans.some((p) => p.id === link.planId && p.isFree),
-  )
-  if (!isFreeCourse) {
+  if (!isFreeCourse(courseId)) {
     return sendJson(res, 403, { success: false, error: 'Subscription required' })
   }
   sendJson(res, 200, {
@@ -960,11 +962,21 @@ async function handleUpdateVideo(
 }
 
 /**
- * Dev convenience: clear per-session state (subscriptions + video progress).
- * Accepts an optional `{ sessionId }` JSON body to clear a single Clerk
+ * Dev convenience: clear per-session state (subscriptions + video progress)
+ * AND restore the global catalogue (course fields + created courses) to the
+ * seed. Accepts an optional `{ sessionId }` JSON body to clear a single Clerk
  * session's state (used by the e2e fixtures when several tests share one
  * worker-level sign-in); without it, every session is cleared — the same
  * semantics as a server restart.
+ *
+ * The catalogue reset matters because course fields (sortOrder, description,
+ * published/unlisted/free flags) and the course list itself are GLOBAL to
+ * this server, not per-session: an admin journey that mutates them and then
+ * fails mid-test would otherwise poison every later test (a wrong catalogue
+ * order, a stale description, a leaked created course). Restoring on every
+ * reset gives those journeys the same fresh start the per-session state gets.
+ * Caveat: this makes concurrent admin-catalogue mutations against one mock
+ * server unsafe — the e2e suite runs serially (CI and locally).
  */
 async function handleReset(req: IncomingMessage, res: ServerResponse) {
   const body = await readBody(req)
@@ -978,6 +990,8 @@ async function handleReset(req: IncomingMessage, res: ServerResponse) {
     state.videosBySession.clear()
     state.adminBySession.clear()
   }
+  state.courses = structuredClone(seedCourses)
+  state.planLinks = structuredClone(seedPlanLinks)
   sendJson(res, 200, { success: true })
 }
 

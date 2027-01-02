@@ -17,11 +17,11 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/app/lib/courses', () => ({
   fetchCourse: vi.fn(),
-  fetchCatalog: vi.fn(),
-  fetchCourses: vi.fn(),
+  fetchSuggestedCourses: vi.fn(),
 }))
 vi.mock('@/app/lib/courseVideos', () => ({
   fetchCourseVideos: vi.fn(),
+  fetchCourseSyllabus: vi.fn(),
   fetchPublicCourseVideo: vi.fn(),
 }))
 vi.mock('@/app/components/organisms/YoutubePlayer', () => ({
@@ -52,8 +52,12 @@ vi.mock('@/app/components/organisms/CourseCatalogCard', () => ({
 }))
 
 import { auth } from '@clerk/nextjs/server'
-import { fetchCourse, fetchCatalog, fetchCourses } from '@/app/lib/courses'
-import { fetchCourseVideos, fetchPublicCourseVideo } from '@/app/lib/courseVideos'
+import { fetchCourse, fetchSuggestedCourses } from '@/app/lib/courses'
+import {
+  fetchCourseVideos,
+  fetchCourseSyllabus,
+  fetchPublicCourseVideo,
+} from '@/app/lib/courseVideos'
 import CourseVideoPage from '@/app/courses/[id]/videos/[videoId]/page'
 import type { Course, PlanSummary } from '@/app/types/course'
 import type { Video } from '@/app/types/video'
@@ -104,33 +108,13 @@ const PAID_PLAN: PlanSummary = {
   isActive: true,
 }
 
-const ACTIVATION_CODE_ONLY_PLAN: PlanSummary = {
-  id: 'plan-uuid-code',
-  name: 'Invite only',
-  pricePence: null,
-  billingInterval: null,
-  isFree: false,
-  isActive: true,
-}
-
-const FREE_PLAN: PlanSummary = {
-  id: 'plan-uuid-free',
-  name: 'Free Starter',
-  pricePence: null,
-  billingInterval: null,
-  isFree: true,
-  isActive: true,
-}
-
-/** A course payable by subscription card — the only kind "Learn more" lists. */
+/** A course payable by subscription card — the only kind the suggestions list. */
 const PAYABLE_COURSE: Course = {
   ...FREE_COURSE,
   id: 'course-uuid-payable',
   title: 'Payable Course',
   plans: [PAID_PLAN],
 }
-
-const EMPTY_CATALOG = { courses: [] as Course[], hasMore: false, total: 0, offset: 0, limit: 20 }
 
 function makeParams(videoId = VIDEO_ID) {
   return { params: Promise.resolve({ id: COURSE_ID, videoId }) }
@@ -146,8 +130,8 @@ describe('Course video page (watch)', () => {
     vi.mocked(fetchCourse).mockResolvedValue(PAID_COURSE)
     vi.mocked(fetchPublicCourseVideo).mockResolvedValue({ status: 'ok', video: MOCK_VIDEO })
     vi.mocked(fetchCourseVideos).mockResolvedValue({ ...MOCK_VIDEO, progressSecs: 42 } as never)
-    vi.mocked(fetchCatalog).mockResolvedValue(EMPTY_CATALOG)
-    vi.mocked(fetchCourses).mockResolvedValue(EMPTY_CATALOG)
+    vi.mocked(fetchSuggestedCourses).mockResolvedValue([])
+    vi.mocked(fetchCourseSyllabus).mockResolvedValue([])
   })
 
   afterEach(() => {
@@ -229,153 +213,172 @@ describe('Course video page (watch)', () => {
     })
   })
 
-  describe('signed out — free course "Learn more" catalog', () => {
+  describe('signed out — "Find your next course" band', () => {
     beforeEach(() => {
       vi.mocked(fetchCourse).mockResolvedValue(FREE_COURSE)
     })
 
-    it('lists only courses with a payable subscription plan', async () => {
-      vi.mocked(fetchCatalog).mockResolvedValue({
-        ...EMPTY_CATALOG,
-        courses: [
-          PAYABLE_COURSE,
-          {
-            ...FREE_COURSE,
-            id: 'course-uuid-code-only',
-            title: 'Invite Only Course',
-            plans: [ACTIVATION_CODE_ONLY_PLAN],
-          },
-          {
-            ...FREE_COURSE,
-            id: 'course-uuid-free-plan',
-            title: 'Free Plan Course',
-            plans: [FREE_PLAN],
-          },
-          { ...FREE_COURSE, id: 'course-uuid-no-plans', title: 'No Plans Course' },
-        ],
-        total: 4,
-      })
+    it('renders the suggested courses below the player', async () => {
+      vi.mocked(fetchSuggestedCourses).mockResolvedValue([PAYABLE_COURSE])
 
       render(await CourseVideoPage(makeParams()))
 
-      expect(screen.getByRole('heading', { name: 'Learn more' })).toBeTruthy()
+      expect(screen.getByRole('heading', { name: 'Find your next course' })).toBeTruthy()
       const cards = screen.getAllByTestId('catalog-card')
       expect(cards).toHaveLength(1)
       expect(cards[0].getAttribute('data-course-id')).toBe('course-uuid-payable')
-      // Signed out: no ownership lookup is attempted.
-      expect(fetchCourses).not.toHaveBeenCalled()
     })
 
-    it('hides the section when no course is payable', async () => {
-      vi.mocked(fetchCatalog).mockResolvedValue({
-        ...EMPTY_CATALOG,
-        courses: [
-          {
-            ...FREE_COURSE,
-            id: 'course-uuid-code-only',
-            title: 'Invite Only Course',
-            plans: [ACTIVATION_CODE_ONLY_PLAN],
-          },
-        ],
-        total: 1,
-      })
-
+    it('excludes the current course and skips the ownership lookup when signed out', async () => {
       render(await CourseVideoPage(makeParams()))
 
-      expect(screen.queryByRole('heading', { name: 'Learn more' })).toBeNull()
+      expect(fetchSuggestedCourses).toHaveBeenCalledWith({
+        excludeCourseId: COURSE_ID,
+        userId: null,
+      })
+    })
+
+    it('hides the band when there are no suggestions', async () => {
+      render(await CourseVideoPage(makeParams()))
+
+      expect(screen.queryByRole('heading', { name: 'Find your next course' })).toBeNull()
       expect(screen.queryAllByTestId('catalog-card')).toHaveLength(0)
     })
 
-    it('hides the section when the catalog fetch fails', async () => {
-      vi.mocked(fetchCatalog).mockRejectedValue(new Error('Service unavailable'))
+    it('hides the band when the suggestion fetch fails', async () => {
+      vi.mocked(fetchSuggestedCourses).mockRejectedValue(new Error('Service unavailable'))
 
       render(await CourseVideoPage(makeParams()))
 
       expect(player()).toBeTruthy()
-      expect(screen.queryByRole('heading', { name: 'Learn more' })).toBeNull()
+      expect(screen.queryByRole('heading', { name: 'Find your next course' })).toBeNull()
     })
 
-    it('is not shown for a paid course\'s teaser video', async () => {
+    it('also shows the band on a paid course\'s teaser video', async () => {
       vi.mocked(fetchCourse).mockResolvedValue(PAID_COURSE)
+      vi.mocked(fetchSuggestedCourses).mockResolvedValue([PAYABLE_COURSE])
 
       render(await CourseVideoPage(makeParams()))
 
-      expect(fetchCatalog).not.toHaveBeenCalled()
-      expect(screen.queryByRole('heading', { name: 'Learn more' })).toBeNull()
+      expect(screen.getByRole('heading', { name: 'Find your next course' })).toBeTruthy()
       expect(screen.getByText(/this is a free preview/i)).toBeTruthy()
-    })
-
-    it('is not shown for subscription videos', async () => {
-      vi.mocked(fetchCourse).mockResolvedValue(PAID_COURSE)
-
-      render(await CourseVideoPage(makeParams(OTHER_VIDEO_ID)))
-
-      expect(fetchCatalog).not.toHaveBeenCalled()
-      expect(screen.queryByRole('heading', { name: 'Learn more' })).toBeNull()
     })
   })
 
-  describe('signed in — free course "Learn more" catalog', () => {
+  describe('signed in — "Find your next course" band', () => {
     beforeEach(() => {
       vi.mocked(auth).mockResolvedValue({ userId: 'user-1' } as never)
       vi.mocked(fetchCourse).mockResolvedValue(FREE_COURSE)
+      vi.mocked(fetchSuggestedCourses).mockResolvedValue([PAYABLE_COURSE])
     })
 
-    it('shows the same section, minus the current and owned courses', async () => {
-      vi.mocked(fetchCatalog).mockResolvedValue({
-        ...EMPTY_CATALOG,
-        courses: [
-          PAYABLE_COURSE,
-          {
-            ...FREE_COURSE,
-            id: 'course-uuid-owned',
-            title: 'Owned Course',
-            plans: [PAID_PLAN],
-          },
-          {
-            ...FREE_COURSE,
-            id: COURSE_ID,
-            title: 'This Free Course',
-            plans: [PAID_PLAN],
-          },
-        ],
-        total: 3,
-      })
-      vi.mocked(fetchCourses).mockResolvedValue({
-        ...EMPTY_CATALOG,
-        courses: [
-          {
-            ...FREE_COURSE,
-            id: 'course-uuid-owned',
-            title: 'Owned Course',
-            plans: [PAID_PLAN],
-          },
-        ],
-        total: 1,
-      })
-
+    it('passes the viewer id so owned courses are excluded upstream', async () => {
       render(await CourseVideoPage(makeParams()))
 
-      expect(screen.getByRole('heading', { name: 'Learn more' })).toBeTruthy()
+      expect(fetchSuggestedCourses).toHaveBeenCalledWith({
+        excludeCourseId: COURSE_ID,
+        userId: 'user-1',
+      })
+      expect(screen.getByRole('heading', { name: 'Find your next course' })).toBeTruthy()
       const cards = screen.getAllByTestId('catalog-card')
       expect(cards).toHaveLength(1)
       expect(cards[0].getAttribute('data-course-id')).toBe('course-uuid-payable')
     })
+  })
 
-    it('still lists payable courses when the ownership lookup fails', async () => {
-      vi.mocked(fetchCatalog).mockResolvedValue({
-        ...EMPTY_CATALOG,
-        courses: [PAYABLE_COURSE],
-        total: 1,
-      })
-      vi.mocked(fetchCourses).mockRejectedValue(new Error('Service unavailable'))
+  describe('previous/next video navigation', () => {
+    const syllabusWithNeighbours: Video[] = [
+      { ...MOCK_VIDEO, id: 'vid-0', title: 'Week 0', isLocked: false },
+      { ...MOCK_VIDEO, isLocked: false },
+      { ...MOCK_VIDEO, id: 'vid-2', title: 'Week 2', isLocked: false },
+    ]
+
+    it('links to the previous and next video of the course (signed out)', async () => {
+      vi.mocked(fetchCourse).mockResolvedValue(FREE_COURSE)
+      vi.mocked(fetchCourseSyllabus).mockResolvedValue(syllabusWithNeighbours)
 
       render(await CourseVideoPage(makeParams()))
 
-      expect(screen.getByRole('heading', { name: 'Learn more' })).toBeTruthy()
-      const cards = screen.getAllByTestId('catalog-card')
-      expect(cards).toHaveLength(1)
-      expect(cards[0].getAttribute('data-course-id')).toBe('course-uuid-payable')
+      const prev = screen.getByRole('link', { name: /previous video/i })
+      expect(prev.getAttribute('href')).toBe(`/courses/${COURSE_ID}/videos/vid-0`)
+      expect(prev.getAttribute('aria-label')).toBe('Previous video: Week 0')
+      const next = screen.getByRole('link', { name: /next video/i })
+      expect(next.getAttribute('href')).toBe(`/courses/${COURSE_ID}/videos/vid-2`)
+      expect(next.getAttribute('aria-label')).toBe('Next video: Week 2')
+    })
+
+    it('skips locked videos when looking for neighbours', async () => {
+      vi.mocked(fetchCourse).mockResolvedValue(FREE_COURSE)
+      vi.mocked(fetchCourseSyllabus).mockResolvedValue([
+        { ...MOCK_VIDEO, id: 'vid-0', title: 'Week 0', isLocked: true },
+        { ...MOCK_VIDEO, isLocked: false },
+        { ...MOCK_VIDEO, id: 'vid-2', title: 'Week 2', isLocked: true },
+        { ...MOCK_VIDEO, id: 'vid-3', title: 'Week 3', isLocked: false },
+      ])
+
+      render(await CourseVideoPage(makeParams()))
+
+      expect(screen.queryByRole('link', { name: /previous video/i })).toBeNull()
+      const next = screen.getByRole('link', { name: /next video/i })
+      expect(next.getAttribute('href')).toBe(`/courses/${COURSE_ID}/videos/vid-3`)
+    })
+
+    it('shows only the next button on the first video', async () => {
+      vi.mocked(fetchCourse).mockResolvedValue(FREE_COURSE)
+      vi.mocked(fetchCourseSyllabus).mockResolvedValue([
+        { ...MOCK_VIDEO, isLocked: false },
+        { ...MOCK_VIDEO, id: 'vid-2', title: 'Week 2', isLocked: false },
+      ])
+
+      render(await CourseVideoPage(makeParams()))
+
+      expect(screen.queryByRole('link', { name: /previous video/i })).toBeNull()
+      expect(screen.getByRole('link', { name: /next video/i })).toBeTruthy()
+    })
+
+    it('shows only the previous button on the last video', async () => {
+      vi.mocked(fetchCourse).mockResolvedValue(FREE_COURSE)
+      vi.mocked(fetchCourseSyllabus).mockResolvedValue([
+        { ...MOCK_VIDEO, id: 'vid-0', title: 'Week 0', isLocked: false },
+        { ...MOCK_VIDEO, isLocked: false },
+      ])
+
+      render(await CourseVideoPage(makeParams()))
+
+      expect(screen.getByRole('link', { name: /previous video/i })).toBeTruthy()
+      expect(screen.queryByRole('link', { name: /next video/i })).toBeNull()
+    })
+
+    it('hides the navigation when the syllabus fetch fails', async () => {
+      vi.mocked(fetchCourse).mockResolvedValue(FREE_COURSE)
+      vi.mocked(fetchCourseSyllabus).mockRejectedValue(new Error('Service unavailable'))
+
+      render(await CourseVideoPage(makeParams()))
+
+      expect(player()).toBeTruthy()
+      expect(screen.queryByRole('navigation')).toBeNull()
+    })
+
+    it('navigates through the authenticated playlist for signed-in viewers', async () => {
+      vi.mocked(auth).mockResolvedValue({ userId: 'user-1' } as never)
+      vi.mocked(fetchCourseVideos).mockImplementation((async (
+        _courseId: string,
+        videoId?: string,
+      ) =>
+        videoId
+          ? { ...MOCK_VIDEO, id: 'vid-2', progressSecs: 0 }
+          : [
+              { ...MOCK_VIDEO, id: 'vid-1', isLocked: false },
+              { ...MOCK_VIDEO, id: 'vid-2', isLocked: false },
+              { ...MOCK_VIDEO, id: 'vid-3', title: 'Week 3', isLocked: true },
+            ]) as never)
+
+      render(await CourseVideoPage(makeParams('vid-2')))
+
+      const prev = screen.getByRole('link', { name: /previous video/i })
+      expect(prev.getAttribute('href')).toBe(`/courses/${COURSE_ID}/videos/vid-1`)
+      // vid-3 is drip-locked — no next button rather than a link to a lock.
+      expect(screen.queryByRole('link', { name: /next video/i })).toBeNull()
     })
   })
 

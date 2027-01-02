@@ -41,6 +41,20 @@ export class HomeSignedInPage {
   }
 
   /**
+   * The catalogue card titles in display order — the sort-order assertion
+   * surface (the backend lists courses by sortOrder, ties by createdAt).
+   */
+  async courseCardOrder(): Promise<string[]> {
+    const cards = this.page.locator('a[href^="/courses/"][aria-label]')
+    const count = await cards.count()
+    const titles: string[] = []
+    for (let i = 0; i < count; i++) {
+      titles.push((await cards.nth(i).getAttribute('aria-label')) ?? '')
+    }
+    return titles
+  }
+
+  /**
    * Hide the Next.js dev indicator (rendered in nextjs-portal's shadow DOM,
    * dev-only) so it can't make screenshots flaky.
    */

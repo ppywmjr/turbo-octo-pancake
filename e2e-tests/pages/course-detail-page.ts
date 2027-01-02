@@ -27,6 +27,8 @@ export class CourseDetailPage {
   readonly syllabusHeading: Locator
   /** Enrolled-only "Videos" heading (h3, above the video card grid). */
   readonly videosHeading: Locator
+  /** "Find your next course" band heading (h3, bottom of the page). */
+  readonly suggestionsHeading: Locator
 
   constructor(page: Page) {
     this.page = page
@@ -35,6 +37,17 @@ export class CourseDetailPage {
     this.activateCodeButton = page.getByRole('button', { name: 'Have a code?' })
     this.syllabusHeading = page.getByRole('heading', { name: "What you'll learn", level: 3 })
     this.videosHeading = page.getByRole('heading', { name: 'Videos', level: 3 })
+    this.suggestionsHeading = page.getByRole('heading', { name: 'Find your next course', level: 3 })
+  }
+
+  /**
+   * A course card in the "Find your next course" band (the whole card is a
+   * link to the course detail page, labelled with the course title). Assert
+   * `suggestionsHeading` is visible first — the card names are unique on the
+   * page, so the band heading is what ties them together.
+   */
+  suggestionCard(name: string): Locator {
+    return this.page.getByRole('link', { name })
   }
 
   /** Navigate to a course's detail page. */

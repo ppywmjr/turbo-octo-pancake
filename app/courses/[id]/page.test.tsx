@@ -30,10 +30,18 @@ vi.mock('next/link', () => ({
 vi.mock('@/app/lib/courses', () => ({
   fetchCourse: vi.fn(),
   fetchCourses: vi.fn(),
+  fetchSuggestedCourses: vi.fn(),
 }))
 vi.mock('@/app/lib/courseVideos', () => ({
   fetchCourseVideos: vi.fn(),
   fetchCourseSyllabus: vi.fn(),
+}))
+vi.mock('@/app/components/organisms/CourseCatalogCard', () => ({
+  default: ({ course }: { course: { id: string; title: string } }) => (
+    <div data-testid="catalog-card" data-course-id={course.id}>
+      <span>{course.title}</span>
+    </div>
+  ),
 }))
 vi.mock('@/app/components/molecules/SubscribeActions', () => ({
   default: ({ planId, isSignedIn, canPurchase }: { planId: string; isSignedIn: boolean; canPurchase: boolean }) => (
@@ -75,7 +83,7 @@ vi.mock('@/app/components/organisms/YoutubePlayer', () => ({
 }))
 
 import { auth } from '@clerk/nextjs/server'
-import { fetchCourse, fetchCourses } from '@/app/lib/courses'
+import { fetchCourse, fetchCourses, fetchSuggestedCourses } from '@/app/lib/courses'
 import { fetchCourseVideos, fetchCourseSyllabus } from '@/app/lib/courseVideos'
 import CourseDetailPage from '@/app/courses/[id]/page'
 import type { Course, PlanSummary } from '@/app/types/course'
@@ -155,6 +163,7 @@ describe('Course detail page', () => {
     })
     vi.mocked(fetchCourseVideos as (courseId: string) => Promise<Video[]>).mockResolvedValue(MOCK_VIDEOS)
     vi.mocked(fetchCourseSyllabus).mockResolvedValue(MOCK_VIDEOS)
+    vi.mocked(fetchSuggestedCourses).mockResolvedValue([])
   })
 
   afterEach(() => {
@@ -619,6 +628,59 @@ describe('Course detail page', () => {
       render(await CourseDetailPage(makeParams()))
 
       expect(screen.queryByTestId('subscribe-actions')).toBeNull()
+    })
+  })
+
+  // ── "Find your next course" band ────────────────────────────────────────────
+
+  describe('"Find your next course" band', () => {
+    const SUGGESTED_COURSE: Course = {
+      id: 'course-uuid-other',
+      title: 'Pointe Essentials',
+      description: null,
+      thumbnail: null,
+      sortOrder: 1,
+      isFree: false,
+      teaserVideo: null,
+      plans: [MOCK_PLAN],
+    }
+
+    it('renders the suggested courses at the bottom of the page', async () => {
+      vi.mocked(fetchSuggestedCourses).mockResolvedValue([SUGGESTED_COURSE])
+
+      render(await CourseDetailPage(makeParams()))
+
+      expect(screen.getByRole('heading', { name: 'Find your next course' })).toBeTruthy()
+      expect(
+        screen.getByTestId('catalog-card').getAttribute('data-course-id'),
+      ).toBe('course-uuid-other')
+    })
+
+    it('asks for suggestions excluding the current course, passing the viewer id when signed in', async () => {
+      vi.mocked(auth).mockResolvedValue({ userId: 'user-1' } as never)
+
+      render(await CourseDetailPage(makeParams()))
+
+      expect(fetchSuggestedCourses).toHaveBeenCalledWith({
+        excludeCourseId: 'course-uuid-ballet',
+        userId: 'user-1',
+      })
+    })
+
+    it('hides the band when there are no suggestions', async () => {
+      render(await CourseDetailPage(makeParams()))
+
+      expect(screen.queryByRole('heading', { name: 'Find your next course' })).toBeNull()
+      expect(screen.queryAllByTestId('catalog-card')).toHaveLength(0)
+    })
+
+    it('hides the band when the suggestions fetch fails', async () => {
+      vi.mocked(fetchSuggestedCourses).mockRejectedValue(new Error('Service unavailable'))
+
+      render(await CourseDetailPage(makeParams()))
+
+      expect(screen.getByRole('heading', { name: MOCK_COURSE.title })).toBeTruthy()
+      expect(screen.queryByRole('heading', { name: 'Find your next course' })).toBeNull()
     })
   })
 })

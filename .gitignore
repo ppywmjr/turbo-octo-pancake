@@ -56,3 +56,5 @@ next-env.d.ts
 # Stryker mutation testing
 .stryker-tmp/
 reports/
+# Clerk static-asset cache (e2e-tests/clerk-asset-cache.ts) — regenerated per Clerk version
+e2e-tests/.clerk-cache/

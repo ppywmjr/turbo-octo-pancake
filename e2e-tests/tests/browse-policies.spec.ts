@@ -1,4 +1,6 @@
-import { test, expect } from '@playwright/test'
+// The shared fixture's test (not @playwright/test's) so the Clerk static-asset
+// cache auto-fixture applies — the app shell loads Clerk's UI on every page.
+import { test, expect } from '../fixtures'
 import { HomePage } from '../pages/home-page'
 import { PolicyPage } from '../pages/policy-page'
 

@@ -1,17 +1,23 @@
-import { test, expect } from '@playwright/test'
+// The shared fixture's test (not @playwright/test's) so the Clerk static-asset
+// cache auto-fixture applies — the signed-out home still loads Clerk's UI.
+import { test, expect } from '../fixtures'
 import { expectScreenshot } from '../vrt'
 import { HomePage } from '../pages/home-page'
 import { CourseDetailPage } from '../pages/course-detail-page'
+import { VideoPlayerPage } from '../pages/video-player-page'
 import { ClerkSignInModal } from '../pages/clerk-sign-in-modal'
+import { stubYouTube } from '../youtube-stub'
 import {
   COURSE_DESCRIPTION,
   COURSE_NAME,
   COURSE_PRICE,
+  FREE_COURSE_VIDEO_TITLES,
   FREE_PLAN_NAME,
   IN_PROGRESS_VIDEO_TITLE,
   UNTOUCHED_VIDEO_TITLE,
   WATCHED_VIDEO_TITLE,
   courseIdFromHref,
+  videoIdFromHref,
 } from '../test-data'
 
 /**
@@ -117,6 +123,65 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
     // same reason as above.
     await home.hideDevIndicator()
     await expectScreenshot(courseDetail.mainContent, 'course-detail-signed-out.png')
+  })
+
+  test('watches the free course with prev/next navigation and the Find your next course band', async ({
+    page,
+  }) => {
+    const home = new HomePage(page)
+    const courseDetail = new CourseDetailPage(page)
+    const player = new VideoPlayerPage(page)
+    const [firstTitle, secondTitle] = FREE_COURSE_VIDEO_TITLES
+
+    // This journey asserts navigation, not playback — serve the deterministic
+    // player shim so the watch pages don't hit the real YouTube CDN.
+    await stubYouTube(page)
+
+    // ── Stage 1: Free course detail (Signed Out) ──────────────────────────
+    await home.goto()
+    await home.openCourse(FREE_PLAN_NAME)
+
+    // Every lesson of a free course is open — the preview grid links to the
+    // player pages instead of showing padlocks.
+    const firstCard = courseDetail.videoCardByTitle(firstTitle)
+    await expect(firstCard).toBeVisible()
+    const freeCourseId = courseIdFromHref(new URL(page.url()).pathname)
+
+    // "Find your next course" band at the bottom: the payable course, minus
+    // this free one (free plans are not payable subscriptions).
+    await expect(courseDetail.suggestionsHeading).toBeVisible()
+    await expect(courseDetail.suggestionCard(COURSE_NAME)).toBeVisible()
+
+    // ── Stage 2: First video — no Previous, Next points at lesson two ─────
+    const firstVideoId = await courseDetail.videoIdByTitle(firstTitle)
+    await courseDetail.openVideo(freeCourseId, firstVideoId)
+    await page.waitForURL(`**/courses/${freeCourseId}/videos/${firstVideoId}`)
+
+    await expect(player.heading(FREE_PLAN_NAME, firstTitle)).toBeVisible()
+    // A free video needs no subscription — no unlock CTA on the page.
+    await expect(page.getByText(/this is a free preview/i)).toHaveCount(0)
+
+    // First video of the course: only "Next video" is offered.
+    await expect(player.prevVideoLink()).toHaveCount(0)
+    const nextLink = player.nextVideoLink()
+    await expect(nextLink).toBeVisible()
+    const secondVideoId = videoIdFromHref(await nextLink.getAttribute('href'))
+
+    // The band also lives on the watch page, below the player.
+    await expect(
+      page.getByRole('heading', { name: 'Find your next course', level: 3 }),
+    ).toBeVisible()
+    await expect(page.getByRole('link', { name: COURSE_NAME })).toBeVisible()
+
+    // ── Stage 3: Second video — Previous points back, no Next ─────────────
+    await nextLink.click()
+    await page.waitForURL(`**/courses/${freeCourseId}/videos/${secondVideoId}`)
+
+    await expect(player.heading(FREE_PLAN_NAME, secondTitle)).toBeVisible()
+    const prevLink = player.prevVideoLink()
+    await expect(prevLink).toBeVisible()
+    expect(videoIdFromHref(await prevLink.getAttribute('href'))).toBe(firstVideoId)
+    await expect(player.nextVideoLink()).toHaveCount(0)
   })
 
   test('clicking a subscribe action while signed out prompts sign-in first', async ({ page }) => {
