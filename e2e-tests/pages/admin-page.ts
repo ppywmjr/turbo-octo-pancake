@@ -133,6 +133,15 @@ export class AdminPage {
     return this.videoRow(title).getByText(badge, { exact: true })
   }
 
+  /**
+   * The video manager region. The course page also renders the CourseDetails
+   * form with its own Save/Discard/"Unsaved changes" controls, so the
+   * toolbar locators below are scoped here to stay unambiguous.
+   */
+  videoManagerSection(): Locator {
+    return this.page.getByRole('region', { name: 'Video manager' })
+  }
+
   // Toolbar.
   addExistingButton(): Locator {
     return this.page.getByRole('button', { name: 'Add existing video' })
@@ -143,15 +152,15 @@ export class AdminPage {
   }
 
   discardButton(): Locator {
-    return this.page.getByRole('button', { name: 'Discard' })
+    return this.videoManagerSection().getByRole('button', { name: 'Discard' })
   }
 
   saveButton(): Locator {
-    return this.page.getByRole('button', { name: /Save changes|Saved|Saving/ })
+    return this.videoManagerSection().getByRole('button', { name: /Save changes|Saved|Saving/ })
   }
 
   unsavedChanges(): Locator {
-    return this.page.getByText('Unsaved changes')
+    return this.videoManagerSection().getByText('Unsaved changes')
   }
 
   /** Click Save and wait until the draft is committed (button flips to Saved). */
@@ -231,5 +240,64 @@ export class AdminPage {
   /** A library row's "Detached" badge. */
   libraryDetachedBadge(title: string): Locator {
     return this.libraryRow(title).getByText('Detached', { exact: true })
+  }
+
+  // ── Course details form (above the video manager) ───────────────────────
+
+  /** The "Course details" section on /admin/courses/[id]. */
+  courseDetailsSection(): Locator {
+    return this.page.getByRole('region', { name: 'Course details' })
+  }
+
+  detailsDescriptionInput(): Locator {
+    return this.courseDetailsSection().getByLabel('Course description')
+  }
+
+  publishedCheckbox(): Locator {
+    return this.courseDetailsSection().getByLabel('Published')
+  }
+
+  detailsSaveButton(): Locator {
+    return this.courseDetailsSection().getByRole('button', { name: /Save details|Saved|Saving/ })
+  }
+
+  detailsNotice(): Locator {
+    return this.courseDetailsSection().getByText('Course details saved.')
+  }
+
+  /**
+   * Click Save details and wait for the save to complete (button flips back
+   * to "Saved") AND the saved notice to show. Waiting on the notice alone
+   * would pass instantly on a second save, since the first save's notice is
+   * still on screen.
+   */
+  async saveDetails(): Promise<void> {
+    await this.detailsSaveButton().click()
+    await expect(this.detailsSaveButton()).toHaveText('Saved', { timeout: 30_000 })
+    await expect(this.detailsNotice()).toBeVisible({ timeout: 30_000 })
+  }
+
+  /** The publish confirmation panel shown before a draft goes live (D5). */
+  publishConfirmDialog(): Locator {
+    return this.page.getByRole('alertdialog', { name: 'Confirm publishing' })
+  }
+
+  // ── Per-row video edit modal (existing videos, D6) ─────────────────────
+
+  /** A manager row's Edit button (aria-label "Edit {title}"). */
+  editVideoButton(title: string): Locator {
+    return this.page.getByRole('button', { name: `Edit ${title}`, exact: true })
+  }
+
+  editVideoDialog(): Locator {
+    return this.page.getByRole('dialog')
+  }
+
+  /** Open a row's edit modal, change the title, and confirm into the draft. */
+  async renameVideoInDraft(from: string, to: string): Promise<void> {
+    await this.editVideoButton(from).click()
+    const dialog = this.editVideoDialog()
+    await dialog.getByLabel('Title', { exact: true }).fill(to)
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click()
   }
 }

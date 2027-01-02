@@ -9,7 +9,8 @@ import type { VideoDraft } from '@/app/types/admin'
  * One row of the course video draft: drag handle (pointer + keyboard via
  * dnd-kit), position number, thumbnail, title/URL, and the per-row actions —
  * set/unset teaser, move up/down (the no-drag fallback, and the most precise
- * way to reorder on touch), detach.
+ * way to reorder on touch), detach, and edit (existing videos only — the
+ * parent opens CourseVideoEditModal and the edit lands in the draft).
  *
  * Draft-aware: rows may be not-yet-created ("New" badge); positions come from
  * the draft index, not the server.
@@ -26,6 +27,8 @@ interface VideoSortableRowProps {
   onSetTeaser: () => void
   onUnsetTeaser: () => void
   onDetach: () => void
+  /** Opens the draft edit modal. Omitted for not-yet-created rows. */
+  onEdit?: () => void
 }
 
 const ACTION_CLASS =
@@ -42,6 +45,7 @@ export default function VideoSortableRow({
   onSetTeaser,
   onUnsetTeaser,
   onDetach,
+  onEdit,
 }: VideoSortableRowProps) {
   const {
     attributes,
@@ -135,6 +139,17 @@ export default function VideoSortableRow({
         >
           ↓
         </button>
+        {onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            disabled={disabled}
+            aria-label={`Edit ${video.title}`}
+            className={`${ACTION_CLASS} text-[var(--color-text-muted)] hover:bg-[var(--color-surface)]`}
+          >
+            Edit
+          </button>
+        )}
         {isTeaser ? (
           <button
             type="button"

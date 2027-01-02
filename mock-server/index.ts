@@ -583,6 +583,56 @@ function handleAdminCourse(req: IncomingMessage, courseId: string, res: ServerRe
   sendJson(res, 200, { success: true, data: adminCourseShape(adminState, course) })
 }
 
+/**
+ * PATCH /admin/courses/:id — update course details (the /admin alias of the
+ * real backend's PATCH /courses/:id). Whitelisted editable fields only;
+ * an empty patch is a 400, mirroring the backend's "at least one field".
+ */
+async function handleUpdateCourse(
+  req: IncomingMessage,
+  courseId: string,
+  res: ServerResponse,
+) {
+  const body = await readBody(req)
+  const course = state.courses.find((c) => c.id === courseId)
+  if (!course) {
+    return sendJson(res, 404, { success: false, error: 'Course not found' })
+  }
+
+  let applied = false
+  if (typeof body.title === 'string' && body.title) {
+    course.title = body.title
+    applied = true
+  }
+  if (typeof body.description === 'string') {
+    course.description = body.description
+    applied = true
+  }
+  if (typeof body.thumbnail === 'string' && body.thumbnail) {
+    course.thumbnail = body.thumbnail
+    applied = true
+  }
+  if (typeof body.sortOrder === 'number' && Number.isInteger(body.sortOrder) && body.sortOrder >= 0) {
+    course.sortOrder = body.sortOrder
+    applied = true
+  }
+  if (typeof body.isPublished === 'boolean') {
+    course.isPublished = body.isPublished
+    applied = true
+  }
+  // isFree is accepted but not persisted here: the mock derives a course's
+  // freeness from its linked plans (isFreeCourse), not a course column, so
+  // there is nothing to write. The real backend stores it on the course.
+  if (typeof body.isFree === 'boolean') {
+    applied = true
+  }
+  if (!applied) {
+    return sendJson(res, 400, { success: false, error: 'At least one field is required' })
+  }
+
+  sendJson(res, 200, { success: true, data: adminCourseShape(getAdminState(req), course) })
+}
+
 /** GET /admin/courses/:id/videos — the ordered course videos. */
 function handleAdminCourseVideos(req: IncomingMessage, courseId: string, url: URL, res: ServerResponse) {
   const adminState = getAdminState(req)
@@ -909,6 +959,13 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     return handleAdminCourses(req, url, res)
   if (method === 'GET' && segments.length === 3 && segments[0] === 'admin' && segments[1] === 'courses')
     return handleAdminCourse(req, segments[2], res)
+  if (
+    method === 'PATCH' &&
+    segments.length === 3 &&
+    segments[0] === 'admin' &&
+    segments[1] === 'courses'
+  )
+    return handleUpdateCourse(req, segments[2], res)
   if (
     method === 'GET' &&
     segments.length === 4 &&

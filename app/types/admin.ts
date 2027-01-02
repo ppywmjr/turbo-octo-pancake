@@ -66,6 +66,32 @@ export interface VideoDraft {
   thumbnail: string
 }
 
+/**
+ * The editable course fields held by CourseDetailsForm's draft state
+ * (see project-planning/admin-course-details/PLAN.md, D2). teaserVideoId is
+ * deliberately absent — the teaser is managed in the video manager.
+ */
+export interface CourseDetailsDraft {
+  title: string
+  description: string
+  thumbnail: string
+  sortOrder: number
+  isPublished: boolean
+  isFree: boolean
+}
+
+/**
+ * Field edits on an EXISTING course video inside the video draft. Persisted
+ * by apply-draft (PATCH /admin/videos/:id per entry) on Save — never written
+ * directly from the row's Edit modal.
+ */
+export interface UpdatedVideoDraft {
+  videoId: string
+  title?: string
+  url?: string
+  thumbnail?: string
+}
+
 /** GET /me — the caller's profile including the admin flag. */
 export interface AdminProfile {
   id: string
