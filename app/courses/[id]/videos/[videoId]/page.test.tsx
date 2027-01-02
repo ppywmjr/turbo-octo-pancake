@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, within } from '@testing-library/react'
 
 vi.mock('server-only', () => ({}))
 vi.mock('@clerk/nextjs/server', () => ({
@@ -305,6 +305,37 @@ describe('Course video page (watch)', () => {
       const next = screen.getByRole('link', { name: /next video/i })
       expect(next.getAttribute('href')).toBe(`/courses/${COURSE_ID}/videos/vid-2`)
       expect(next.getAttribute('aria-label')).toBe('Next video: Week 2')
+    })
+
+    it('renders responsive labels: decorative arrows and a viewport-gated "video" word', async () => {
+      vi.mocked(fetchCourse).mockResolvedValue(FREE_COURSE)
+      vi.mocked(fetchCourseSyllabus).mockResolvedValue(syllabusWithNeighbours)
+
+      render(await CourseVideoPage(makeParams()))
+
+      const prevButton = screen.getByRole('link', { name: /previous video/i })
+      const nextButton = screen.getByRole('link', { name: /next video/i })
+      const prev = within(prevButton)
+      const next = within(nextButton)
+
+      // Both buttons share the same layout classes so they never wrap.
+      expect(prevButton.className).toContain('gap-2 whitespace-nowrap')
+      expect(nextButton.className).toContain('gap-2 whitespace-nowrap')
+
+      // The arrows are decorative — the buttons' aria-labels carry the meaning.
+      expect(prev.getByText('\u2190').getAttribute('aria-hidden')).toBe('true')
+      expect(next.getByText('\u2192').getAttribute('aria-hidden')).toBe('true')
+
+      // Base labels are always rendered...
+      expect(prev.getByText('Previous', { exact: true })).toBeTruthy()
+      expect(next.getByText('Next', { exact: true })).toBeTruthy()
+
+      // ...while the " video" word is display:none below its breakpoint:
+      // Previous needs ~430px of viewport, Next ~380px.
+      const prevWord = prev.getByText('video', { exact: true })
+      const nextWord = next.getByText('video', { exact: true })
+      expect(prevWord.className).toBe('hidden min-[480px]:inline')
+      expect(nextWord.className).toBe('hidden min-[400px]:inline')
     })
 
     it('skips locked videos when looking for neighbours', async () => {

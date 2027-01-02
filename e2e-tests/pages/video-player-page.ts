@@ -43,14 +43,40 @@ export class VideoPlayerPage {
     return this.page.getByText(time, { exact: true })
   }
 
-  /** The "← Previous video" button (hidden on the course's first video). */
+  /**
+   * The "← Previous" button (hidden on the course's first video). Its
+   * accessible name is always "Previous video: {title}" (aria-label), but the
+   * visible " video" word only renders at viewports ≥480px — see
+   * prevVideoWord().
+   */
   prevVideoLink(): Locator {
     return this.page.getByRole('link', { name: /Previous video/ })
   }
 
-  /** The "Next video →" button (hidden on the course's last video). */
+  /**
+   * The "Next →" button (hidden on the course's last video). Its accessible
+   * name is always "Next video: {title}" (aria-label), but the visible
+   * " video" word only renders at viewports ≥400px — see nextVideoWord().
+   */
   nextVideoLink(): Locator {
     return this.page.getByRole('link', { name: /Next video/ })
+  }
+
+  /**
+   * The conditional " video" word inside the Previous button — hidden below
+   * 480px so the two buttons fit side by side on narrow viewports.
+   */
+  prevVideoWord(): Locator {
+    return this.prevVideoLink().getByText('video', { exact: true })
+  }
+
+  /**
+   * The conditional " video" word inside the Next button — hidden below
+   * 400px ("Next" is shorter than "Previous", so it can afford the word
+   * earlier).
+   */
+  nextVideoWord(): Locator {
+    return this.nextVideoLink().getByText('video', { exact: true })
   }
 
   /** The Play button (its aria-label toggles to "Pause" while playing). */

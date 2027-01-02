@@ -268,8 +268,15 @@ function WatchLayout({
                 variant="secondary"
                 size="sm"
                 ariaLabel={`Previous video: ${prevVideo.title}`}
+                className="gap-2 whitespace-nowrap"
               >
-                ← Previous video
+                <span aria-hidden="true">←</span>
+                <span>
+                  Previous
+                  {/* "video" needs ~430px of viewport for both buttons to fit;
+                      show it from 480px up for safety margin */}
+                  <span className="hidden min-[480px]:inline"> video</span>
+                </span>
               </ButtonLink>
             ) : (
               <span />
@@ -280,8 +287,15 @@ function WatchLayout({
                 variant="secondary"
                 size="sm"
                 ariaLabel={`Next video: ${nextVideo.title}`}
+                className="gap-2 whitespace-nowrap"
               >
-                Next video →
+                <span>
+                  Next
+                  {/* "video" needs ~380px of viewport for both buttons to fit;
+                      show it from 400px up for safety margin */}
+                  <span className="hidden min-[400px]:inline"> video</span>
+                </span>
+                <span aria-hidden="true">→</span>
               </ButtonLink>
             ) : (
               <span />
