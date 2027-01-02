@@ -18,6 +18,11 @@ export interface AdminCourse {
   /** Unlisted courses are hidden from every catalogue list; direct link only
    *  (project-planning/unlisted-courses/PLAN.md). Only meaningful when published. */
   isUnlisted: boolean
+  /** Release behaviour: daily_drip courses release one video per day to each
+   *  subscriber's cohort and send a release email per day. */
+  releaseMode: 'instant' | 'daily_drip'
+  /** Daily release slots; null falls back to the video count. */
+  videoReleaseDayCount: number | null
   /** Number of videos attached to the course. */
   videoCount: number
   teaserVideo: { id: string; title: string; url: string; thumbnail: string } | null
@@ -94,6 +99,18 @@ export interface UpdatedVideoDraft {
   title?: string
   url?: string
   thumbnail?: string
+}
+
+/**
+ * A per-day Resend dashboard template for a drip course's release emails
+ * (GET /admin/courses/:id/drip-templates). dayIndex is 0-based; days without
+ * an entry fall back to the inline release email. resendTemplateId is the
+ * Resend template id (e.g. "tmpl_...") — the send API works by id, never by
+ * the template's dashboard name/alias.
+ */
+export interface DripEmailTemplateEntry {
+  dayIndex: number
+  resendTemplateId: string
 }
 
 /** GET /me — the caller's profile including the admin flag. */

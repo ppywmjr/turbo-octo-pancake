@@ -7,6 +7,7 @@ import type {
   AdminCourseVideo,
   AdminLibraryVideo,
   AdminProfile,
+  DripEmailTemplateEntry,
 } from '@/app/types/admin'
 import { serverFetch } from '@/app/lib/serverFetch'
 
@@ -107,6 +108,15 @@ export async function fetchAdminCourseVideos(
     `/admin/courses/${courseId}/videos?limit=100`,
   )
   return page?.data ?? null
+}
+
+/** The course's configured per-day drip email templates. */
+export async function fetchAdminDripEmailTemplates(
+  courseId: string,
+): Promise<DripEmailTemplateEntry[] | null> {
+  return adminGet<DripEmailTemplateEntry[]>(
+    `/admin/courses/${courseId}/drip-templates`,
+  )
 }
 
 /**
