@@ -84,13 +84,14 @@ describe('/api/admin/courses/[id]/drip-templates/[dayIndex]', () => {
     }
   })
 
-  it('PUT proxies the template id to the backend', async () => {
+  it('PUT proxies the trimmed template id to the backend', async () => {
     const { calls } = stubBackend({
       body: { success: true, data: { dayIndex: 1, resendTemplateId: 'tmpl_day2' } },
     })
 
+    // Padded input: the schema trims before proxying.
     const res = await PUT(
-      makeRequest('PUT', { resendTemplateId: 'tmpl_day2' }, COURSE_ID, '1'),
+      makeRequest('PUT', { resendTemplateId: '  tmpl_day2  ' }, COURSE_ID, '1'),
       makeParams(COURSE_ID, '1'),
     )
     const json = (await res.json()) as { data: { dayIndex: number } }
@@ -102,6 +103,21 @@ describe('/api/admin/courses/[id]/drip-templates/[dayIndex]', () => {
       url: `${BACKEND}/admin/courses/${COURSE_ID}/drip-templates/1`,
       body: { resendTemplateId: 'tmpl_day2' },
     })
+  })
+
+  it('PUT passes through a backend 404 with its status', async () => {
+    stubBackend({
+      status: 404,
+      body: { success: false, error: 'Course not found' },
+    })
+
+    const res = await PUT(
+      makeRequest('PUT', { resendTemplateId: 'tmpl_x' }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual({ success: false, error: 'Course not found' })
   })
 
   it('PUT returns 400 without a template id', async () => {
@@ -161,5 +177,40 @@ describe('/api/admin/courses/[id]/drip-templates/[dayIndex]', () => {
     )
 
     expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'Invalid course ID or day' })
+  })
+
+  it('DELETE returns 400 for an invalid course id', async () => {
+    stubBackend()
+
+    const res = await DELETE(
+      makeRequest('DELETE', undefined, 'not-a-uuid'),
+      makeParams('not-a-uuid'),
+    )
+
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'Invalid course ID or day' })
+  })
+
+  it('PUT passes through the gate error when there is no session', async () => {
+    signIn(null)
+    stubBackend()
+
+    const res = await PUT(
+      makeRequest('PUT', { resendTemplateId: 'tmpl_x' }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(401)
+    expect(await res.json()).toEqual({ error: 'Unauthorized' })
+  })
+
+  it('DELETE passes through the gate error for a non-admin', async () => {
+    stubBackend({ superAdmin: false, status: 403, body: { error: 'Forbidden' } })
+
+    const res = await DELETE(makeRequest('DELETE'), makeParams())
+
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ error: 'Forbidden' })
   })
 })

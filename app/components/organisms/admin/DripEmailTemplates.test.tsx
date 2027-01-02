@@ -148,4 +148,85 @@ describe('DripEmailTemplates', () => {
     expect(await screen.findByRole('alert')).toBeTruthy()
     expect(screen.getByRole('alert').textContent).toContain('Course not found')
   })
+
+  it('falls back to the status-code message when a failed save returns no JSON error', async () => {
+    const fetchMock = vi.mocked(fetch)
+    // A non-JSON error body: res.json() rejects, the catch yields null, and
+    // the generic `Request failed (<status>)` message is shown.
+    fetchMock.mockResolvedValue(
+      new Response('<html>oops</html>', {
+        status: 502,
+        headers: { 'Content-Type': 'text/html' },
+      }),
+    )
+    renderSection({ dayCount: 1 })
+
+    fireEvent.change(screen.getByLabelText('Resend template id for day 1'), {
+      target: { value: 'tmpl_x' },
+    })
+    fireEvent.click(screen.getAllByText('Save')[0])
+
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toContain('Request failed (502)')
+  })
+
+  it('surfaces a backend error on a failed clear', async () => {
+    const fetchMock = vi.mocked(fetch)
+    fetchMock.mockResolvedValue(
+      jsonResponse(500, { success: false, error: 'Template store unavailable' }),
+    )
+    renderSection({
+      templates: [{ dayIndex: 0, resendTemplateId: 'tmpl_day1' }],
+      dayCount: 1,
+    })
+
+    fireEvent.click(screen.getByText('Clear'))
+
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toContain('Template store unavailable')
+    // The failed clear leaves the template in place and Clear available.
+    expect(
+      (screen.getByLabelText('Resend template id for day 1') as HTMLInputElement).value,
+    ).toBe('tmpl_day1')
+    expect((screen.getByText('Clear') as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('falls back to the status-code message when a failed clear returns no JSON error', async () => {
+    const fetchMock = vi.mocked(fetch)
+    // Non-JSON error body: res.json() rejects, the catch yields null, and
+    // the generic `Request failed (<status>)` message is shown.
+    fetchMock.mockResolvedValue(
+      new Response('gateway exploded', {
+        status: 500,
+        headers: { 'Content-Type': 'text/plain' },
+      }),
+    )
+    renderSection({
+      templates: [{ dayIndex: 0, resendTemplateId: 'tmpl_day1' }],
+      dayCount: 1,
+    })
+
+    fireEvent.click(screen.getByText('Clear'))
+
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toContain('Request failed (500)')
+  })
+
+  it('treats a 404 from Clear as already-cleared (success, not an error)', async () => {
+    const fetchMock = vi.mocked(fetch)
+    fetchMock.mockResolvedValue(
+      jsonResponse(404, { success: false, error: 'No template configured for that day' }),
+    )
+    renderSection({
+      templates: [{ dayIndex: 0, resendTemplateId: 'tmpl_day1' }],
+      dayCount: 1,
+    })
+
+    fireEvent.click(screen.getByText('Clear'))
+
+    expect(
+      await screen.findByText(/Cleared — this day uses the default email/),
+    ).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
 })
