@@ -166,7 +166,11 @@ export default function CourseDetailsForm({ course }: CourseDetailsFormProps) {
         Course details
       </h2>
 
-      <form onSubmit={save} className="mt-4 flex flex-col gap-4">
+      {/* noValidate: the form runs its own validation with admin-friendly
+          messages; native bubbles would double up — and would silently block
+          submit when a STORED thumbnail is malformed (the url input goes
+          invalid), hiding the real error. */}
+      <form onSubmit={save} noValidate className="mt-4 flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label htmlFor="course-title-input" className="mb-1 block text-sm font-medium text-[var(--color-text-primary)]">

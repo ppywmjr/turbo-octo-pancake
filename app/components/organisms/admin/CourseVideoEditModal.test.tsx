@@ -94,6 +94,43 @@ describe('CourseVideoEditModal (draft-only edit)', () => {
     expect(onSaved).not.toHaveBeenCalled()
   })
 
+  it('rejects a non-http(s) thumbnail URL', () => {
+    const { onSaved } = renderModal()
+
+    fireEvent.change(screen.getByLabelText('Thumbnail URL'), {
+      target: { value: 'javascript:alert(1)' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(screen.getByRole('alert').textContent).toContain('http:// or https://')
+    expect(onSaved).not.toHaveBeenCalled()
+  })
+
+  it('closes on Escape without saving', () => {
+    const { onClose, onSaved } = renderModal()
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onSaved).not.toHaveBeenCalled()
+  })
+
+  it('closes on an overlay click', () => {
+    const { onClose } = renderModal()
+
+    fireEvent.click(screen.getByRole('dialog'))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not close when clicking inside the modal content', () => {
+    const { onClose } = renderModal()
+
+    fireEvent.click(screen.getByRole('heading', { name: 'Edit video' }))
+
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('Cancel closes without saving', () => {
     const { onClose, onSaved } = renderModal()
 
