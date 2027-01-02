@@ -57,7 +57,7 @@ Prefer the `ai:*` scripts when running from an agent: they truncate output to ke
 ### Current files
 
 <!-- AUTO:APP:BEGIN -->
-- `app/admin/` — courses/, layout.test.tsx, layout.tsx, page.test.tsx, page.tsx, videos/
+- `app/admin/` — courses/, emails/, layout.test.tsx, layout.tsx, page.test.tsx, page.tsx, videos/
 - `app/api/` — admin/, auth/, courses/, me/, plans/
 - `app/checkout/` — cancel/, success/
 - `app/components/` — atoms/, molecules/, organisms/, templates/, utilities/
