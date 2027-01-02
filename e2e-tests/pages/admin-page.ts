@@ -42,15 +42,64 @@ export class AdminPage {
       .filter({ has: this.page.getByRole('heading', { name, exact: true }) })
   }
 
-  /** The "Manage videos" link inside a course row. */
-  manageVideosLink(name: string): Locator {
-    return this.courseRow(name).getByRole('link', { name: 'Manage videos' })
+  /** The "Edit course" link inside a course row. */
+  editCourseLink(name: string): Locator {
+    return this.courseRow(name).getByRole('link', { name: 'Edit course' })
   }
 
-  /** Open a course's video manager from the list. */
+  /** Open a course's edit page (details form + video manager) from the list. */
   async openCourse(name: string): Promise<void> {
-    await this.manageVideosLink(name).click()
+    await this.editCourseLink(name).click()
     await expect(this.videoList()).toBeVisible()
+  }
+
+  /** A course row's status badge (Draft / Unlisted / Free). */
+  courseRowBadge(name: string, badge: 'Draft' | 'Unlisted' | 'Free'): Locator {
+    return this.courseRow(name).getByText(badge, { exact: true })
+  }
+
+  // ── Course creation (/admin → /admin/courses/new) ─────────────────────
+
+  /** The "Create course" button on the admin course list. */
+  createCourseLink(): Locator {
+    return this.page.getByRole('link', { name: 'Create course' })
+  }
+
+  /** Open the create form from the list and wait for the new-course page. */
+  async openCreateForm(): Promise<void> {
+    await this.createCourseLink().click()
+    await expect(this.page.getByRole('heading', { name: 'New course' })).toBeVisible()
+  }
+
+  /** The create form's submit button (the list's link has the same name —
+   *  scoped to the "Course details" region the create form renders). */
+  createCourseButton(): Locator {
+    return this.courseDetailsSection().getByRole('button', { name: /Create course|Creating/ })
+  }
+
+  /** The details/create form's title input. */
+  titleInput(): Locator {
+    return this.courseDetailsSection().getByLabel('Course title')
+  }
+
+  /** The Unlisted switch (present on both the details and create forms). */
+  unlistedCheckbox(): Locator {
+    return this.courseDetailsSection().getByLabel('Unlisted')
+  }
+
+  /** The "publish first" hint shown while the course is a draft. */
+  unlistedHint(): Locator {
+    return this.courseDetailsSection().getByText(/Publish the course first/)
+  }
+
+  /** The inline confirm panel shown before a listed course is hidden. */
+  unlistedConfirmDialog(): Locator {
+    return this.page.getByRole('alertdialog', { name: 'Confirm unlisting' })
+  }
+
+  /** The read-only direct-link input (published courses only). */
+  directLinkInput(): Locator {
+    return this.courseDetailsSection().getByLabel('Direct link')
   }
 
   // ── Video manager ────────────────────────────────────────────────────────

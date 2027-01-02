@@ -100,6 +100,23 @@ export const ADMIN_LIBRARY_VIDEO_TITLE = 'Flutter Basics — Deployment & Shippi
 /** Unpublished course — the admin course list's Draft-badge fixture. */
 export const ADMIN_DRAFT_COURSE_NAME = 'E2E Admin Draft Course'
 
+/**
+ * Published-but-unlisted course — the direct-link-only fixture for the
+ * unlisted-courses journeys (project-planning/unlisted-courses/E2E_TEST_PLAN.md).
+ * Seeded by reimagined-garbanzo/scripts/e2e/start-server.ts with the fixed id
+ * below (the two must match); the public catalogues never show it, only
+ * /admin and the direct link do.
+ */
+export const E2E_UNLISTED_COURSE_NAME = 'E2E Unlisted Course'
+export const E2E_UNLISTED_COURSE_ID = '00000001-0000-4000-8000-000000000006'
+
+/**
+ * Title marker for courses the creation journeys create through the admin UI.
+ * reset-state.mjs deletes courses with this title between tests (real mode),
+ * so a created course never leaks into later journeys' admin lists.
+ */
+export const E2E_CREATED_COURSE_NAME = 'E2E Created Course'
+
 /** The seeded Flutters-course videos, in seeded position order. */
 export const ADMIN_COURSE_VIDEO_TITLES = [
   WATCHED_VIDEO_TITLE,
