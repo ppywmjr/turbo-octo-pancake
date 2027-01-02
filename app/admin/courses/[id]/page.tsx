@@ -1,16 +1,23 @@
 import { redirect } from 'next/navigation'
 
-import { fetchAdminCourse, fetchAdminCourseVideos } from '@/app/lib/admin'
+import {
+  fetchAdminCourse,
+  fetchAdminCourseVideos,
+  fetchAdminDripEmailTemplates,
+} from '@/app/lib/admin'
 import { SectionHeading } from '@/app/components/atoms/text'
 import ButtonBack from '@/app/components/atoms/ButtonBack'
 import CourseVideoManager from '@/app/components/organisms/admin/CourseVideoManager'
 import CourseDetailsForm from '@/app/components/organisms/admin/CourseDetailsForm'
+import DripEmailTemplates from '@/app/components/organisms/admin/DripEmailTemplates'
 
 /**
  * Course admin page: the course-details form (D2 fields, Save/Discard, with
  * a confirm step on draft→live publishing) above the course video manager
  * (R2/R3: ordered video list with drag-and-drop reordering, add-existing /
- * add-new modals, per-row edit, detach and teaser actions).
+ * add-new modals, per-row edit, detach and teaser actions), and — on daily
+ * drip courses only — the per-day Resend email-template section at the
+ * bottom.
  *
  * Server component — loads course + videos from the admin API (the layout
  * already gated super-admin access) and hands the data to the client
@@ -31,6 +38,14 @@ export default async function AdminCourseVideosPage({
   if (!course || videos === null) {
     redirect('/admin')
   }
+
+  // Drip courses only: the configured per-day Resend email templates. A
+  // failed fetch degrades to "nothing configured" (the course fetch above
+  // already proved the backend is reachable, so this is a narrow edge).
+  const dripTemplates =
+    course.releaseMode === 'daily_drip'
+      ? ((await fetchAdminDripEmailTemplates(courseId)) ?? [])
+      : []
 
   return (
     <>
@@ -54,6 +69,13 @@ export default async function AdminCourseVideosPage({
         videos={videos}
         teaserVideoId={course.teaserVideo?.id ?? null}
       />
+      {course.releaseMode === 'daily_drip' && (
+        <DripEmailTemplates
+          courseId={course.id}
+          dayCount={course.videoReleaseDayCount ?? course.videoCount}
+          templates={dripTemplates}
+        />
+      )}
     </>
   )
 }

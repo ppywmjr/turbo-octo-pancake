@@ -34,6 +34,8 @@ const LISTED: AdminCourse = {
   isFree: false,
   isPublished: true,
   isUnlisted: false,
+  releaseMode: 'instant',
+  videoReleaseDayCount: null,
   videoCount: 2,
   teaserVideo: null,
   plans: [],

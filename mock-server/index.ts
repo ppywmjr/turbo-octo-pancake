@@ -82,6 +82,8 @@ interface AdminSessionState {
   courseVideos: Record<string, Video[]>
   libraryVideos: Video[]
   teasers: Record<string, string | null>
+  /** Per-course drip email templates: dayIndex (0-based) → Resend template id. */
+  dripTemplates: Record<string, Array<{ dayIndex: number; resendTemplateId: string }>>
   /** Counter for ids of videos created through the admin API. */
   createdCount: number
 }
@@ -220,6 +222,7 @@ function getAdminState(req: IncomingMessage): AdminSessionState {
       courseVideos: structuredClone(seedVideos),
       libraryVideos: structuredClone(seedLibraryVideos),
       teasers: {},
+      dripTemplates: {},
       createdCount: 0,
     }
     state.adminBySession.set(sessionId, adminState)
@@ -292,6 +295,11 @@ function adminCourseShape(
     isFree: isFreeCourse(course.id),
     isPublished: course.isPublished,
     isUnlisted: course.isUnlisted ?? false,
+    // The mock seed has no daily-drip course; the real backend exposes the
+    // course's release config so the admin page can gate the drip-template
+    // section on it.
+    releaseMode: 'instant' as const,
+    videoReleaseDayCount: null,
     videoCount: (adminState.courseVideos[course.id] ?? []).length,
     teaserVideo: adminTeaserVideo(adminState, course.id),
     plans: plansForCourse(course.id),
@@ -849,6 +857,78 @@ async function handleTeaser(
   sendJson(res, 200, { success: true, data: { teaserVideoId: body.videoId } })
 }
 
+/** GET /admin/courses/:id/drip-templates — the course's per-day templates. */
+function handleListDripTemplates(
+  req: IncomingMessage,
+  courseId: string,
+  res: ServerResponse,
+) {
+  const adminState = getAdminState(req)
+  if (!state.courses.some((c) => c.id === courseId)) {
+    return sendJson(res, 404, { success: false, error: 'Course not found' })
+  }
+  const templates = [...(adminState.dripTemplates[courseId] ?? [])].sort(
+    (a, b) => a.dayIndex - b.dayIndex,
+  )
+  sendJson(res, 200, { success: true, data: templates })
+}
+
+/** PUT /admin/courses/:id/drip-templates/:dayIndex — upsert one day's id. */
+async function handleSetDripTemplate(
+  req: IncomingMessage,
+  courseId: string,
+  dayIndexRaw: string,
+  res: ServerResponse,
+) {
+  const body = await readBody(req)
+  const adminState = getAdminState(req)
+  if (!state.courses.some((c) => c.id === courseId)) {
+    return sendJson(res, 404, { success: false, error: 'Course not found' })
+  }
+  const dayIndex = Number(dayIndexRaw)
+  if (
+    !Number.isInteger(dayIndex) ||
+    dayIndex < 0 ||
+    typeof body.resendTemplateId !== 'string' ||
+    body.resendTemplateId.trim() === ''
+  ) {
+    return sendJson(res, 400, { success: false, error: 'Invalid input' })
+  }
+  const templates = adminState.dripTemplates[courseId] ?? []
+  const existing = templates.find((t) => t.dayIndex === dayIndex)
+  if (existing) {
+    existing.resendTemplateId = body.resendTemplateId.trim()
+  } else {
+    templates.push({ dayIndex, resendTemplateId: body.resendTemplateId.trim() })
+  }
+  adminState.dripTemplates[courseId] = templates
+  sendJson(res, 200, {
+    success: true,
+    data: { dayIndex, resendTemplateId: body.resendTemplateId.trim() },
+  })
+}
+
+/** DELETE /admin/courses/:id/drip-templates/:dayIndex — clear one day. */
+function handleDeleteDripTemplate(
+  req: IncomingMessage,
+  courseId: string,
+  dayIndexRaw: string,
+  res: ServerResponse,
+) {
+  const adminState = getAdminState(req)
+  if (!state.courses.some((c) => c.id === courseId)) {
+    return sendJson(res, 404, { success: false, error: 'Course not found' })
+  }
+  const dayIndex = Number(dayIndexRaw)
+  const templates = adminState.dripTemplates[courseId] ?? []
+  const index = templates.findIndex((t) => t.dayIndex === dayIndex)
+  if (index === -1) {
+    return sendJson(res, 404, { success: false, error: 'No template configured for that day' })
+  }
+  templates.splice(index, 1)
+  res.writeHead(204).end()
+}
+
 /** GET /admin/videos — library search (title substring, detached filter). */
 function handleAdminVideos(req: IncomingMessage, url: URL, res: ServerResponse) {
   const adminState = getAdminState(req)
@@ -1065,6 +1145,30 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     segments[3] === 'teaser'
   )
     return handleTeaser(req, segments[2], res)
+  if (
+    method === 'GET' &&
+    segments.length === 4 &&
+    segments[0] === 'admin' &&
+    segments[1] === 'courses' &&
+    segments[3] === 'drip-templates'
+  )
+    return handleListDripTemplates(req, segments[2], res)
+  if (
+    method === 'PUT' &&
+    segments.length === 5 &&
+    segments[0] === 'admin' &&
+    segments[1] === 'courses' &&
+    segments[3] === 'drip-templates'
+  )
+    return handleSetDripTemplate(req, segments[2], segments[4], res)
+  if (
+    method === 'DELETE' &&
+    segments.length === 5 &&
+    segments[0] === 'admin' &&
+    segments[1] === 'courses' &&
+    segments[3] === 'drip-templates'
+  )
+    return handleDeleteDripTemplate(req, segments[2], segments[4], res)
   if (method === 'GET' && segments.join('/') === 'admin/videos')
     return handleAdminVideos(req, url, res)
   if (method === 'POST' && segments.join('/') === 'admin/videos')
