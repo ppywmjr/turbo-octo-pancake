@@ -49,6 +49,11 @@ export default async function AdminCoursesPage() {
                       Draft
                     </span>
                   )}
+                  {course.isPublished && course.isUnlisted && (
+                    <span className="text-xs font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 bg-[var(--color-surface-row-even)] text-[var(--color-text-muted)]">
+                      Unlisted
+                    </span>
+                  )}
                   {course.isFree && (
                     <span className="text-xs font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 bg-[var(--color-brand)]/20 text-[var(--color-text-primary)]">
                       Free

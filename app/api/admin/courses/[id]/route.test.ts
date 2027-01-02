@@ -95,6 +95,7 @@ describe('PATCH /api/admin/courses/[id]', () => {
     ['sortOrder only', { sortOrder: 3 }],
     ['isPublished only', { isPublished: true }],
     ['isFree only', { isFree: false }],
+    ['isUnlisted only', { isUnlisted: true }],
   ])('accepts a %s patch', async (_name, body) => {
     const { calls } = stubBackend()
 

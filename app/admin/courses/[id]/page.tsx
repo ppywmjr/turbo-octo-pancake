@@ -42,6 +42,11 @@ export default async function AdminCourseVideosPage({
             Draft
           </span>
         )}
+        {course.isPublished && course.isUnlisted && (
+          <span className="text-xs font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 bg-[var(--color-surface-row-even)] text-[var(--color-text-muted)]">
+            Unlisted
+          </span>
+        )}
       </div>
       <CourseDetailsForm course={course} />
       <CourseVideoManager

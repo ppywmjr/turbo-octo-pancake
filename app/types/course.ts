@@ -37,6 +37,10 @@ export interface Course {
   sortOrder: number
   /** True when the whole course is watchable without a subscription. */
   isFree: boolean
+  /** True when the course is hidden from every catalogue list and reachable
+   *  only via its direct link (unlisted-courses PLAN). Optional: older API
+   *  responses and mock fixtures may omit it. */
+  isUnlisted?: boolean
   /** The course's free sample video, or null when none is set. */
   teaserVideo: TeaserVideo | null
   /** Active plans linked to this course ([] when none). */

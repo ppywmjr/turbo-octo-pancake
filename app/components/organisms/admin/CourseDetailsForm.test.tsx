@@ -18,6 +18,7 @@ const COURSE: AdminCourse = {
   sortOrder: 2,
   isFree: false,
   isPublished: true,
+  isUnlisted: false,
   videoCount: 1,
   teaserVideo: null,
   plans: [],
@@ -266,6 +267,113 @@ describe('CourseDetailsForm', () => {
       expect(screen.queryByText(/Publish this course\?/)).toBeNull()
       expect((screen.getByLabelText('Published') as HTMLInputElement).checked).toBe(false)
       expect(screen.getByRole('button', { name: 'Save details' }).hasAttribute('disabled')).toBe(false)
+    })
+  })
+
+  describe('unlisted / direct-link only (unlisted-courses PLAN)', () => {
+    it('disables the Unlisted switch on draft courses with a hint', () => {
+      const draftCourse: AdminCourse = { ...COURSE, isPublished: false }
+      renderForm(draftCourse)
+
+      expect((screen.getByLabelText('Unlisted') as HTMLInputElement).hasAttribute('disabled')).toBe(true)
+      expect(screen.getByText(/Publish the course first/)).toBeDefined()
+    })
+
+    it('enables the Unlisted switch on published courses', () => {
+      renderForm() // published course
+
+      const unlisted = screen.getByLabelText('Unlisted') as HTMLInputElement
+      expect(unlisted.hasAttribute('disabled')).toBe(false)
+      expect(unlisted.checked).toBe(false)
+    })
+
+    it('asks for confirmation before hiding, and Hide applies it to the draft', () => {
+      renderForm()
+
+      fireEvent.click(screen.getByLabelText('Unlisted'))
+
+      // Not applied yet — a confirm step is showing.
+      expect((screen.getByLabelText('Unlisted') as HTMLInputElement).checked).toBe(false)
+      expect(screen.getByText(/Hide this course from all lists\?/)).toBeDefined()
+      expect(screen.getByRole('button', { name: 'Saved' }).hasAttribute('disabled')).toBe(true)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Hide' }))
+
+      expect((screen.getByLabelText('Unlisted') as HTMLInputElement).checked).toBe(true)
+      expect(screen.getByRole('button', { name: 'Save details' }).hasAttribute('disabled')).toBe(false)
+    })
+
+    it('Cancel leaves the course listed', () => {
+      renderForm()
+
+      fireEvent.click(screen.getByLabelText('Unlisted'))
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+      expect((screen.getByLabelText('Unlisted') as HTMLInputElement).checked).toBe(false)
+      expect(screen.getByRole('button', { name: 'Saved' }).hasAttribute('disabled')).toBe(true)
+    })
+
+    it('relisting needs no confirmation; Save sends only isUnlisted', async () => {
+      const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { success: true, data: COURSE }))
+      vi.stubGlobal('fetch', fetchMock)
+      const unlistedCourse: AdminCourse = { ...COURSE, isUnlisted: true }
+      renderForm(unlistedCourse)
+
+      const unlisted = screen.getByLabelText('Unlisted') as HTMLInputElement
+      expect(unlisted.checked).toBe(true)
+
+      fireEvent.click(unlisted)
+      expect(unlisted.checked).toBe(false)
+      expect(screen.getByRole('button', { name: 'Save details' }).hasAttribute('disabled')).toBe(false)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Save details' }))
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+      const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+      expect(JSON.parse(init.body as string)).toEqual({ isUnlisted: false })
+    })
+
+    it('hiding then saving PATCHes { isUnlisted: true }', async () => {
+      const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { success: true, data: COURSE }))
+      vi.stubGlobal('fetch', fetchMock)
+      renderForm()
+
+      fireEvent.click(screen.getByLabelText('Unlisted'))
+      fireEvent.click(screen.getByRole('button', { name: 'Hide' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Save details' }))
+
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+      const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+      expect(JSON.parse(init.body as string)).toEqual({ isUnlisted: true })
+    })
+
+    it('unpublishing an unlisted course clears the Unlisted flag in the same draft', async () => {
+      const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { success: true, data: COURSE }))
+      vi.stubGlobal('fetch', fetchMock)
+      const unlistedCourse: AdminCourse = { ...COURSE, isUnlisted: true }
+      renderForm(unlistedCourse)
+
+      // Unpublish: no confirm (matches D5), and the invalid unlisted+draft
+      // combination is cleared so the PATCH can never trip the backend guard.
+      fireEvent.click(screen.getByLabelText('Published'))
+
+      expect((screen.getByLabelText('Published') as HTMLInputElement).checked).toBe(false)
+      expect((screen.getByLabelText('Unlisted') as HTMLInputElement).checked).toBe(false)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Save details' }))
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+      const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+      expect(JSON.parse(init.body as string)).toEqual({ isPublished: false, isUnlisted: false })
+    })
+
+    it('shows the direct link with a Copy button on published courses only', () => {
+      const { unmount } = renderForm()
+
+      expect((screen.getByLabelText('Direct link') as HTMLInputElement).value).toBe(`/courses/${COURSE.id}`)
+      expect(screen.getByRole('button', { name: 'Copy link' })).toBeDefined()
+      unmount()
+
+      renderForm({ ...COURSE, isPublished: false })
+      expect(screen.queryByLabelText('Direct link')).toBeNull()
     })
   })
 })
