@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import type { Course } from '@/app/types/course'
+import type { Course, PlanSummary } from '@/app/types/course'
 
 vi.mock('server-only', () => ({}))
 vi.mock('@clerk/nextjs/server', () => ({
@@ -7,7 +7,7 @@ vi.mock('@clerk/nextjs/server', () => ({
 }))
 
 import { auth } from '@clerk/nextjs/server'
-import { fetchCatalog, fetchCourse, fetchCourses } from '@/app/lib/courses'
+import { fetchCatalog, fetchCourse, fetchCourses, fetchSuggestedCourses } from '@/app/lib/courses'
 
 const MOCK_COURSES: Course[] = [
   { id: 'course-1', title: 'Intro to Flutter', description: 'A beginner course', thumbnail: null, sortOrder: 0, isFree: false, teaserVideo: null, plans: [] },
@@ -273,5 +273,124 @@ describe('fetchCourse', () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 404 }))
 
     await expect(fetchCourse('nope')).rejects.toThrow('Course API responded with 404')
+  })
+})
+
+describe('fetchSuggestedCourses', () => {
+  const originalEnv = process.env.SUBSCRIPTION_MANAGEMENT_URL
+  const originalSecret = process.env.INTERNAL_API_SECRET
+
+  const PAID_PLAN: PlanSummary = {
+    id: 'plan-1',
+    name: 'Paid Plan',
+    pricePence: 1999,
+    billingInterval: 'monthly',
+    isFree: false,
+    isActive: true,
+  }
+  const FREE_PLAN: PlanSummary = {
+    id: 'plan-2',
+    name: 'Free Plan',
+    pricePence: null,
+    billingInterval: null,
+    isFree: true,
+    isActive: true,
+  }
+  const CODE_ONLY_PLAN: PlanSummary = {
+    id: 'plan-3',
+    name: 'Invite only',
+    pricePence: null,
+    billingInterval: null,
+    isFree: false,
+    isActive: true,
+  }
+
+  const course = (id: string, plans: PlanSummary[]): Course => ({
+    id,
+    title: `Course ${id}`,
+    description: null,
+    thumbnail: null,
+    sortOrder: 0,
+    isFree: false,
+    teaserVideo: null,
+    plans,
+  })
+
+  function mockCatalog(courses: Course[]) {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ success: true, data: courses, pagination: { total: courses.length, limit: 20, offset: 0, hasMore: false } }),
+        { status: 200 },
+      ),
+    )
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn())
+    vi.mocked(auth).mockResolvedValue({ getToken: vi.fn().mockResolvedValue('test-jwt') } as never)
+    process.env.INTERNAL_API_SECRET = 'test-internal-secret'
+    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    if (originalEnv === undefined) {
+      delete process.env.SUBSCRIPTION_MANAGEMENT_URL
+    } else {
+      process.env.SUBSCRIPTION_MANAGEMENT_URL = originalEnv
+    }
+    if (originalSecret === undefined) {
+      delete process.env.INTERNAL_API_SECRET
+    } else {
+      process.env.INTERNAL_API_SECRET = originalSecret
+    }
+  })
+
+  it('lists only courses with a payable subscription plan, minus the current course', async () => {
+    mockCatalog([
+      course('payable', [PAID_PLAN]),
+      course('code-only', [CODE_ONLY_PLAN]),
+      course('free-plan', [FREE_PLAN]),
+      course('no-plans', []),
+      course('current', [PAID_PLAN]),
+    ])
+
+    const result = await fetchSuggestedCourses({ excludeCourseId: 'current' })
+
+    expect(result.map((c) => c.id)).toEqual(['payable'])
+    // Signed out: no ownership lookup against /me/courses is attempted.
+    expect(fetch).toHaveBeenCalledOnce()
+  })
+
+  it('excludes courses the signed-in viewer already owns', async () => {
+    mockCatalog([course('payable', [PAID_PLAN]), course('owned', [PAID_PLAN])])
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ success: true, data: [course('owned', [PAID_PLAN])], pagination: { total: 1, limit: 20, offset: 0, hasMore: false } }),
+        { status: 200 },
+      ),
+    )
+
+    const result = await fetchSuggestedCourses({ excludeCourseId: 'current', userId: 'user-1' })
+
+    expect(result.map((c) => c.id)).toEqual(['payable'])
+  })
+
+  it('still lists payable courses when the ownership lookup fails', async () => {
+    mockCatalog([course('payable', [PAID_PLAN])])
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }))
+
+    const result = await fetchSuggestedCourses({ excludeCourseId: 'current', userId: 'user-1' })
+
+    expect(result.map((c) => c.id)).toEqual(['payable'])
+  })
+
+  it('throws when the catalog fetch fails', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }))
+
+    await expect(fetchSuggestedCourses({ excludeCourseId: 'current' })).rejects.toThrow(
+      'Courses API responded with 503',
+    )
   })
 })

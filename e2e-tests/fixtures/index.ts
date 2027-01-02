@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import { test as base, expect, type Cookie, type Page } from '@playwright/test'
 import { ClerkSignInIframe } from '../pages/clerk-sign-in-iframe'
+import { installClerkAssetCache } from '../clerk-asset-cache'
 
 /**
  * Clerk "Test mode" credentials for the signed-in e2e journeys.
@@ -156,6 +157,13 @@ type SignedInFixtures = {
    * test in real-backend mode (no-op in mock mode — see resetRealBackendState).
    */
   resetBackendState: void
+  /**
+   * Auto-fixture: serves Clerk's immutable static assets (clerk-js chunks,
+   * CSS, fonts) from a local cache — mock mode only. Kills the dominant
+   * ChunkLoadError flake class (Clerk DEV CDN rate limiting) without touching
+   * Clerk's dynamic API calls; see clerk-asset-cache.ts.
+   */
+  clerkAssetCache: void
 }
 
 /**
@@ -189,6 +197,18 @@ export const test = base.extend<SignedInFixtures, SignedInWorkerFixtures>({
     { auto: true, scope: 'test' },
   ],
 
+  // Auto-fixture: cache Clerk's static assets locally (mock mode only) so page
+  // loads don't hammer the DEV instance's CDN. The `page` dependency installs
+  // the routes before the test body runs; `signedInPage` lists this fixture
+  // explicitly so the cache is guaranteed to be up before its navigation.
+  clerkAssetCache: [
+    async ({ page }, use) => {
+      if (!REAL_BACKEND) await installClerkAssetCache(page)
+      await use()
+    },
+    { auto: true, scope: 'test' },
+  ],
+
   // Resolved once per worker: the mute script on WebKit, null elsewhere.
   muteWebKitAudio: [
     async ({ browserName }, use) => {
@@ -204,6 +224,9 @@ export const test = base.extend<SignedInFixtures, SignedInWorkerFixtures>({
   loggedInSession: [
     async ({ browser, muteWebKitAudio }, use) => {
     const context = await browser.newContext()
+    // Mock mode: the one-time sign-in also loads Clerk's UI from the CDN —
+    // serve its static assets from the local cache there too.
+    if (!REAL_BACKEND) await installClerkAssetCache(context)
     const page = await context.newPage()
 
     // Pre-accept cookies so the consent modal doesn't block the sign-in flow.
@@ -229,8 +252,8 @@ export const test = base.extend<SignedInFixtures, SignedInWorkerFixtures>({
     { scope: 'worker' },
   ],
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructured only to order the reset before the page is prepared
-  signedInPage: async ({ page, resetBackendState, loggedInSession, muteWebKitAudio }, use) => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructured only to order the reset and the Clerk asset cache before the page is prepared
+  signedInPage: async ({ page, resetBackendState, clerkAssetCache, loggedInSession, muteWebKitAudio }, use) => {
     // Mock mode: clear this worker session's backend state so every test
     // starts from the same clean slate a fresh context used to give.
     if (!REAL_BACKEND) {
@@ -258,9 +281,25 @@ export const test = base.extend<SignedInFixtures, SignedInWorkerFixtures>({
     // before that finishes lets a fast test navigate to an auth-guarded page
     // while the app still sees "signed out" (most likely under CDN slowness).
     // Wait until the signed-in header proves the session is live.
-    await page
-      .getByRole('button', { name: 'Open user menu' })
-      .waitFor({ state: 'visible', timeout: 30_000 })
+    //
+    // The Clerk DEV instance rate-limits aggressively and page loads can die
+    // with a ChunkLoadError before clerk-js boots — a plain 30s wait would
+    // burn the whole test on one CDN blip. Reload and retry first; a fresh
+    // load usually hydrates fine.
+    const userMenu = page.getByRole('button', { name: 'Open user menu' })
+    let sessionLive = false
+    for (let attempt = 0; attempt < 3 && !sessionLive; attempt += 1) {
+      try {
+        await userMenu.waitFor({ state: 'visible', timeout: 15_000 })
+        sessionLive = true
+      } catch {
+        await page.reload()
+      }
+    }
+    if (!sessionLive) {
+      // Last attempt fails with the original, descriptive timeout error.
+      await userMenu.waitFor({ state: 'visible', timeout: 15_000 })
+    }
 
     // eslint-disable-next-line react-hooks/rules-of-hooks -- Playwright fixture `use`, not a React hook
     await use(page)

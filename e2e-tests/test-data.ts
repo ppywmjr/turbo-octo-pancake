@@ -41,6 +41,16 @@ export const SAVED_PROGRESS_SECS = 81
 export const SAVED_PROGRESS_TIME = '01:21'
 
 /**
+ * The free course's videos, in seeded position order — the signed-out watch
+ * journeys' fixtures (prev/next navigation and the "Find your next course"
+ * band on free-course pages).
+ */
+export const FREE_COURSE_VIDEO_TITLES = [
+  'Free Starter — Welcome Aboard',
+  'Free Starter — Your First App',
+] as const
+
+/**
  * Extracts the trailing id segment from an href after `marker`.
  * e.g. courseIdFromHref('/courses/plan-flutter') → 'plan-flutter'
  */

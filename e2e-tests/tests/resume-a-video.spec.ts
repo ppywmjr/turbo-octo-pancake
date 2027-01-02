@@ -3,6 +3,7 @@ import { HomeSignedInPage } from '../pages/home-signed-in-page'
 import { CourseDetailPage } from '../pages/course-detail-page'
 import { ActivationCodeModal } from '../pages/activation-code-modal'
 import { VideoPlayerPage } from '../pages/video-player-page'
+import { stubYouTube } from '../youtube-stub'
 import {
   ACTIVATION_CODE,
   COURSE_NAME,
@@ -46,6 +47,11 @@ test.describe('User Journey 5 — Resume a Video (Signed In)', () => {
     const courseDetail = new CourseDetailPage(page)
     const modal = new ActivationCodeModal(page)
     const player = new VideoPlayerPage(page)
+
+    // Deterministic player: this journey asserts the restored playback
+    // position, which shouldn't depend on the real YouTube CDN (see
+    // youtube-stub.ts).
+    await stubYouTube(page)
 
     // ── Setup: enroll in the course (reaches the "with courses" state) ─────
     // Load the signed-in home first (no courses yet), then open the course and

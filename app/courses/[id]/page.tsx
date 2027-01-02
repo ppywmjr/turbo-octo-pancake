@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
-import { fetchCourse, fetchCourses } from '@/app/lib/courses'
+import { fetchCourse, fetchCourses, fetchSuggestedCourses } from '@/app/lib/courses'
 import { pickCoursePlan, fetchCurrentCoursePlan, formatPlanPrice, formatBillingInterval, isActivationCodeOnlyPlan } from '@/app/lib/plans'
 import { fetchCourseVideos, fetchCourseSyllabus } from '@/app/lib/courseVideos'
 import { getYouTubeVideoId } from '@/app/lib/youtube'
@@ -10,6 +10,7 @@ import CenterLayout from '@/app/components/templates/CenterLayout'
 import ButtonBack from '@/app/components/atoms/ButtonBack'
 import CardsGrid from '@/app/components/templates/CardsGrid'
 import SubscribeActions from '@/app/components/molecules/SubscribeActions'
+import CourseSuggestions from '@/app/components/molecules/CourseSuggestions'
 import VideoCard from '@/app/components/organisms/VideoCard'
 import {
   SectionHeading,
@@ -18,6 +19,7 @@ import {
   BillingInfo,
 } from '@/app/components/atoms/text'
 import type { Video } from '@/app/types/video'
+import type { Course } from '@/app/types/course'
 
 /**
  * Course detail page — the place to subscribe to a course. Keyed by *course*
@@ -116,6 +118,19 @@ export default async function CourseDetailPage({
   // The teaser is never listed in the preview grid — the banner above plays
   // it (or falls back to the thumbnail when its URL isn't playable).
   const learnVideos = syllabus.filter((video) => video.id !== course.teaserVideo?.id)
+
+  // "Find your next course" band at the bottom of the page: payable courses
+  // minus this one and anything the viewer owns. Best-effort — a catalog
+  // failure simply hides the band.
+  let suggestedCourses: Course[] = []
+  try {
+    suggestedCourses = await fetchSuggestedCourses({
+      excludeCourseId: courseId,
+      userId,
+    })
+  } catch {
+    suggestedCourses = []
+  }
 
   return (
     <CenterLayout>
@@ -250,6 +265,9 @@ export default async function CourseDetailPage({
           ) : null}
         </div>
       </article>
+
+      {/* Discovery band — payable courses the viewer doesn't own yet. */}
+      <CourseSuggestions courses={suggestedCourses} />
     </CenterLayout>
   )
 }

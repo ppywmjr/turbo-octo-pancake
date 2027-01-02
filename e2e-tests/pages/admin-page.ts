@@ -87,6 +87,16 @@ export class AdminPage {
     return this.courseDetailsSection().getByLabel('Unlisted')
   }
 
+  /** The "Course sort order" number input (present on both forms). */
+  sortOrderInput(): Locator {
+    return this.courseDetailsSection().getByLabel('Course sort order')
+  }
+
+  /** The explanatory hint under the sort order input. */
+  sortOrderHint(): Locator {
+    return this.courseDetailsSection().getByText(/Controls the order courses appear/)
+  }
+
   /** The "publish first" hint shown while the course is a draft. */
   unlistedHint(): Locator {
     return this.courseDetailsSection().getByText(/Publish the course first/)

@@ -2,6 +2,7 @@ import { auth } from '@clerk/nextjs/server'
 
 import type { Course, CoursesResponse } from '@/app/types/course'
 import { serverFetch } from '@/app/lib/serverFetch'
+import { pickCoursePlan, isActivationCodeOnlyPlan } from '@/app/lib/plans'
 
 const LIMIT = 20
 
@@ -76,6 +77,38 @@ export async function fetchCatalog(offset = 0): Promise<CoursesResponse> {
     offset: pagination?.offset ?? offset,
     limit: pagination?.limit ?? LIMIT,
   }
+}
+
+/**
+ * Courses to suggest in the "Find your next course" band shown at the bottom
+ * of course detail and watch pages. Only courses with a payable subscription
+ * plan qualify (free plans and activation-code-only courses can't be
+ * subscribed to), minus the course being viewed and anything a signed-in
+ * viewer already owns (GET /me/courses). Signed-out viewers skip the
+ * ownership lookup. Throws only when the catalog itself fails — an ownership
+ * lookup failure degrades to "owns nothing" rather than hiding the band.
+ */
+export async function fetchSuggestedCourses({
+  excludeCourseId,
+  userId,
+}: {
+  excludeCourseId: string
+  userId?: string | null
+}): Promise<Course[]> {
+  const { courses } = await fetchCatalog()
+  const ownedIds = userId
+    ? new Set(
+        (await fetchCourses().catch(() => ({ courses: [] as Course[] }))).courses.map(
+          (course) => course.id,
+        ),
+      )
+    : new Set<string>()
+
+  return courses.filter((course) => {
+    if (course.id === excludeCourseId || ownedIds.has(course.id)) return false
+    const plan = pickCoursePlan(course.plans)
+    return plan !== null && !plan.isFree && !isActivationCodeOnlyPlan(plan)
+  })
 }
 
 /**

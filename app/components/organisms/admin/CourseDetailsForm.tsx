@@ -272,7 +272,16 @@ export default function CourseDetailsForm({ course }: CourseDetailsFormProps) {
               }
               disabled={saving}
               className={inputClass}
+              aria-describedby="course-sort-order-hint"
             />
+            <p
+              id="course-sort-order-hint"
+              className="mt-1 text-xs text-[var(--color-text-muted)]"
+            >
+              Controls the order courses appear in the catalogue — lower
+              numbers come first. Courses with the same sort order appear
+              oldest first.
+            </p>
           </div>
 
           <div className="flex flex-col justify-end gap-2">
