@@ -70,7 +70,7 @@ export default function RunDripEmailsButton() {
           }}
           disabled={running}
         >
-          {running ? 'Running…' : 'Run drip emails now'}
+          {running ? 'Running…' : 'Trigger daily video emails job now'}
         </Button>
       ) : (
         <>

@@ -19,6 +19,11 @@ const LINKS: Array<{ href: string; label: string; match: (pathname: string) => b
     label: 'Video library',
     match: (p) => p.startsWith('/admin/videos'),
   },
+  {
+    href: '/admin/emails',
+    label: 'Emails',
+    match: (p) => p.startsWith('/admin/emails'),
+  },
 ]
 
 export default function AdminNav() {
