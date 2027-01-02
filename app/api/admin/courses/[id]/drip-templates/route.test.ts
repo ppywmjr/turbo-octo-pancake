@@ -94,6 +94,15 @@ describe('GET /api/admin/courses/[id]/drip-templates', () => {
     expect(await res.json()).toEqual({ error: 'Invalid course ID' })
   })
 
+  it('passes through a backend 404 with its status', async () => {
+    stubBackend({ status: 404, body: { success: false, error: 'Course not found' } })
+
+    const res = await GET(makeRequest(), makeParams())
+
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual({ success: false, error: 'Course not found' })
+  })
+
   it('passes through a 403 for a non-admin session', async () => {
     stubBackend({ superAdmin: false, status: 403, body: { error: 'Forbidden' } })
 

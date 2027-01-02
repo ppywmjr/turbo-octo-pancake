@@ -47,9 +47,11 @@ export default function DripEmailTemplates({
     setStatus((current) => ({ ...current, [dayIndex]: next }))
   }
 
+  // The Save/Clear buttons are disabled while their row is saving (and Save
+  // while the value is unchanged/empty), so no guard is needed here — the
+  // disabled state is the single gate.
   async function save(dayIndex: number) {
     const value = (draft[dayIndex] ?? '').trim()
-    if (!value || status[dayIndex]?.saving) return
     setRowStatus(dayIndex, { saving: true, error: null, notice: null })
     try {
       const res = await fetch(`/api/admin/courses/${courseId}/drip-templates/${dayIndex}`, {
@@ -74,7 +76,6 @@ export default function DripEmailTemplates({
   }
 
   async function clear(dayIndex: number) {
-    if (status[dayIndex]?.saving) return
     setRowStatus(dayIndex, { saving: true, error: null, notice: null })
     try {
       const res = await fetch(`/api/admin/courses/${courseId}/drip-templates/${dayIndex}`, {

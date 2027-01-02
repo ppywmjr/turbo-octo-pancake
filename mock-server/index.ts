@@ -929,6 +929,25 @@ function handleDeleteDripTemplate(
   res.writeHead(204).end()
 }
 
+/**
+ * POST /internal/drip/emails — the drip email pass trigger. The mock has no
+ * subscribers to email; it returns the same zeroed result shape the real
+ * backend reports for an empty catalogue.
+ */
+function handleRunDripEmails(_req: IncomingMessage, res: ServerResponse) {
+  sendJson(res, 200, {
+    success: true,
+    data: {
+      sent: 0,
+      failed: 0,
+      skipped: 0,
+      dryRun: false,
+      courses: 0,
+      subscriptions: 0,
+    },
+  })
+}
+
 /** GET /admin/videos — library search (title substring, detached filter). */
 function handleAdminVideos(req: IncomingMessage, url: URL, res: ServerResponse) {
   const adminState = getAdminState(req)
@@ -1169,6 +1188,8 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     segments[3] === 'drip-templates'
   )
     return handleDeleteDripTemplate(req, segments[2], segments[4], res)
+  if (method === 'POST' && segments.join('/') === 'internal/drip/emails')
+    return handleRunDripEmails(req, res)
   if (method === 'GET' && segments.join('/') === 'admin/videos')
     return handleAdminVideos(req, url, res)
   if (method === 'POST' && segments.join('/') === 'admin/videos')

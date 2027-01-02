@@ -11,6 +11,7 @@ import {
   fetchAdminCourses,
   fetchAdminCourse,
   fetchAdminCourseVideos,
+  fetchAdminDripEmailTemplates,
   fetchAdminVideos,
 } from '@/app/lib/admin'
 
@@ -179,6 +180,31 @@ describe('app/lib/admin', () => {
     it('returns null on a backend error', async () => {
       stubFetch(() => jsonResponse(500, {}))
       expect(await fetchAdminCourseVideos('c1')).toBeNull()
+    })
+  })
+
+  describe('fetchAdminDripEmailTemplates', () => {
+    it('returns the template entries for the course', async () => {
+      const templates = [
+        { dayIndex: 0, resendTemplateId: 'tmpl_day1' },
+        { dayIndex: 2, resendTemplateId: 'tmpl_day3' },
+      ]
+      stubFetch((url) => {
+        expect(url).toBe(`${BACKEND}/admin/courses/c1/drip-templates`)
+        return jsonResponse(200, { success: true, data: templates })
+      })
+
+      expect(await fetchAdminDripEmailTemplates('c1')).toEqual(templates)
+    })
+
+    it('returns null on a backend error', async () => {
+      stubFetch(() => jsonResponse(404, {}))
+      expect(await fetchAdminDripEmailTemplates('c1')).toBeNull()
+    })
+
+    it('returns null when signed out', async () => {
+      signIn(null)
+      expect(await fetchAdminDripEmailTemplates('c1')).toBeNull()
     })
   })
 
