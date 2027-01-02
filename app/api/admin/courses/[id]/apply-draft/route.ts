@@ -12,11 +12,15 @@ import { adminFetch, readJsonBody, requireAdminSession, httpUrlSchema, emptyOrHt
  *   existing video's uuid or the tempId of an entry in `newVideos`.
  * - `newVideos`: videos to create (and attach) — deferred from the draft UI.
  * - `teaserVideoId`: final teaser (uuid or tempId), or null to clear.
+ * - `updatedVideos`: field edits (title/url/thumbnail) on EXISTING videos —
+ *   deferred from the draft UI's per-row Edit modal (see
+ *   project-planning/admin-course-details/PLAN.md, D6).
  *
  * Sequence (fixed order, one admin-session check up front):
  * 1. create+attach new videos        POST /admin/courses/:id/videos {video}
  * 2. detach removed videos           DELETE .../videos/:videoId   (404 = done)
  * 3. attach added existing videos    POST .../videos {videoId}    (409 = done)
+ * 3b. update edited video fields     PATCH /admin/videos/:id      (404 = done)
  * 4. reorder to the final order      PUT  .../video-order
  * 5. set/clear the teaser            PUT  .../teaser
  *
@@ -33,12 +37,25 @@ const NewVideoSchema = z.object({
   thumbnail: emptyOrHttpUrlSchema.optional(),
 })
 
+const UpdatedVideoSchema = z
+  .object({
+    videoId: z.string().uuid(),
+    title: z.string().min(1).max(200).optional(),
+    url: httpUrlSchema.optional(),
+    thumbnail: emptyOrHttpUrlSchema.optional(),
+  })
+  .refine(
+    (d) => d.title !== undefined || d.url !== undefined || d.thumbnail !== undefined,
+    { message: 'At least one field is required per updated video' },
+  )
+
 const ApplyDraftBody = z.object({
   // min(1): an empty draft is rejected (mirrors the video-order rule and the
   // UI's "a course needs at least one video" message).
   videoIds: z.array(z.string().min(1)).min(1).max(500),
   newVideos: z.array(NewVideoSchema).max(100).optional(),
   teaserVideoId: z.string().min(1).nullable().optional(),
+  updatedVideos: z.array(UpdatedVideoSchema).max(500).optional(),
 })
 
 function isUuid(value: string): boolean {
@@ -59,13 +76,22 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!parsed.success) {
     return NextResponse.json({ error: 'Invalid input' }, { status: 400 })
   }
-  const { videoIds, newVideos = [], teaserVideoId } = parsed.data
+  const { videoIds, newVideos = [], teaserVideoId, updatedVideos = [] } = parsed.data
 
   // Cross-validate: every entry is a uuid or a known tempId, no duplicates,
   // tempIds all used, and the teaser is part of the final membership.
   const newMap = new Map(newVideos.map((v) => [v.tempId, v]))
   if (newMap.size !== newVideos.length) {
     return NextResponse.json({ error: 'Duplicate tempId in newVideos' }, { status: 400 })
+  }
+
+  // Each existing video may be edited at most once per draft.
+  const updatedIdSet = new Set<string>()
+  for (const entry of updatedVideos) {
+    if (updatedIdSet.has(entry.videoId)) {
+      return NextResponse.json({ error: 'Duplicate videoId in updatedVideos' }, { status: 400 })
+    }
+    updatedIdSet.add(entry.videoId)
   }
   const seen = new Set<string>()
   for (const entry of videoIds) {
@@ -109,6 +135,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
   const currentJson = (await currentRes.json()) as { data?: Array<{ id: string }> }
   const currentIds = (currentJson.data ?? []).map((v) => v.id)
+
+  // Edited videos must be part of the course: either already on it, or in
+  // the final membership (attached in step 3, updated in step 3b).
+  for (const entry of updatedVideos) {
+    if (!currentIds.includes(entry.videoId) && !videoIds.includes(entry.videoId)) {
+      return NextResponse.json(
+        { error: `updatedVideos entry "${entry.videoId}" is not on this course` },
+        { status: 400 },
+      )
+    }
+  }
 
   const appliedSteps: string[] = []
 
@@ -157,6 +194,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return fail('attach_videos', res.status, appliedSteps)
     }
     appliedSteps.push('attach_videos')
+  }
+
+  // 3b. Field edits on existing videos. A 404 means the video row is gone —
+  //     tolerate it like the detach step so a retry converges.
+  for (const entry of updatedVideos) {
+    const res = await adminFetch(token, 'PATCH', `/videos/${entry.videoId}`, {
+      title: entry.title,
+      url: entry.url,
+      thumbnail: entry.thumbnail,
+    })
+    if (!res.ok && res.status !== 404) {
+      return fail('update_videos', res.status, appliedSteps)
+    }
+    appliedSteps.push('update_videos')
   }
 
   // 4. Reorder to the final sequence (also fixes positions of freshly

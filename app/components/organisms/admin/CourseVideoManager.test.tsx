@@ -376,3 +376,107 @@ describe('CourseVideoManager (draft editing)', () => {
     expect(screen.getByText('Teaser')).toBeDefined()
   })
 })
+
+describe('CourseVideoManager (per-video edit, D6)', () => {
+  beforeEach(() => {
+    stubFetch(() => applyDraftOk())
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    cleanup()
+  })
+
+  it('renders an Edit button on existing rows and opens the edit modal', () => {
+    render(<CourseVideoManager courseId={COURSE_ID} videos={VIDEOS} teaserVideoId={null} />)
+
+    fireEvent.click(screen.getByLabelText('Edit First Video'))
+
+    expect(screen.getByRole('dialog')).toBeDefined()
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('First Video')
+  })
+
+  it('editing is draft-local: the row updates, nothing is written, Save enables', () => {
+    render(<CourseVideoManager courseId={COURSE_ID} videos={VIDEOS} teaserVideoId={null} />)
+
+    fireEvent.click(screen.getByLabelText('Edit First Video'))
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Renamed Video' } })
+    fireEvent.change(screen.getByLabelText('Video URL'), { target: { value: 'https://example.com/renamed' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    // Modal closed, row shows the new values, draft dirty, no request.
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByText('Renamed Video')).toBeDefined()
+    expect(fetch).not.toHaveBeenCalled()
+    expect(saveButton().textContent).toBe('Save changes')
+  })
+
+  it('Discard reverts an unsaved video edit', () => {
+    render(<CourseVideoManager courseId={COURSE_ID} videos={VIDEOS} teaserVideoId={null} />)
+
+    fireEvent.click(screen.getByLabelText('Edit First Video'))
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Renamed Video' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+
+    expect(screen.getByText('First Video')).toBeDefined()
+    expect(saveButton().textContent).toBe('Saved')
+  })
+
+  it('Save sends updatedVideos for edited existing rows and omits untouched ones', async () => {
+    const fetchMock = stubFetch(() => applyDraftOk())
+    render(<CourseVideoManager courseId={COURSE_ID} videos={VIDEOS} teaserVideoId={null} />)
+
+    fireEvent.click(screen.getByLabelText('Edit Second Video'))
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Renamed Second' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    fireEvent.click(saveButton())
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    const body = JSON.parse(init.body as string)
+    expect(body.videoIds).toEqual(['v1', 'v2'])
+    expect(body.updatedVideos).toEqual([
+      {
+        videoId: 'v2',
+        title: 'Renamed Second',
+        url: 'https://example.com/v2',
+        thumbnail: '',
+      },
+    ])
+  })
+
+  it('Save without any edit sends no updatedVideos key', async () => {
+    const fetchMock = stubFetch(() => applyDraftOk())
+    render(<CourseVideoManager courseId={COURSE_ID} videos={VIDEOS} teaserVideoId={null} />)
+
+    // Dirty the draft via a local-only reorder.
+    fireEvent.click(screen.getByLabelText('Move First Video down'))
+    fireEvent.click(saveButton())
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    const body = JSON.parse(init.body as string)
+    expect(body.updatedVideos).toBeUndefined()
+  })
+
+  it('an edit that returns the values to the baseline is not sent', async () => {
+    const fetchMock = stubFetch(() => applyDraftOk())
+    render(<CourseVideoManager courseId={COURSE_ID} videos={VIDEOS} teaserVideoId={null} />)
+
+    fireEvent.click(screen.getByLabelText('Edit First Video'))
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Temporary' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    // Edit back to the original values (the row's label follows its title).
+    fireEvent.click(screen.getByLabelText('Edit Temporary'))
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'First Video' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    // Back to clean — the Save button should be disabled again.
+    expect(saveButton().textContent).toBe('Saved')
+    expect(saveButton().hasAttribute('disabled')).toBe(true)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

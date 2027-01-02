@@ -4,10 +4,13 @@ import { fetchAdminCourse, fetchAdminCourseVideos } from '@/app/lib/admin'
 import { SectionHeading } from '@/app/components/atoms/text'
 import ButtonBack from '@/app/components/atoms/ButtonBack'
 import CourseVideoManager from '@/app/components/organisms/admin/CourseVideoManager'
+import CourseDetailsForm from '@/app/components/organisms/admin/CourseDetailsForm'
 
 /**
- * Course video manager (R2/R3): the ordered video list with drag-and-drop
- * reordering, add-existing / add-new modals, detach and teaser actions.
+ * Course admin page: the course-details form (D2 fields, Save/Discard, with
+ * a confirm step on draft→live publishing) above the course video manager
+ * (R2/R3: ordered video list with drag-and-drop reordering, add-existing /
+ * add-new modals, per-row edit, detach and teaser actions).
  *
  * Server component — loads course + videos from the admin API (the layout
  * already gated super-admin access) and hands the data to the client
@@ -40,6 +43,7 @@ export default async function AdminCourseVideosPage({
           </span>
         )}
       </div>
+      <CourseDetailsForm course={course} />
       <CourseVideoManager
         courseId={course.id}
         videos={videos}
