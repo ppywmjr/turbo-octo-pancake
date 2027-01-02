@@ -139,4 +139,12 @@ describe('CourseCatalogCard', () => {
 
     expect(screen.getByText(BASE_COURSE.title)).toBeTruthy()
   })
+
+  it('sizes the thumbnail with the tall geometry aspect ratio (480x265)', () => {
+    render(<CourseCatalogCard course={BASE_COURSE} />)
+
+    const imageArea = screen.getByRole('img').parentElement as HTMLElement
+    expect(imageArea.classList.contains('aspect-[480/265]')).toBe(true)
+    expect(imageArea.classList.contains('overflow-hidden')).toBe(true)
+  })
 })

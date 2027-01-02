@@ -184,6 +184,66 @@ test.describe('User Journey 8 — Browse Courses (Signed Out)', () => {
     await expect(player.nextVideoLink()).toHaveCount(0)
   })
 
+  test('drops the "video" word from the prev/next buttons on narrow viewports', async ({
+    page,
+  }) => {
+    const home = new HomePage(page)
+    const courseDetail = new CourseDetailPage(page)
+    const player = new VideoPlayerPage(page)
+    const [firstTitle, secondTitle] = FREE_COURSE_VIDEO_TITLES
+
+    await stubYouTube(page)
+
+    await home.goto()
+    await home.openCourse(FREE_PLAN_NAME)
+    // Wait for the client-side navigation to land before reading the URL —
+    // otherwise page.url() can still be "/" mid-click.
+    await page.waitForURL(/\/courses\/[^/]+$/)
+    const freeCourseId = courseIdFromHref(new URL(page.url()).pathname)
+
+    // ── First video: only "Next" is offered ─────────────────────────────
+    const firstVideoId = await courseDetail.videoIdByTitle(firstTitle)
+    await courseDetail.openVideo(freeCourseId, firstVideoId)
+    await page.waitForURL(`**/courses/${freeCourseId}/videos/${firstVideoId}`)
+
+    // Viewport-independent: the accessible name always includes "video".
+    const nextLink = player.nextVideoLink()
+    await expect(nextLink).toBeVisible()
+    await expect(nextLink).toContainText('Next')
+
+    // Phone widths (iPhone 13 = 390, Pixel 7 = 412): the " video" word is
+    // hidden below 400px. "Next" alone still renders.
+    for (const width of [375, 390]) {
+      await page.setViewportSize({ width, height: 800 })
+      await expect(player.nextVideoWord()).toBeHidden()
+      await expect(nextLink).toContainText('Next')
+    }
+
+    // 400px is the breakpoint — the word appears.
+    await page.setViewportSize({ width: 400, height: 800 })
+    await expect(player.nextVideoWord()).toBeVisible()
+
+    // ── Second video: only "Previous" is offered ─────────────────────────
+    // Capture the target id before clicking — on the second video the Next
+    // button no longer exists, so its href can't be read afterwards.
+    const secondVideoId = videoIdFromHref(await nextLink.getAttribute('href'))
+    await nextLink.click()
+    await page.waitForURL(`**/courses/${freeCourseId}/videos/${secondVideoId}`)
+
+    const prevLink = player.prevVideoLink()
+    await expect(prevLink).toBeVisible()
+    await expect(prevLink).toContainText('Previous')
+
+    // Previous is the longer word, so it keeps " video" hidden up to 480px —
+    // at 430px Next would show the word, Previous must not.
+    await page.setViewportSize({ width: 430, height: 800 })
+    await expect(player.prevVideoWord()).toBeHidden()
+
+    // 480px is its breakpoint — the word appears.
+    await page.setViewportSize({ width: 480, height: 800 })
+    await expect(player.prevVideoWord()).toBeVisible()
+  })
+
   test('clicking a subscribe action while signed out prompts sign-in first', async ({ page }) => {
     const home = new HomePage(page)
     const courseDetail = new CourseDetailPage(page)

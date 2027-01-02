@@ -34,4 +34,18 @@ describe('MediaCardSkeleton', () => {
     const skeletonElements = container.querySelectorAll('[class*="animate-pulse"]')
     expect(skeletonElements.length).toBeGreaterThanOrEqual(3)
   })
+
+  it('matches the default card geometry (16:9 image)', () => {
+    const { container } = render(<MediaCardSkeleton />)
+
+    const imageArea = container.querySelector('[class*="aspect-"]') as HTMLElement
+    expect(imageArea.classList.contains('aspect-video')).toBe(true)
+  })
+
+  it('matches the tall card geometry (480x265 image) for course cards', () => {
+    const { container } = render(<MediaCardSkeleton geometry="tall" />)
+
+    const imageArea = container.querySelector('[class*="aspect-"]') as HTMLElement
+    expect(imageArea.classList.contains('aspect-[480/265]')).toBe(true)
+  })
 })

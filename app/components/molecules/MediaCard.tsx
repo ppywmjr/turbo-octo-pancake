@@ -20,14 +20,14 @@ export default function MediaCard({
     /** Card geometry variant — see CARD_GEOMETRY (course cards use 'tall'). */
     geometry?: CardGeometry
 }) {
-    const { aspectRatio, imageFlex, bodyFlex } = CARD_GEOMETRY[geometry]
+    const { imageAspectRatio } = CARD_GEOMETRY[geometry]
 
     const cardContent = (
         <>
-            <div className={`relative w-full ${imageFlex} overflow-hidden bg-[var(--color-surface)]`}>
+            <div className={`relative w-full ${imageAspectRatio} overflow-hidden bg-[var(--color-surface)]`}>
                 {imageSection}
             </div>
-            <div className={`flex flex-col ${bodyFlex} gap-2 p-4 bg-[var(--color-surface-text)]`}>
+            <div className="flex flex-col gap-2 p-4 bg-[var(--color-surface-text)]">
                 <CardTitle>{title}</CardTitle>
                 {description && (
                     <BodyText muted lineClamp={3}>
@@ -40,10 +40,10 @@ export default function MediaCard({
 
     if (href) {
         return (
-            <Card href={href} aspectRatio={aspectRatio} ariaLabel={ariaLabel}>
+            <Card href={href} ariaLabel={ariaLabel}>
                 {cardContent}
                 {actionContent && (
-                    <div className="px-4 pb-4">
+                    <div className="px-4 pb-4 mt-auto">
                         {actionContent}
                     </div>
                 )}
@@ -52,10 +52,10 @@ export default function MediaCard({
     }
 
     return (
-        <Card aspectRatio={aspectRatio} ariaLabel={ariaLabel}>
+        <Card ariaLabel={ariaLabel}>
             {cardContent}
             {actionContent && (
-                <div className="px-4 pb-4">
+                <div className="px-4 pb-4 mt-auto">
                     {actionContent}
                 </div>
             )}

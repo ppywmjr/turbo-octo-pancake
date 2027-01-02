@@ -88,4 +88,34 @@ describe('MediaCard', () => {
     expect(screen.getByTestId('action')).toBeTruthy()
     expect(screen.queryByRole('link')).toBeNull()
   })
+
+  it('sizes the thumbnail with the geometry aspect ratio (default = 16:9)', () => {
+    renderCard({ href: '/courses/flutter' })
+
+    const imageArea = screen.getByTestId('image-section').parentElement as HTMLElement
+    expect(imageArea.classList.contains('aspect-video')).toBe(true)
+    expect(imageArea.classList.contains('overflow-hidden')).toBe(true)
+  })
+
+  it('uses the tall geometry aspect ratio (480x265) for course cards', () => {
+    renderCard({ href: '/courses/flutter', geometry: 'tall' })
+
+    const imageArea = screen.getByTestId('image-section').parentElement as HTMLElement
+    expect(imageArea.classList.contains('aspect-[480/265]')).toBe(true)
+  })
+
+  it('lays the text area out at its natural height and pins action content to the bottom', () => {
+    renderCard({ href: '/courses/flutter', actionContent: <div data-testid="action" /> })
+
+    // The body div (title/description container) carries the padding but no
+    // flex-share classes — text height never shrinks with the image.
+    const body = screen.getByText('Flutter Course').parentElement as HTMLElement
+    expect(body.classList.contains('p-4')).toBe(true)
+
+    // Action content sticks to the card bottom on equal-height rows.
+    const actionArea = screen.getByTestId('action').parentElement as HTMLElement
+    expect(actionArea.classList.contains('mt-auto')).toBe(true)
+    expect(actionArea.classList.contains('px-4')).toBe(true)
+    expect(actionArea.classList.contains('pb-4')).toBe(true)
+  })
 })

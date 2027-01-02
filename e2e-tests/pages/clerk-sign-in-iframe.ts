@@ -79,8 +79,13 @@ export class ClerkSignInIframe {
       await this.page.waitForTimeout(attempt === 1 ? 1000 : 1500)
       await codeInput.fill(verificationCode)
       // The click triggers a cross-origin navigation; race it against the URL
-      // change so a navigation-detached click doesn't throw.
-      const click = codeFrame.getByRole('button', { name: 'Continue', exact: true }).click()
+      // change so a navigation-detached click doesn't throw. Short timeout on
+      // purpose: the redirect below is the success signal, and the retry loop
+      // re-clicks — a click that detaches mid-navigation should fail fast
+      // instead of burning the global 20s actionTimeout before the .catch.
+      const click = codeFrame
+        .getByRole('button', { name: 'Continue', exact: true })
+        .click({ timeout: 3_000 })
       const redirected = await this.waitForAppRedirect(8_000)
         .then(() => true)
         .catch(() => false)
