@@ -404,6 +404,46 @@ describe('Course video page (watch)', () => {
       expect(mockRedirect).toHaveBeenCalledWith('/?error=unauthorized')
     })
 
+    it('redirects to the unauthorized error page when the /me flow reports no auth token', async () => {
+      vi.mocked(fetchCourseVideos).mockRejectedValue(new Error('User is not authenticated'))
+
+      await expect(CourseVideoPage(makeParams(OTHER_VIDEO_ID))).rejects.toThrow('NEXT_REDIRECT')
+
+      expect(mockRedirect).toHaveBeenCalledWith('/?error=unauthorized')
+    })
+
+    it('shows a failure message when the /me flow fails with a non-auth error', async () => {
+      vi.mocked(fetchCourseVideos).mockRejectedValue(new Error('Course videos API responded with 503'))
+
+      render(await CourseVideoPage(makeParams(OTHER_VIDEO_ID)))
+
+      expect(screen.getByText(/failed to load video/i)).toBeTruthy()
+    })
+
+    it('shows a failure message when the /me flow rejects with a non-Error value', async () => {
+      vi.mocked(fetchCourseVideos).mockRejectedValue('not-an-error')
+
+      render(await CourseVideoPage(makeParams(OTHER_VIDEO_ID)))
+
+      expect(screen.getByText(/failed to load video/i)).toBeTruthy()
+    })
+
+    it('still plays the video when the playlist or the suggestions fetch fails', async () => {
+      // First call: the single-video read (succeeds). Second call: the
+      // best-effort playlist for prev/next (fails) — the catch(() => null)
+      // path. The suggestions fetch fails too — the catch(() => []) path.
+      vi.mocked(fetchCourseVideos)
+        .mockResolvedValueOnce({ ...MOCK_VIDEO, progressSecs: 0 } as never)
+        .mockRejectedValueOnce(new Error('Service unavailable'))
+      vi.mocked(fetchSuggestedCourses).mockRejectedValue(new Error('Service unavailable'))
+
+      render(await CourseVideoPage(makeParams(OTHER_VIDEO_ID)))
+
+      expect(player()).toBeTruthy()
+      expect(screen.queryByRole('navigation')).toBeNull()
+      expect(screen.queryByRole('heading', { name: 'Find your next course' })).toBeNull()
+    })
+
     it('shows not-found when the authenticated flow finds no video', async () => {
       vi.mocked(fetchCourseVideos).mockResolvedValue(null as never)
 
@@ -419,6 +459,21 @@ describe('Course video page (watch)', () => {
       expect(fetchCourseVideos).not.toHaveBeenCalled()
       expect(player().getAttribute('data-track-progress')).toBe('false')
       expect(screen.getByText(/this is a free preview/i)).toBeTruthy()
+    })
+  })
+
+  describe('course lookup fallback', () => {
+    it('renders with the default title when the course cannot be fetched', async () => {
+      vi.mocked(fetchCourse).mockResolvedValue(null)
+
+      render(await CourseVideoPage(makeParams()))
+
+      expect(player()).toBeTruthy()
+      expect(
+        screen.getByRole('heading', {
+          name: `Course videos - ${MOCK_VIDEO.title}`,
+        }),
+      ).toBeTruthy()
     })
   })
 
