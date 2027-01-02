@@ -19,6 +19,7 @@ const PatchCourseDetailsBody = z
     sortOrder: z.number().int().min(0).optional(),
     isPublished: z.boolean().optional(),
     isFree: z.boolean().optional(),
+    isUnlisted: z.boolean().optional(),
   })
   // No custom message: the handler answers with a generic 'Invalid input',
   // so the refine message is never observable.
@@ -29,7 +30,8 @@ const PatchCourseDetailsBody = z
       d.thumbnail !== undefined ||
       d.sortOrder !== undefined ||
       d.isPublished !== undefined ||
-      d.isFree !== undefined,
+      d.isFree !== undefined ||
+      d.isUnlisted !== undefined,
   )
 
 const uuidSchema = z.string().uuid()

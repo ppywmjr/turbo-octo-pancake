@@ -15,6 +15,13 @@ import Button from '@/app/components/atoms/Button'
  * /api/admin/courses/:id, Discard reverts. Publishing a draft course
  * (false → true) requires an inline confirm step first (D5); unpublishing
  * does not.
+ *
+ * Unlisted (project-planning/unlisted-courses/PLAN.md): an unlisted course
+ * is hidden from every catalogue list and reachable only via its direct
+ * link. Hiding (false → true) gets an inline confirm (D5 here, D5 in the
+ * unlisted plan); the switch is only available on published courses (D6),
+ * and unpublishing clears the unlisted flag in the same draft so the save
+ * never sends the invalid unlisted+draft combination.
  */
 
 interface CourseDetailsFormProps {
@@ -29,6 +36,7 @@ function toDraft(course: AdminCourse): CourseDetailsDraft {
     sortOrder: course.sortOrder,
     isPublished: course.isPublished,
     isFree: course.isFree,
+    isUnlisted: course.isUnlisted,
   }
 }
 
@@ -53,7 +61,8 @@ function isDirty(draft: CourseDetailsDraft, baseline: CourseDetailsDraft): boole
     draft.thumbnail !== baseline.thumbnail ||
     draft.sortOrder !== baseline.sortOrder ||
     draft.isPublished !== baseline.isPublished ||
-    draft.isFree !== baseline.isFree
+    draft.isFree !== baseline.isFree ||
+    draft.isUnlisted !== baseline.isUnlisted
   )
 }
 
@@ -65,8 +74,10 @@ export default function CourseDetailsForm({ course }: CourseDetailsFormProps) {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   // D5: a draft→live publish waits for an explicit confirm before entering
-  // the draft state.
+  // the draft state. Same pattern for hiding a listed course (unlisted plan D5).
   const [confirmingPublish, setConfirmingPublish] = useState(false)
+  const [confirmingUnlist, setConfirmingUnlist] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   const dirty = isDirty(draft, baseline)
 
@@ -77,12 +88,42 @@ export default function CourseDetailsForm({ course }: CourseDetailsFormProps) {
       return
     }
     setConfirmingPublish(false)
+    if (!checked) {
+      // Unpublishing also clears Unlisted: "unlisted + unpublished" is a
+      // state the backend refuses (unlisted plan D6), and a draft is hidden
+      // from everyone anyway, so there is nothing left to unlist.
+      setConfirmingUnlist(false)
+      setDraft((current) => ({ ...current, isPublished: false, isUnlisted: false }))
+      return
+    }
     setDraft((current) => ({ ...current, isPublished: checked }))
+  }
+
+  function handleUnlistedChange(checked: boolean) {
+    if (checked && !draft.isUnlisted) {
+      // Hiding from every list: ask first; the draft only changes on Confirm.
+      setConfirmingUnlist(true)
+      return
+    }
+    setConfirmingUnlist(false)
+    setDraft((current) => ({ ...current, isUnlisted: checked }))
+  }
+
+  async function copyLink() {
+    const url = `${window.location.origin}/courses/${course.id}`
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setError('Could not copy the link to the clipboard')
+    }
   }
 
   function discard() {
     setDraft(baseline)
     setConfirmingPublish(false)
+    setConfirmingUnlist(false)
     setError(null)
     setNotice(null)
   }
@@ -122,6 +163,7 @@ export default function CourseDetailsForm({ course }: CourseDetailsFormProps) {
     if (draft.sortOrder !== baseline.sortOrder) patch.sortOrder = draft.sortOrder
     if (draft.isPublished !== baseline.isPublished) patch.isPublished = draft.isPublished
     if (draft.isFree !== baseline.isFree) patch.isFree = draft.isFree
+    if (draft.isUnlisted !== baseline.isUnlisted) patch.isUnlisted = draft.isUnlisted
 
     setSaving(true)
     try {
@@ -252,8 +294,40 @@ export default function CourseDetailsForm({ course }: CourseDetailsFormProps) {
               />
               Free course
             </label>
+            <label className="flex items-center gap-2 text-sm font-medium text-[var(--color-text-primary)]">
+              <input
+                type="checkbox"
+                aria-label="Unlisted"
+                checked={draft.isUnlisted}
+                onChange={(e) => handleUnlistedChange(e.target.checked)}
+                disabled={saving || !draft.isPublished}
+              />
+              Unlisted (direct link only)
+            </label>
+            {!draft.isPublished && (
+              <p className="text-xs text-[var(--color-text-muted)]">Publish the course first to unlist it.</p>
+            )}
           </div>
         </div>
+
+        {draft.isPublished && (
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <label htmlFor="course-direct-link-input" className="text-sm font-medium text-[var(--color-text-primary)]">
+              Direct link
+            </label>
+            <input
+              id="course-direct-link-input"
+              type="text"
+              readOnly
+              value={`/courses/${course.id}`}
+              onFocus={(e) => e.currentTarget.select()}
+              className={`${inputClass} sm:flex-1 bg-[var(--color-surface)]`}
+            />
+            <Button type="button" variant="secondary" size="sm" onClick={copyLink}>
+              {copied ? 'Copied!' : 'Copy link'}
+            </Button>
+          </div>
+        )}
 
         {confirmingPublish && (
           <div
@@ -283,6 +357,40 @@ export default function CourseDetailsForm({ course }: CourseDetailsFormProps) {
                 }}
               >
                 Publish
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {confirmingUnlist && (
+          <div
+            role="alertdialog"
+            aria-label="Confirm unlisting"
+            className="rounded-xl border border-[var(--color-surface-row-even)] bg-[var(--color-surface)] px-4 py-3"
+          >
+            <p className="text-sm text-[var(--color-text-primary)]">
+              Hide this course from all lists? Only people with the direct link
+              will be able to open it.
+            </p>
+            <div className="mt-2 flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setConfirmingUnlist(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setConfirmingUnlist(false)
+                  setDraft((c) => ({ ...c, isUnlisted: true }))
+                }}
+              >
+                Hide
               </Button>
             </div>
           </div>

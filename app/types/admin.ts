@@ -15,6 +15,9 @@ export interface AdminCourse {
   isFree: boolean
   /** Drafts are manageable but invisible to the public catalogue. */
   isPublished: boolean
+  /** Unlisted courses are hidden from every catalogue list; direct link only
+   *  (project-planning/unlisted-courses/PLAN.md). Only meaningful when published. */
+  isUnlisted: boolean
   /** Number of videos attached to the course. */
   videoCount: number
   teaserVideo: { id: string; title: string; url: string; thumbnail: string } | null
@@ -78,6 +81,7 @@ export interface CourseDetailsDraft {
   sortOrder: number
   isPublished: boolean
   isFree: boolean
+  isUnlisted: boolean
 }
 
 /**

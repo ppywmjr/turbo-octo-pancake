@@ -39,6 +39,12 @@ export interface Course {
    * admin course list with a Draft badge.
    */
   isPublished: boolean
+  /**
+   * Unlisted courses are published but hidden from every catalogue list
+   * (GET /courses); only GET /courses/:id (the direct link) serves them.
+   * Optional — fixtures predate the flag and default to listed.
+   */
+  isUnlisted?: boolean
 }
 
 export interface Video {

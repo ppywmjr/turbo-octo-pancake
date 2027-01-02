@@ -188,9 +188,10 @@ function catalogSorted(): Course[] {
   return [...state.courses].sort((a, b) => a.sortOrder - b.sortOrder)
 }
 
-/** Published courses only — what the public catalog serves. */
+/** Published, listed courses only — what the public catalog serves. Unlisted
+ *  courses are reachable solely via their direct link (GET /courses/:id). */
 function publishedSorted(): Course[] {
-  return catalogSorted().filter((course) => course.isPublished)
+  return catalogSorted().filter((course) => course.isPublished && !course.isUnlisted)
 }
 
 /** Whether a course is granted by a free plan (the mock's isFree proxy). */
@@ -288,6 +289,7 @@ function adminCourseShape(
     sortOrder: course.sortOrder,
     isFree: isFreeCourse(course.id),
     isPublished: course.isPublished,
+    isUnlisted: course.isUnlisted ?? false,
     videoCount: (adminState.courseVideos[course.id] ?? []).length,
     teaserVideo: adminTeaserVideo(adminState, course.id),
     plans: plansForCourse(course.id),
@@ -618,6 +620,16 @@ async function handleUpdateCourse(
   }
   if (typeof body.isPublished === 'boolean') {
     course.isPublished = body.isPublished
+    applied = true
+  }
+  if (typeof body.isUnlisted === 'boolean') {
+    // Mirrors the backend guard: an unlisted course must be published (the
+    // state is checked after isPublished is applied, so {isPublished: true,
+    // isUnlisted: true} in one patch is valid).
+    if (body.isUnlisted && !course.isPublished) {
+      return sendJson(res, 400, { success: false, error: 'An unlisted course must be published' })
+    }
+    course.isUnlisted = body.isUnlisted
     applied = true
   }
   // isFree is accepted but not persisted here: the mock derives a course's
