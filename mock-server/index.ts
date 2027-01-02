@@ -645,6 +645,37 @@ async function handleUpdateCourse(
   sendJson(res, 200, { success: true, data: adminCourseShape(getAdminState(req), course) })
 }
 
+/**
+ * POST /admin/courses — create a course (the /admin alias of the backend's
+ * POST /courses). Validates title and the unlisted-requires-published guard;
+ * sortOrder defaults to one past the current maximum.
+ */
+async function handleCreateCourse(req: IncomingMessage, res: ServerResponse) {
+  const body = await readBody(req)
+  if (typeof body.title !== 'string' || !body.title) {
+    return sendJson(res, 400, { success: false, error: 'Title is required' })
+  }
+  const isPublished = body.isPublished === true
+  if (body.isUnlisted === true && !isPublished) {
+    return sendJson(res, 400, { success: false, error: 'An unlisted course must be published' })
+  }
+  const maxSortOrder = state.courses.reduce((max, c) => Math.max(max, c.sortOrder), 0)
+  const course: Course = {
+    id: crypto.randomUUID(),
+    title: body.title,
+    description: typeof body.description === 'string' ? body.description : null,
+    thumbnail: typeof body.thumbnail === 'string' && body.thumbnail ? body.thumbnail : null,
+    sortOrder:
+      typeof body.sortOrder === 'number' && Number.isInteger(body.sortOrder) && body.sortOrder >= 0
+        ? body.sortOrder
+        : maxSortOrder + 1,
+    isPublished,
+    isUnlisted: body.isUnlisted === true,
+  }
+  state.courses.push(course)
+  sendJson(res, 201, { success: true, data: { id: course.id, title: course.title } })
+}
+
 /** GET /admin/courses/:id/videos — the ordered course videos. */
 function handleAdminCourseVideos(req: IncomingMessage, courseId: string, url: URL, res: ServerResponse) {
   const adminState = getAdminState(req)
@@ -967,6 +998,8 @@ async function route(req: IncomingMessage, res: ServerResponse) {
 
   // ── Admin API (mirrors the real backend's /admin namespace) ──
   if (method === 'GET' && segments.join('/') === 'me') return handleMe(req, res)
+  if (method === 'POST' && segments.join('/') === 'admin/courses')
+    return handleCreateCourse(req, res)
   if (method === 'GET' && segments.join('/') === 'admin/courses')
     return handleAdminCourses(req, url, res)
   if (method === 'GET' && segments.length === 3 && segments[0] === 'admin' && segments[1] === 'courses')

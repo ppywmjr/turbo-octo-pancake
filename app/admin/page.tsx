@@ -30,6 +30,12 @@ export default async function AdminCoursesPage() {
         dragging, set the free teaser.
       </BodyText>
 
+      <div className="mb-4">
+        <ButtonLink href="/admin/courses/new" variant="primary" size="sm">
+          Create course
+        </ButtonLink>
+      </div>
+
       {courses.length === 0 ? (
         <p className="text-[var(--color-text-muted)]">No courses yet.</p>
       ) : (
@@ -66,7 +72,7 @@ export default async function AdminCoursesPage() {
                 </p>
               </div>
               <ButtonLink href={`/admin/courses/${course.id}`} variant="secondary" size="sm">
-                Manage videos
+                Edit course
               </ButtonLink>
             </li>
           ))}
