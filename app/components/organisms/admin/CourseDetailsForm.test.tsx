@@ -148,6 +148,70 @@ describe('CourseDetailsForm', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('rejects an unparseable thumbnail URL', () => {
+    // A malformed stored thumbnail reaches the form via the course prop (the
+    // url input itself sanitises typed values), exercising the sanitiser's
+    // parse-failure branch.
+    renderForm({ ...COURSE, thumbnail: 'not a url' })
+
+    // Make the form dirty so Save is enabled, then hit the thumbnail check.
+    fireEvent.change(titleInput(), { target: { value: 'Renamed' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save details' }))
+
+    expect(screen.getByRole('alert').textContent).toContain('http:// or https://')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('rejects an empty sort order', () => {
+    renderForm()
+
+    fireEvent.change(screen.getByLabelText('Course sort order'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save details' }))
+
+    expect(screen.getByRole('alert').textContent).toContain('whole number')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('shows a generic error when the failure body is unparseable', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('oops', { status: 500 })))
+    renderForm()
+
+    fireEvent.change(titleInput(), { target: { value: 'Renamed' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save details' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toContain('Request failed (500)')
+    })
+  })
+
+  it('sends every changed field in one PATCH', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { success: true, data: COURSE }))
+    vi.stubGlobal('fetch', fetchMock)
+    renderForm()
+
+    fireEvent.change(titleInput(), { target: { value: 'New Title' } })
+    fireEvent.change(screen.getByLabelText('Course description'), {
+      target: { value: 'New description' },
+    })
+    fireEvent.change(screen.getByLabelText('Course thumbnail URL'), {
+      target: { value: 'https://example.com/new.jpg' },
+    })
+    fireEvent.change(screen.getByLabelText('Course sort order'), { target: { value: '7' } })
+    fireEvent.click(screen.getByLabelText('Free course'))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save details' }))
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(JSON.parse(init.body as string)).toEqual({
+      title: 'New Title',
+      description: 'New description',
+      thumbnail: 'https://example.com/new.jpg',
+      sortOrder: 7,
+      isFree: true,
+    })
+  })
+
   describe('publish confirmation (D5)', () => {
     it('asks for confirmation before a draft course is published', () => {
       const draftCourse: AdminCourse = { ...COURSE, isPublished: false }
