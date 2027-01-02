@@ -54,7 +54,7 @@ test('publishing a draft course goes through the confirm step', async ({ signedI
   await admin.gotoCourses()
   // Navigate directly (not openCourse — that waits for the video list, and
   // the draft fixture may have no videos).
-  await admin.manageVideosLink(ADMIN_DRAFT_COURSE_NAME).click()
+  await admin.editCourseLink(ADMIN_DRAFT_COURSE_NAME).click()
   await expect(admin.courseDetailsSection()).toBeVisible()
 
   await expect(admin.publishedCheckbox()).not.toBeChecked()
