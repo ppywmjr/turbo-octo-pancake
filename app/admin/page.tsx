@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation'
 import { fetchAdminCourses } from '@/app/lib/admin'
 import { SectionHeading, BodyText } from '@/app/components/atoms/text'
 import ButtonLink from '@/app/components/atoms/ButtonLink'
-import RunDripEmailsButton from '@/app/components/organisms/admin/RunDripEmailsButton'
 
 /**
  * Admin course catalogue (R2: "see existing courses, then navigate into
@@ -35,7 +34,6 @@ export default async function AdminCoursesPage() {
         <ButtonLink href="/admin/courses/new" variant="primary" size="sm">
           Create course
         </ButtonLink>
-        <RunDripEmailsButton />
       </div>
 
       {courses.length === 0 ? (

@@ -30,7 +30,7 @@ describe('RunDripEmailsButton', () => {
   it('asks for confirmation before triggering anything', () => {
     render(<RunDripEmailsButton />)
 
-    fireEvent.click(screen.getByText('Run drip emails now'))
+    fireEvent.click(screen.getByText('Trigger daily video emails job now'))
 
     expect(
       screen.getByText(/Email every drip subscriber about videos released since the last run\?/),
@@ -41,10 +41,10 @@ describe('RunDripEmailsButton', () => {
   it('Cancel dismisses the confirm step without a request', () => {
     render(<RunDripEmailsButton />)
 
-    fireEvent.click(screen.getByText('Run drip emails now'))
+    fireEvent.click(screen.getByText('Trigger daily video emails job now'))
     fireEvent.click(screen.getByText('Cancel'))
 
-    expect(screen.getByText('Run drip emails now')).toBeTruthy()
+    expect(screen.getByText('Trigger daily video emails job now')).toBeTruthy()
     expect(fetch).not.toHaveBeenCalled()
   })
 
@@ -53,7 +53,7 @@ describe('RunDripEmailsButton', () => {
     fetchMock.mockResolvedValue(jsonResponse(200, RUN_RESULT))
     render(<RunDripEmailsButton />)
 
-    fireEvent.click(screen.getByText('Run drip emails now'))
+    fireEvent.click(screen.getByText('Trigger daily video emails job now'))
     fireEvent.click(screen.getByText('Confirm'))
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
@@ -76,7 +76,7 @@ describe('RunDripEmailsButton', () => {
     )
     render(<RunDripEmailsButton />)
 
-    fireEvent.click(screen.getByText('Run drip emails now'))
+    fireEvent.click(screen.getByText('Trigger daily video emails job now'))
     fireEvent.click(screen.getByText('Confirm'))
 
     expect(
@@ -91,13 +91,13 @@ describe('RunDripEmailsButton', () => {
     )
     render(<RunDripEmailsButton />)
 
-    fireEvent.click(screen.getByText('Run drip emails now'))
+    fireEvent.click(screen.getByText('Trigger daily video emails job now'))
     fireEvent.click(screen.getByText('Confirm'))
 
     expect(await screen.findByRole('alert')).toBeTruthy()
     expect(screen.getByRole('alert').textContent).toContain('Drip email run failed')
     // The trigger is available again after a failure.
-    expect(screen.getByText('Run drip emails now')).toBeTruthy()
+    expect(screen.getByText('Trigger daily video emails job now')).toBeTruthy()
   })
 
   it('falls back to the status-code message when the failure carries no JSON error', async () => {
@@ -112,7 +112,7 @@ describe('RunDripEmailsButton', () => {
     )
     render(<RunDripEmailsButton />)
 
-    fireEvent.click(screen.getByText('Run drip emails now'))
+    fireEvent.click(screen.getByText('Trigger daily video emails job now'))
     fireEvent.click(screen.getByText('Confirm'))
 
     expect(await screen.findByRole('alert')).toBeTruthy()
