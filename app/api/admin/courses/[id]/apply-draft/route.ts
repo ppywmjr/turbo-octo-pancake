@@ -44,9 +44,11 @@ const UpdatedVideoSchema = z
     url: httpUrlSchema.optional(),
     thumbnail: emptyOrHttpUrlSchema.optional(),
   })
+  // No custom message: the handler answers with a generic 'Invalid input',
+  // so a refine message here is never observable (same convention as the
+  // videos/[id] BFF route).
   .refine(
     (d) => d.title !== undefined || d.url !== undefined || d.thumbnail !== undefined,
-    { message: 'At least one field is required per updated video' },
   )
 
 const ApplyDraftBody = z.object({

@@ -660,6 +660,24 @@ describe('POST /api/admin/courses/[id]/apply-draft — updatedVideos', () => {
     expect(patchIndex).toBeLessThan(reorderIndex)
   })
 
+  it.each([
+    ['title only', { title: 'T' }],
+    ['url only', { url: 'https://u.example' }],
+    ['thumbnail only', { thumbnail: 'https://t.example' }],
+  ])('accepts an updatedVideos entry with %s', async (_name, fields) => {
+    const { calls } = stubBackend({ currentVideos: [V1] })
+
+    const res = await POST(
+      makeRequest({ videoIds: [V1], updatedVideos: [{ videoId: V1, ...fields }] }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(200)
+    const patchCall = calls.find((c) => c.method === 'PATCH')
+    expect(patchCall?.path).toBe(`/videos/${V1}`)
+    expect(patchCall?.body).toEqual(fields)
+  })
+
   it('tolerates a 404 on an edited video (concurrently deleted)', async () => {
     stubBackend({
       currentVideos: [V1],
@@ -692,6 +710,30 @@ describe('POST /api/admin/courses/[id]/apply-draft — updatedVideos', () => {
     expect(res.status).toBe(500)
     const json = (await res.json()) as { failedStep: string }
     expect(json.failedStep).toBe('update_videos')
+  })
+
+  it('lists update_videos and reorder in appliedSteps when the teaser fails', async () => {
+    stubBackend({
+      currentVideos: [V1],
+      responses: {
+        [`PUT /courses/${COURSE_ID}/teaser`]: { status: 500 },
+      },
+    })
+
+    // The edit lands, the reorder lands, then the teaser step fails.
+    const res = await POST(
+      makeRequest({
+        videoIds: [V1],
+        teaserVideoId: V1,
+        updatedVideos: [{ videoId: V1, title: 'Renamed' }],
+      }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(500)
+    const json = (await res.json()) as { failedStep: string; appliedSteps: string[] }
+    expect(json.failedStep).toBe('teaser')
+    expect(json.appliedSteps).toEqual(['update_videos', 'reorder'])
   })
 
   it('rejects an updatedVideos entry with no editable field', async () => {
