@@ -105,8 +105,10 @@ describe('POST /api/admin/courses', () => {
     const { calls } = stubBackend()
 
     const res = await POST(makeRequest(body))
+    const json = (await res.json()) as { error: string }
 
     expect(res.status).toBe(400)
+    expect(json.error).toBe('Invalid input')
     expect(calls).toHaveLength(0)
   })
 
@@ -114,8 +116,10 @@ describe('POST /api/admin/courses', () => {
     const { calls } = stubBackend()
 
     const res = await POST(makeRequest('not json'))
+    const json = (await res.json()) as { error: string }
 
     expect(res.status).toBe(400)
+    expect(json.error).toBe('Invalid input')
     expect(calls).toHaveLength(0)
   })
 
@@ -124,8 +128,10 @@ describe('POST /api/admin/courses', () => {
     const { calls } = stubBackend()
 
     const res = await POST(makeRequest({ title: 'Sneaky' }))
+    const json = (await res.json()) as { error: string }
 
     expect(res.status).toBe(401)
+    expect(json.error).toBe('Unauthorized')
     expect(calls).toHaveLength(0)
   })
 
@@ -133,7 +139,9 @@ describe('POST /api/admin/courses', () => {
     stubBackend({ superAdmin: false })
 
     const res = await POST(makeRequest({ title: 'Sneaky' }))
+    const json = (await res.json()) as { error: string }
 
     expect(res.status).toBe(403)
+    expect(json.error).toBe('Forbidden')
   })
 })
