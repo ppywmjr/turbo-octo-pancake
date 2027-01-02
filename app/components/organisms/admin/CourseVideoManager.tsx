@@ -18,21 +18,27 @@ import {
 } from '@dnd-kit/sortable'
 import { restrictToVerticalAxis, restrictToParentElement } from '@dnd-kit/modifiers'
 
-import type { AdminCourseVideo, VideoDraft } from '@/app/types/admin'
+import type { AdminCourseVideo, UpdatedVideoDraft, VideoDraft } from '@/app/types/admin'
 import Button from '@/app/components/atoms/Button'
 import VideoSortableRow from '@/app/components/organisms/admin/VideoSortableRow'
 import AddExistingVideoModal from '@/app/components/organisms/admin/AddExistingVideoModal'
 import NewVideoForm from '@/app/components/organisms/admin/NewVideoForm'
+import CourseVideoEditModal, { type CourseVideoEditValues } from '@/app/components/organisms/admin/CourseVideoEditModal'
 
 /**
  * The course video manager — DRAFT editing (see
  * project-planning/admin-draft-video-editing/PLAN.md).
  *
- * Every action (drag reorder, up/down, add existing/new, detach, teaser)
- * only mutates local draft state; nothing is written until **Save changes**
- * posts the complete desired state once to /api/admin/courses/:id/apply-draft,
- * which sequences the existing backend endpoints. **Discard** restores the
- * last saved state. A dirty draft warns on page close (beforeunload).
+ * Every action (drag reorder, up/down, add existing/new, detach, teaser,
+ * edit) only mutates local draft state; nothing is written until **Save
+ * changes** posts the complete desired state once to
+ * /api/admin/courses/:id/apply-draft, which sequences the existing backend
+ * endpoints. **Discard** restores the last saved state. A dirty draft warns
+ * on page close (beforeunload).
+ *
+ * Editing an existing video (row Edit button → CourseVideoEditModal) changes
+ * the draft row only; on Save, rows whose fields differ from the baseline go
+ * out as `updatedVideos` (D6 of project-planning/admin-course-details/PLAN.md).
  *
  * Rules baked in from the plan's decisions:
  * - empty drafts cannot be saved (a course needs at least one video),
@@ -79,6 +85,8 @@ export default function CourseVideoManager({
   const [saving, setSaving] = useState(false)
   const [showAddExisting, setShowAddExisting] = useState(false)
   const [showAddNew, setShowAddNew] = useState(false)
+  // Key of the draft row whose edit modal is open (null = closed).
+  const [editingKey, setEditingKey] = useState<string | null>(null)
 
   const dirty = isDirty(draft, teaserDraft, baseline, teaserBaseline)
   const empty = draft.length === 0
@@ -131,6 +139,12 @@ export default function CourseVideoManager({
     setDraft((current) => [...current, toDraft(video)])
   }
 
+  function handleVideoEdited(key: string, values: CourseVideoEditValues) {
+    setDraft((current) =>
+      current.map((v) => (v.key === key ? { ...v, ...values } : v)),
+    )
+  }
+
   function handleNewVideoCreated(video: { title: string; url: string; thumbnail: string }) {
     // Not-yet-created row: creation is deferred to Save (temp id for now).
     const tempId = crypto.randomUUID()
@@ -147,6 +161,7 @@ export default function CourseVideoManager({
     setNotice(null)
     setShowAddExisting(false)
     setShowAddNew(false)
+    setEditingKey(null)
   }
 
   // ── Save: one call, whole desired state ─────────────────────────────────
@@ -159,6 +174,18 @@ export default function CourseVideoManager({
       const newVideos = draft
         .filter((v) => v.isNew)
         .map((v) => ({ tempId: v.tempId!, title: v.title, url: v.url, thumbnail: v.thumbnail }))
+      // Existing rows whose fields drifted from the baseline are field edits
+      // to persist via apply-draft's updatedVideos step.
+      const updatedVideos: UpdatedVideoDraft[] = draft
+        .filter((v) => !v.isNew)
+        .flatMap((v) => {
+          const base = baseline.find((b) => b.key === v.key)
+          if (!base) return []
+          if (base.title === v.title && base.url === v.url && base.thumbnail === v.thumbnail) {
+            return []
+          }
+          return [{ videoId: v.key, title: v.title, url: v.url, thumbnail: v.thumbnail }]
+        })
       const res = await fetch(`/api/admin/courses/${courseId}/apply-draft`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -166,6 +193,7 @@ export default function CourseVideoManager({
           videoIds: draft.map((v) => v.key),
           newVideos,
           teaserVideoId: teaserDraft,
+          ...(updatedVideos.length > 0 ? { updatedVideos } : {}),
         }),
       })
       const json = (await res.json().catch(() => null)) as {
@@ -204,7 +232,10 @@ export default function CourseVideoManager({
   const saveDisabled = !dirty || empty || saving
 
   return (
-    <div className="flex flex-col gap-4">
+    // Named region: the course page also renders the CourseDetailsForm with
+    // its own Save/Discard/"Unsaved changes" controls — scoping keeps
+    // role-based queries (and the e2e page object) unambiguous.
+    <section aria-label="Video manager" className="flex flex-col gap-4">
       <div className="flex items-center gap-3 flex-wrap">
         <Button variant="secondary" size="sm" onClick={() => setShowAddExisting(true)}>
           Add existing video
@@ -284,6 +315,7 @@ export default function CourseVideoManager({
                   }}
                   onUnsetTeaser={() => setTeaserDraft(null)}
                   onDetach={() => detach(video.key)}
+                  onEdit={video.isNew ? undefined : () => setEditingKey(video.key)}
                 />
               ))}
             </ol>
@@ -305,6 +337,17 @@ export default function CourseVideoManager({
           onCreated={handleNewVideoCreated}
         />
       )}
-    </div>
+      {(() => {
+        const editing = draft.find((v) => v.key === editingKey)
+        if (!editing || editing.isNew) return null
+        return (
+          <CourseVideoEditModal
+            video={editing}
+            onClose={() => setEditingKey(null)}
+            onSaved={(values) => handleVideoEdited(editing.key, values)}
+          />
+        )
+      })()}
+    </section>
   )
 }

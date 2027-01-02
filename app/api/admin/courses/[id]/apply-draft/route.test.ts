@@ -606,3 +606,159 @@ describe('POST /api/admin/courses/[id]/apply-draft', () => {
     expect(json.failedStep).toBe('teaser')
   })
 })
+
+describe('POST /api/admin/courses/[id]/apply-draft — updatedVideos', () => {
+  const originalEnv = process.env.SUBSCRIPTION_MANAGEMENT_URL
+  const originalSecret = process.env.INTERNAL_API_SECRET
+
+  beforeEach(() => {
+    process.env.SUBSCRIPTION_MANAGEMENT_URL = 'http://localhost:3011'
+    process.env.INTERNAL_API_SECRET = 'test-internal-secret'
+    vi.mocked(auth).mockResolvedValue({
+      getToken: vi.fn().mockResolvedValue('test-jwt'),
+    } as never)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    if (originalEnv === undefined) {
+      delete process.env.SUBSCRIPTION_MANAGEMENT_URL
+    } else {
+      process.env.SUBSCRIPTION_MANAGEMENT_URL = originalEnv
+    }
+    if (originalSecret === undefined) {
+      delete process.env.INTERNAL_API_SECRET
+    } else {
+      process.env.INTERNAL_API_SECRET = originalSecret
+    }
+  })
+
+  it('PATCHes edited existing videos before reordering', async () => {
+    const { calls } = stubBackend({ currentVideos: [V1, V2] })
+
+    const res = await POST(
+      makeRequest({
+        videoIds: [V1, V2],
+        updatedVideos: [{ videoId: V1, title: 'Renamed', url: 'https://example.com/new' }],
+      }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(200)
+    const patchCall = calls.find((c) => c.method === 'PATCH')
+    expect(patchCall).toBeDefined()
+    expect(patchCall!.path).toBe(`/videos/${V1}`)
+    expect(patchCall!.body).toEqual({
+      title: 'Renamed',
+      url: 'https://example.com/new',
+      thumbnail: undefined,
+    })
+    // The update runs before the reorder step.
+    const patchIndex = calls.findIndex((c) => c.method === 'PATCH')
+    const reorderIndex = calls.findIndex((c) => c.path.endsWith('/video-order'))
+    expect(patchIndex).toBeLessThan(reorderIndex)
+  })
+
+  it('tolerates a 404 on an edited video (concurrently deleted)', async () => {
+    stubBackend({
+      currentVideos: [V1],
+      responses: {
+        [`PATCH /videos/${V1}`]: { status: 404, body: { success: false, error: 'Video not found' } },
+      },
+    })
+
+    const res = await POST(
+      makeRequest({ videoIds: [V1], updatedVideos: [{ videoId: V1, title: 'Gone' }] }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(200)
+  })
+
+  it('reports update_videos when a field update fails (non-404)', async () => {
+    stubBackend({
+      currentVideos: [V1],
+      responses: {
+        [`PATCH /videos/${V1}`]: { status: 500 },
+      },
+    })
+
+    const res = await POST(
+      makeRequest({ videoIds: [V1], updatedVideos: [{ videoId: V1, title: 'Broken' }] }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(500)
+    const json = (await res.json()) as { failedStep: string }
+    expect(json.failedStep).toBe('update_videos')
+  })
+
+  it('rejects an updatedVideos entry with no editable field', async () => {
+    stubBackend()
+
+    const res = await POST(
+      makeRequest({ videoIds: [V1], updatedVideos: [{ videoId: V1 }] }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(400)
+  })
+
+  it('rejects duplicate videoIds in updatedVideos', async () => {
+    stubBackend({ currentVideos: [V1] })
+
+    const res = await POST(
+      makeRequest({
+        videoIds: [V1],
+        updatedVideos: [
+          { videoId: V1, title: 'A' },
+          { videoId: V1, title: 'B' },
+        ],
+      }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'Duplicate videoId in updatedVideos' })
+  })
+
+  it('rejects an updatedVideos entry for a video not on the course', async () => {
+    const { calls } = stubBackend({ currentVideos: [V1] })
+
+    const res = await POST(
+      makeRequest({ videoIds: [V1], updatedVideos: [{ videoId: V2, title: 'Stray' }] }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toContain('not on this course')
+    // Nothing was proxied beyond the membership load.
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false)
+  })
+
+  it('accepts an edit on a video that is being attached in the same draft', async () => {
+    const { calls } = stubBackend({ currentVideos: [V1] })
+
+    const res = await POST(
+      makeRequest({
+        videoIds: [V1, V2],
+        updatedVideos: [{ videoId: V2, title: 'Attached and renamed' }],
+      }),
+      makeParams(),
+    )
+
+    expect(res.status).toBe(200)
+    const patchCall = calls.find((c) => c.method === 'PATCH')
+    expect(patchCall?.path).toBe(`/videos/${V2}`)
+  })
+
+  it('works with no updatedVideos at all (unchanged behaviour)', async () => {
+    const { calls } = stubBackend({ currentVideos: [V1] })
+
+    const res = await POST(makeRequest({ videoIds: [V1] }), makeParams())
+
+    expect(res.status).toBe(200)
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false)
+  })
+})
