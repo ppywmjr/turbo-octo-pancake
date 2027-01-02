@@ -161,6 +161,47 @@ describe('CourseCreateForm', () => {
     expect(JSON.parse(init.body as string)).toMatchObject({ isPublished: true, isUnlisted: true })
   })
 
+  it('rejects an unparseable thumbnail URL', () => {
+    // The url input itself sanitises typed values, but a malformed value set
+    // programmatically still exercises safeHttpUrl's parse-failure branch.
+    render(<CourseCreateForm />)
+
+    fireEvent.change(titleInput(), { target: { value: 'New Course' } })
+    fireEvent.change(screen.getByLabelText('Course thumbnail URL'), { target: { value: 'not a url' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create course' }))
+
+    expect(screen.getByRole('alert').textContent).toContain('http:// or https://')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('shows a generic error when the failure body is unparseable', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('oops', { status: 500 })))
+    render(<CourseCreateForm />)
+
+    fireEvent.change(titleInput(), { target: { value: 'New Course' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create course' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toContain('Request failed (500)')
+    })
+    expect(pushMock).not.toHaveBeenCalled()
+  })
+
+  it('errors when a 201 response carries no new course id', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(201, { success: true })))
+    render(<CourseCreateForm />)
+
+    fireEvent.change(titleInput(), { target: { value: 'New Course' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create course' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toContain('did not return the new course id')
+    })
+    expect(pushMock).not.toHaveBeenCalled()
+    // The button is usable again after the failure.
+    expect(screen.getByRole('button', { name: 'Create course' }).hasAttribute('disabled')).toBe(false)
+  })
+
   it('shows the backend error message and stays on the page when the POST fails', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(403, { error: 'Forbidden' })))
     render(<CourseCreateForm />)
@@ -174,6 +215,20 @@ describe('CourseCreateForm', () => {
     expect(pushMock).not.toHaveBeenCalled()
     // The button is usable again after the failure.
     expect(screen.getByRole('button', { name: 'Create course' }).hasAttribute('disabled')).toBe(false)
+  })
+
+  it('shows a generic error when the failure is not an Error', async () => {
+    // A non-Error rejection (e.g. a string) must not crash the form.
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue('boom'))
+    render(<CourseCreateForm />)
+
+    fireEvent.change(titleInput(), { target: { value: 'New Course' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create course' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toContain('Could not create the course')
+    })
+    expect(pushMock).not.toHaveBeenCalled()
   })
 
   it('Discard resets the form', () => {

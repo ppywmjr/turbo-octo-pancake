@@ -19,9 +19,10 @@ const CreateCourseBody = z
     isFree: z.boolean().optional(),
     isUnlisted: z.boolean().optional(),
   })
-  .refine((d) => !d.isUnlisted || d.isPublished === true, {
-    message: 'An unlisted course must be published',
-  })
+  // No custom message: the handler answers with a generic 'Invalid input'
+  // (same rationale as the [id] route's refine), so the message is never
+  // observable.
+  .refine((d) => !d.isUnlisted || d.isPublished === true)
 
 export async function POST(req: NextRequest) {
   const body = await readJsonBody(req)
